@@ -139,8 +139,20 @@ Legend: `[x]` verified · `[~]` built, verification pending (reason given) · `[
 
 ## D3. Polish and checks
 - [ ] Shared motion tokens (hover, press, panel open and close, page change) with reduced motion respected
-- [ ] Accessibility pass (focus rings, keyboard order, contrast)
-- [ ] Performance check (heavy screens stay lazy)
+- [x] Accessibility pass (focus rings, keyboard order, contrast) Done 27 Nov, see "D3 accessibility and performance" below (automated and in-browser checks only; no screen-reader run).
+- [x] Performance check (heavy screens stay lazy) Done 27 Nov, see below.
+
+## D3 accessibility and performance (owner: "Start accessibility and performance", 27 Nov)
+- [x] Contrast measured for every colour pair in use (WCAG AA, script in the session scratchpad). Failed and fixed: grey `--outline` used as small text (3.5:1) now uses new `--outline-text` #6A6585 (5:1) for sidebar group titles, filter titles, reply-settings labels and input placeholders; `--outline` stays for icons and borders. Green and red text on their soft tints were 4.44:1 and 4.33:1: tints lightened (`--success-soft` #EFF8F3, `--danger-soft` #FDF1F2, now 4.6:1+). Translucent white text on the gradient (3.85:1 at the magenta end) is now solid white (4.8:1). Input borders were 1.28:1 (need 3:1 to see where a field is): text inputs, kit input and search now use `--outline` (3.5:1). Card borders left light (decorative). `tokens.json` updated with a note; the Android session can mirror it.
+- [x] Keyboard: clickable cards now respond to Space as well as Enter, and the gradient hero cards (which were clickable with the mouse only) are focusable with Enter and Space. Seen in Chrome: Space on a card navigated.
+- [x] Dialogs: the poster maker was a hand-built overlay with no Escape key, no focus trap and no modal role; it now uses the shared Sheet. Seen in Chrome: opens with focus inside, Escape closes it.
+- [x] Names for screen readers: Preferences form's product box and its add / remove buttons (were unnamed or placeholder-only), the two Edit buttons on Google (earlier), toggle chips now report pressed / not pressed (`aria-pressed` on all 17 chips seen).
+- [x] Navigation: "Skip to content" button (first Tab stop; a `#main` link would break hash routing, so it moves focus); the tab title names the page ("Reviews · RevYne"); focus moves to the page content after a menu click, not on first load. Seen in Chrome.
+- [x] Reduced motion: one global rule stops all animations and transitions for people who ask for it (before, only 6 stylesheets had their own).
+- [x] Focus rings: a global `:focus-visible` outline already existed; the few elements that remove it have their own ring.
+- [x] Performance (built output, 27 Nov): first load is about 175 KB gzipped (React 46, React Aria 78, Supabase 28, app 14, CSS 8). Charts (115 KB), PDF (117), html2canvas (48) and the other large libraries are separate files loaded only by the screens that use them (entry page preloads only React, Supabase and React Aria). Fixed: Account and Get Reviews also loaded the whole onboarding screen (14 KB gzipped) just for the Preferences form; it now lives in `components/Preferences.tsx` and they no longer do. Account is 5.5 KB gzipped.
+- [~] Not covered: a real screen reader (VoiceOver) run, an automated audit tool (axe / Lighthouse), tab order on every screen, contrast of the poster templates (canvas images), and load time on a real connection.
+- [ ] Still large: React Aria is preloaded on every page (78 KB gzipped) because the shared dialogs and menu use it; splitting it would be a bigger refactor.
 
 ## CLONE_SPEC.md section 8 vs what is built (compared 27 Nov, from reading the spec and the code)
 Matches already (no work): reply panel beside the review list (D1.1); two-column settings with a sticky

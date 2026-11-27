@@ -86,7 +86,7 @@ function Content({ r }: { r: MonthlyReport }) {
       {g && (
         <>
           <GradientCard>
-            <div style={{ color: 'rgba(255,255,255,.85)', fontWeight: 600 }}>On Google</div>
+            <div style={{ color: '#fff', fontWeight: 600 }}>On Google</div>
             <Gap h={4} />
             <div className="row" style={{ alignItems: 'flex-end', gap: 8 }}>
               <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}>{g.views.toLocaleString('en-IN')}</span>
@@ -98,7 +98,7 @@ function Content({ r }: { r: MonthlyReport }) {
               {([['Calls', g.calls], ['Directions', g.directions], ['Website', g.websiteClicks]] as [string, number][]).map(([l, n]) => (
                 <div key={l} className="grow">
                   <div style={{ fontSize: 20, fontWeight: 800 }}>{n}</div>
-                  <div style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>{l}</div>
+                  <div style={{ color: '#fff', fontSize: 13 }}>{l}</div>
                 </div>
               ))}
             </div>

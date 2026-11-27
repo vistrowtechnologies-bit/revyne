@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NotificationsPanel } from './screens/Notifications';
 import { Sidebar } from './components/Sidebar';
 import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, type Route } from './store';
@@ -33,8 +33,22 @@ const NAV: { route: Route; icon: string; label: string }[] = [
   { route: 'account', icon: 'person', label: 'Account' },
 ];
 
+const TITLES: Record<Route, string> = {
+  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', google: 'Google profile', account: 'Account', stats: 'Google stats',
+  report: 'Monthly report', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
+};
+
 function Shell() {
   const s = useStore();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  // Screen readers hear where they are: the tab title names the page, and focus moves to the
+  // page content after a menu click (not on first load).
+  useEffect(() => {
+    document.title = `${TITLES[s.route]} · RevYne`;
+    if (first.current) { first.current = false; return; }
+    main.current?.focus({ preventScroll: true });
+  }, [s.route]);
 
   const screen = {
     home: <HomeScreen />,
@@ -52,10 +66,12 @@ function Shell() {
 
   return (
     <div className="app">
+      {/* Hash routes use "#/...", so a "#main" link would change the page; this button moves focus instead. */}
+      <button className="skip-link" onClick={() => main.current?.focus()}>Skip to content</button>
       <Sidebar />
 
       <NotificationsPanel />
-      <main key={s.route}>
+      <main ref={main} tabIndex={-1} key={s.route}>
         <Suspense fallback={<PageSkeleton />}>{screen}</Suspense>
       </main>
 

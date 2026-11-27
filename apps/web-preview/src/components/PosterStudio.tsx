@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useBusiness } from '../store';
 import { reviewLink } from '../lib/supabase';
-import { Gap, Icon, SelectChip, useToast } from '../ui';
+import { Gap, Icon, SelectChip, Sheet, useToast } from '../ui';
 import { loadImg, PosterImage, renderPoster } from '../lib/posters/render';
 import { Img, PosterData, TemplateId, TEMPLATES } from '../lib/posters/templates';
 import '../styles.posters.css';
@@ -75,10 +75,8 @@ export default function PosterStudio({ initialHeadline = '', onUse, onClose }: {
   };
 
   return (
-    <div className="scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet poster-sheet" role="dialog" aria-label="Make an image">
-        <div className="handle" />
-        <div className="sheet-body">
+    <Sheet label="Make an image" onClose={onClose}>
+      <div>
           <h2 className="h-medium" style={{ margin: 0 }}>Make an image</h2>
           <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>
             For your Google post. For the Photos tab, use real photos of your place instead; Google asks for photos you took yourself, without added text.
@@ -114,8 +112,7 @@ export default function PosterStudio({ initialHeadline = '', onUse, onClose }: {
             <button className="tbtn" onClick={onClose}>Cancel</button>
             <button className="poster-use" disabled={!out || busy || !!err} onClick={() => { if (out) { kept.current = true; onUse(out); } }}>Use this image</button>
           </div>
-        </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

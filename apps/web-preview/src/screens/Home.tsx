@@ -625,7 +625,7 @@ function WeekHero({ stats: d }: { stats: DashboardStats }) {
   return (
     <GradientCard onClick={() => s.go('reviews', 'tab=visits')}>
       <div className="row">
-        <span style={{ color: 'rgba(255,255,255,.82)', fontWeight: 800, fontSize: 12.5, letterSpacing: 1 }}>THIS WEEK</span>
+        <span style={{ color: '#fff', fontWeight: 800, fontSize: 12.5, letterSpacing: 1 }}>THIS WEEK</span>
         <div className="grow" />
         {(d.google7d > 0 || d.googlePrev7d > 0) && (
           <span className="row" style={{ gap: 4, padding: '5px 10px', background: 'rgba(255,255,255,.18)', borderRadius: 999, fontWeight: 700, fontSize: 12.5 }}>
@@ -666,7 +666,7 @@ function WeekHero({ stats: d }: { stats: DashboardStats }) {
           </>
         )}
       </div>
-      {d.visitsTotal === 0 && <div style={{ color: 'rgba(255,255,255,.9)', marginTop: 8 }}>Share your QR code to start getting visits.</div>}
+      {d.visitsTotal === 0 && <div style={{ color: '#fff', marginTop: 8 }}>Share your QR code to start getting visits.</div>}
     </GradientCard>
   );
 }

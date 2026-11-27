@@ -7,7 +7,7 @@ import * as api from '../lib/api';
 import { palettes, gradientOf } from '../theme';
 import { BrandMark, Card, ConfirmDialog, Gap, Icon, SectionHeader, Sheet, StatusPill, useToast } from '../ui';
 import { UserAvatar } from '../widgets';
-import { Preferences } from './Onboarding';
+import { Preferences } from '../components/Preferences';
 import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
 import { FillSection } from '../components/kit';
 import { filledCount, googleItems, planView, reviewPageItems, type FillItem } from '../lib/account';

@@ -90,7 +90,7 @@ function Content({ v }: { v: Insights }) {
     <div className="stats-cols">
       <div className="sc-hero">
       <GradientCard>
-        <div style={{ color: 'rgba(255,255,255,.85)', fontWeight: 600 }}>{shortDate(v.start)} – {shortDate(v.end)}</div>
+        <div style={{ color: '#fff', fontWeight: 600 }}>{shortDate(v.start)} – {shortDate(v.end)}</div>
         <Gap h={6} />
         <div className="row" style={{ alignItems: 'flex-end', gap: 8 }}>
           <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}><CountUp key={`${v.start.getTime()}-${v.end.getTime()}`} to={t.views} separator="," duration={1} trigger="load" /></span>
@@ -105,7 +105,7 @@ function Content({ v }: { v: Insights }) {
           {([['Google Search', t.searchViews], ['Google Maps', t.mapsViews]] as [string, number][]).map(([l, n]) => (
             <div key={l} className="grow">
               <div style={{ fontSize: 20, fontWeight: 800 }}>{n.toLocaleString('en-IN')}</div>
-              <div style={{ color: 'rgba(255,255,255,.85)', fontSize: 13 }}>{l}</div>
+              <div style={{ color: '#fff', fontSize: 13 }}>{l}</div>
             </div>
           ))}
         </div>

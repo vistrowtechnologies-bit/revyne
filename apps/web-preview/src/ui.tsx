@@ -14,7 +14,7 @@ export function Card({ children, pad = 20, onClick, border, style, className = '
   const s: CSSProperties = { padding: pad, borderColor: border, ...style };
   if (onClick) {
     return (
-      <div role="button" tabIndex={0} className={`card tap ${className}`} style={s} onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick()}>
+      <div role="button" tabIndex={0} className={`card tap ${className}`} style={s} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
         {children}
       </div>
     );
@@ -24,7 +24,7 @@ export function Card({ children, pad = 20, onClick, border, style, className = '
 
 export function GradientCard({ children, pad = 22, onClick, style }: { children: ReactNode; pad?: number | string; onClick?: () => void; style?: CSSProperties }) {
   return (
-    <div className={`gcard${onClick ? ' tap' : ''}`} style={{ padding: pad, ...style }} onClick={onClick} role={onClick ? 'button' : undefined}>
+    <div className={`gcard${onClick ? ' tap' : ''}`} style={{ padding: pad, ...style }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}>
       {children}
     </div>
   );
@@ -76,7 +76,7 @@ export function Stars({ rating, size = 18 }: { rating: number; size?: number }) 
 
 export function SelectChip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button className={`chip${selected ? ' on' : ''}`} onClick={onClick}>
+    <button className={`chip${selected ? ' on' : ''}`} aria-pressed={selected} onClick={onClick}>
       {label}
     </button>
   );

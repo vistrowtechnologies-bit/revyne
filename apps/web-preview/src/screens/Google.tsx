@@ -100,7 +100,7 @@ export default function GoogleScreen() {
         </div>
         <Gap h={16} />
         <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{verified ? b.name : 'Connect your Google Business Profile'}</div>
-        <div style={{ marginTop: 6, color: 'rgba(255,255,255,.9)', fontSize: 15 }}>
+        <div style={{ marginTop: 6, color: '#fff', fontSize: 15 }}>
           {verified ? [b.city, 'Linked to your Google Business Profile'].filter(Boolean).join(' · ') : 'Use the Google account that manages your business on Google Maps.'}
         </div>
         {!verified && (
