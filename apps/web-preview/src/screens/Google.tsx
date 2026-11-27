@@ -1,20 +1,16 @@
 // lib/features/google_profile/google_profile_screen.dart + profile_panel.dart + google_content/content_sections.dart
-import { useRef, useState, type ReactNode } from 'react';
-import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
+import { useState, type ReactNode } from 'react';
 import '../components/kit/kit.css';
 import '../styles.google.css';
-import { useBusiness, useGoogleReviews, useInsights, usePhotos, usePosts, useProfile, useScheduled, useStore } from '../store';
+import { useBusiness, useGoogleReviews, useInsights, useProfile, useStore } from '../store';
 import { invalidate, useQuery } from '../lib/query';
 import * as api from '../lib/api';
 import { connectGoogleProfile, GoogleCancelled } from '../lib/google';
-import { timeAgo, whenLabel, count } from '../lib/format';
-import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, GradientCard, Icon, IconTile, ScoreRing, SectionHeader, SelectChip, Sheet, StatusPill, useToast } from '../ui';
+import { count } from '../lib/format';
+import { Card, ConfirmDialog, EmptyState, Gap, GradientCard, Icon, IconTile, ScoreRing, SectionHeader, Sheet, StatusPill, useToast } from '../ui';
 import { CardLoading } from '../widgets';
 import { ProfileEditor, type EditorKind } from './Editors';
 import { openStatus, weekRows } from '../lib/hours';
-// photo guide + pre-upload checks (used only by PhotoAdder below)
-import PhotoGuide from '../components/PhotoGuide';
-import { checkPhotoFile, PHOTO_REMINDERS, type PhotoCheck } from '../lib/photoRules';
 
 const UNLOCKS: [string, string, string][] = [
   ['reviews', 'Google reviews & AI replies', 'Every review in one inbox. AI drafts a warm reply in your tone — it is posted only after you approve it.'],
@@ -30,7 +26,6 @@ export default function GoogleScreen() {
   const [busy, setBusy] = useState(false);
   const [locations, setLocations] = useState<api.LocationOption[] | null>(null);
   const [editor, setEditor] = useState<EditorKind | null>(null);
-  const photoInput = useRef<HTMLInputElement>(null);
 
   /** Stored connection first (no second consent), otherwise the Google popup; then pick a profile. */
   const connect = async () => {
@@ -133,25 +128,14 @@ export default function GoogleScreen() {
         </>
       ) : (
         <>
-          {/* D1.3: phones show one column in this order: stats, score, profile, reviews, posts, photos.
-              Desktop (>= 1100 px): profile, posts and photos on the left; score, stats and reviews in a
-              sticky rail on the right. CSS in styles.google.css. */}
+          {/* Manage Google Profile (navigation change, 27 Nov): posts and photos now have their own pages.
+              Desktop (>= 1100 px): profile on the left; score, stats and reviews in a sticky rail on the right. */}
           <div className="gp-layout">
             <div className="gp-main">
               <section className="gp-details"><ProfileDetailsSection onEdit={setEditor} /></section>
-              <section className="gp-posts">
-                <SectionHeader title="Posts" />
-                <Gap h={8} />
-                <PostsSection />
-              </section>
-              <section className="gp-photos">
-                <SectionHeader title="Photos" />
-                <Gap h={8} />
-                <PhotosSection onAdd={() => photoInput.current?.click()} />
-              </section>
             </div>
             <aside className="gp-rail" aria-label="Google Score and shortcuts">
-              <section className="gp-score"><ProfilePanel onEdit={setEditor} onAddPhoto={() => photoInput.current?.click()} /></section>
+              <section className="gp-score"><ProfilePanel onEdit={setEditor} /></section>
               <section className="gp-stats">
                 <SectionHeader title="Google stats" />
                 <Gap h={8} />
@@ -164,7 +148,6 @@ export default function GoogleScreen() {
               </section>
             </aside>
           </div>
-          <PhotoAdder inputRef={photoInput} />
           {editor && <EditorHost kind={editor} onClose={() => setEditor(null)} />}
         </>
       )}
@@ -221,20 +204,20 @@ function InsightsCard() {
 }
 
 /** Opens what fixes a score task (openProfileAction). */
-function useScoreAction(onEdit: (k: EditorKind) => void, onAddPhoto: () => void) {
+function useScoreAction(onEdit: (k: EditorKind) => void) {
   const s = useStore();
   return (a: api.ScoreAction) => {
     if (a === 'description' || a === 'hours' || a === 'phone' || a === 'website') onEdit(a);
     else if (a === 'get_reviews') s.go('get-reviews');
     else if (a === 'reply') s.go('reviews');
-    else if (a === 'photos') onAddPhoto();
-    else if (a === 'posts') s.go('new-post');
+    else if (a === 'photos') s.go('photos');
+    else if (a === 'posts') s.go('posts');
   };
 }
 
-function ProfilePanel({ onEdit, onAddPhoto }: { onEdit: (k: EditorKind) => void; onAddPhoto: () => void }) {
+function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
   const p = useProfile();
-  const act = useScoreAction(onEdit, onAddPhoto);
+  const act = useScoreAction(onEdit);
   const [all, setAll] = useState(false);
   if (p.error) return <EmptyState icon="cloud_off" title="Couldn't load your profile" body={p.error.message || 'Please try again.'} />;
   if (!p.data) return <CardLoading />;
@@ -571,305 +554,5 @@ function ReviewsShortcut() {
         <Icon name="chevron_right" color="var(--muted)" />
       </div>
     </Card>
-  );
-}
-
-function PostsSection() {
-  const s = useStore();
-  const toast = useToast();
-  const posts = usePosts();
-  const sched = useScheduled();
-  const [confirm, setConfirm] = useState<{ kind: 'post' | 'sched'; id: string } | null>(null);
-  const run = async () => {
-    const c = confirm!;
-    setConfirm(null);
-    try {
-      if (c.kind === 'post') await api.deletePost(c.id);
-      else await api.cancelScheduled(c.id);
-      invalidate(c.kind === 'post' ? 'posts' : 'scheduled', 'profile', 'activity');
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-  return (
-    <div className="col">
-      <GradientButton label="Create a post" icon="edit_note" onClick={() => s.go('new-post')} />
-      <Gap h={12} />
-      <div className="col post-list" style={{ gap: 12 }}>
-        {(sched.data ?? []).map((x) => {
-          const failed = x.status === 'failed';
-          return (
-            <Card key={x.id} pad="12px 4px 14px 16px" border={failed ? 'rgba(208,47,53,.35)' : 'var(--violet200)'}>
-              <div className="row" style={{ gap: 8 }}>
-                {failed ? (
-                  <StatusPill label="Not posted" bg="var(--danger-soft)" fg="var(--danger)" dot />
-                ) : (
-                  <StatusPill label={x.status === 'publishing' ? 'Posting now' : 'Scheduled'} bg="var(--violet50)" fg="var(--violet700)" dot />
-                )}
-                <span className="grow muted ellipsis" style={{ fontSize: 13 }}>{api.postTypeLabel(x.type)} · {whenLabel(x.publishAt)}</span>
-                {x.status === 'pending' && <button className="ibtn" title="Cancel" onClick={() => setConfirm({ kind: 'sched', id: x.id })}><Icon name="close" color="var(--muted)" /></button>}
-              </div>
-              {x.title && <div style={{ fontWeight: 800, fontSize: 16 }}>{x.title}</div>}
-              <div className="clamp" style={{ WebkitLineClamp: 3, fontSize: 14.5, lineHeight: 1.45, paddingRight: 12 }}>{x.summary}</div>
-              {failed && x.error && <div style={{ color: 'var(--danger)', fontSize: 13.5, marginTop: 6 }}>{x.error}</div>}
-            </Card>
-          );
-        })}
-        {posts.error ? (
-          <div className="muted">{posts.error.message || "Couldn't load posts."}</div>
-        ) : !posts.data ? (
-          <CardLoading />
-        ) : posts.data.length === 0 ? (
-          <EmptyState icon="campaign" title="No posts yet" body="A weekly update or festival offer keeps your profile fresh on Google." />
-        ) : (
-          posts.data.slice(0, 5).map((p) => <PostCard key={p.name} post={p} onDelete={() => setConfirm({ kind: 'post', id: p.name })} />)
-        )}
-      </div>
-      {confirm && (
-        <ConfirmDialog
-          title={confirm.kind === 'post' ? 'Delete this post?' : 'Cancel this scheduled post?'}
-          body={confirm.kind === 'post' ? 'It will be removed from your Google profile.' : "It won't be posted on Google."}
-          action={confirm.kind === 'post' ? 'Delete' : 'Cancel post'}
-          danger
-          onCancel={() => setConfirm(null)}
-          onConfirm={run}
-        />
-      )}
-    </div>
-  );
-}
-
-function PostCard({ post: p, onDelete }: { post: api.GbpPost; onDelete: () => void }) {
-  const [label, bg, fg] =
-    p.state === 'LIVE' ? ['Live', 'var(--success-soft)', 'var(--success)'] : p.state === 'REJECTED' ? ['Rejected by Google', 'var(--danger-soft)', 'var(--danger)'] : ['Google is checking', 'var(--amber-soft)', 'var(--amber-ink)'];
-  const [imgOk, setImgOk] = useState(true);
-  return (
-    <Card pad={0} className={`flat${p.searchUrl ? ' tap' : ''}`} onClick={p.searchUrl ? () => window.open(p.searchUrl!, '_blank', 'noopener') : undefined}>
-      {p.photoUrl && imgOk && <img src={p.photoUrl} alt="" onError={() => setImgOk(false)} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />}
-      <div style={{ padding: '12px 4px 14px 16px' }}>
-        <div className="row" style={{ gap: 8 }}>
-          <StatusPill label={label} bg={bg} fg={fg} dot />
-          <span className="muted" style={{ fontSize: 13 }}>{api.postTypeLabel(p.type)} · {timeAgo(p.createdAt)}</span>
-          <div className="grow" />
-          <button className="ibtn" title="Delete" onClick={(e) => { e.stopPropagation(); onDelete(); }}><Icon name="delete" color="var(--muted)" /></button>
-        </div>
-        {p.title && <div style={{ fontWeight: 800, fontSize: 16 }}>{p.title}</div>}
-        <div className="clamp" style={{ WebkitLineClamp: 4, fontSize: 14.5, lineHeight: 1.45, paddingRight: 12 }}>{p.summary}</div>
-      </div>
-    </Card>
-  );
-}
-
-function PhotosSection({ onAdd }: { onAdd: () => void }) {
-  const q = usePhotos();
-  const [del, setDel] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
-  const [view, setView] = useState<api.GbpPhoto | null>(null);
-  const photos = q.data?.photos ?? [];
-  const total = q.data?.total ?? 0;
-  // 3 per row on phones (9 shown), 4 per row on desktop (8 shown) so the grid stays full.
-  const shownCount = useMedia(SPLIT_QUERY) ? 8 : 9;
-  return (
-    <Card pad={14}>
-      <div className="row">
-        <div className="grow" style={{ fontWeight: 800, fontSize: 16 }}>{q.data ? `${total} photo${total === 1 ? '' : 's'} on Google` : 'Photos'}</div>
-        <button className="tbtn" onClick={onAdd}><Icon name="add_a_photo" />Add</button>
-      </div>
-      <Gap h={8} />
-      {q.error ? (
-        <div className="muted">{q.error.message || "Couldn't load photos."}</div>
-      ) : !q.data ? (
-        <div className="photo-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="photo-tile sk" />)}</div>
-      ) : photos.length === 0 ? (
-        <div className="muted">Add photos of your shop, work and team — profiles with photos get more calls.</div>
-      ) : (
-        <>
-          <PhotoGrid photos={photos.slice(0, shownCount)} onOpen={setView} onDelete={setDel} />
-          <div className="row" style={{ paddingTop: 8 }}>
-            <span className="grow muted" style={{ fontSize: 12.5 }}>Tap a photo to see it full size.</span>
-            {total > shownCount && (
-              <button className="tbtn" onClick={() => setAll(true)}>See all {total}<Icon name="chevron_right" /></button>
-            )}
-          </div>
-        </>
-      )}
-      {all && <AllPhotosSheet first={q.data!} onClose={() => setAll(false)} onOpen={setView} onDelete={setDel} />}
-      {view && <PhotoViewer photo={view} onClose={() => setView(null)} onDelete={() => setDel(view.name)} />}
-      {del && <DeletePhoto name={del} onDone={(gone) => { setDel(null); if (gone) setView(null); }} />}
-    </Card>
-  );
-}
-
-function PhotoGrid({ photos, onOpen, onDelete }: { photos: api.GbpPhoto[]; onOpen: (p: api.GbpPhoto) => void; onDelete: (name: string) => void }) {
-  return (
-    <div className="photo-grid">
-      {photos.map((p) => (
-        <div key={p.name} className="photo-tile">
-          <button className="photo-open" aria-label="See photo full size" onClick={() => onOpen(p)}>
-            <img src={p.thumbnailUrl ?? p.url} alt="" loading="lazy" />
-          </button>
-          <button className="photo-del" title="Delete photo" aria-label="Delete photo" onClick={() => onDelete(p.name)}><Icon name="delete" size={18} /></button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Every photo on the profile, 24 at a time. */
-function AllPhotosSheet({ first, onClose, onOpen, onDelete }: { first: api.PhotoPage; onClose: () => void; onOpen: (p: api.GbpPhoto) => void; onDelete: (name: string) => void }) {
-  const toast = useToast();
-  const latest = usePhotos().data ?? first; // refreshed after a delete
-  const [more, setMore] = useState<api.GbpPhoto[]>([]);
-  const [next, setNext] = useState<string | null>(first.nextPageToken);
-  const [busy, setBusy] = useState(false);
-  const seen = new Set(latest.photos.map((p) => p.name));
-  const photos = [...latest.photos, ...more.filter((p) => !seen.has(p.name))];
-  const loadMore = async () => {
-    if (!next) return;
-    setBusy(true);
-    try {
-      const page = await api.listPhotos(next);
-      setMore((m) => [...m, ...page.photos]);
-      setNext(page.nextPageToken);
-    } catch (e) {
-      toast((e as Error).message || "Couldn't load more photos.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Sheet label="All photos" onClose={onClose}>
-      <h2 className="h-small">{latest.total} photo{latest.total === 1 ? '' : 's'} on Google</h2>
-      <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>Newest first. Tap a photo to see it full size.</div>
-      <Gap h={14} />
-      <PhotoGrid photos={photos} onOpen={onOpen} onDelete={onDelete} />
-      {next && (
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <button className="obtn" style={{ width: 'auto', padding: '0 22px', minHeight: 44 }} disabled={busy} onClick={loadMore}>
-            {busy ? <span className="spinner" /> : <Icon name="expand_more" />}Show more
-          </button>
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
-function PhotoViewer({ photo, onClose, onDelete }: { photo: api.GbpPhoto; onClose: () => void; onDelete: () => void }) {
-  const cat = api.PHOTO_CATEGORIES.find((c) => c.api === photo.category)?.label;
-  return (
-    <Sheet label="Photo" onClose={onClose}>
-      <div className="photo-view"><img src={photo.url} alt={cat ? `${cat} photo` : 'Photo on Google'} /></div>
-      <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-        {cat && <StatusPill label={cat} bg="var(--violet50)" fg="var(--violet700)" />}
-        <span className="grow" />
-        <a className="tbtn" href={photo.url} target="_blank" rel="noopener"><Icon name="open_in_new" />Open</a>
-        <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={onDelete}><Icon name="delete" />Delete</button>
-      </div>
-    </Sheet>
-  );
-}
-
-function DeletePhoto({ name, onDone }: { name: string; onDone: (gone: boolean) => void }) {
-  const toast = useToast();
-  return (
-    <ConfirmDialog
-      title="Delete this photo?"
-      body="It will be removed from your Google profile."
-      action="Delete"
-      danger
-      onCancel={() => onDone(false)}
-      onConfirm={async () => {
-        try {
-          await api.deletePhoto(name);
-          toast('Photo deleted. Google can take a little while to update everywhere.');
-          invalidate('photos', 'profile', 'activity');
-          onDone(true);
-        } catch (e) {
-          toast((e as Error).message);
-          onDone(false);
-        }
-      }}
-    />
-  );
-}
-
-/** Pick → choose where it belongs → upload → send to Google (startAddPhoto). */
-function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> }) {
-  const b = useBusiness();
-  const toast = useToast();
-  const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  // ── PHOTO GUIDE + PRE-UPLOAD CHECK (start) ──
-  const [check, setCheck] = useState<PhotoCheck | null>(null); // result for the ORIGINAL picked file
-  const [guide, setGuide] = useState(false);
-  const guideButton = <button className="tbtn" onClick={() => setGuide(true)}><Icon name="info" />What to upload?</button>;
-  // ── PHOTO GUIDE + PRE-UPLOAD CHECK (end) ──
-  const send = async (category: string) => {
-    if (!photo) return;
-    setBusy(true);
-    toast('Uploading photo…');
-    try {
-      const path = await api.uploadMedia(b.id, photo.blob, photo.png);
-      await api.addPhoto(path, category);
-      invalidate('photos', 'profile', 'activity');
-      toast('Photo added to Google. It may take a little while to appear.');
-      setPhoto(null);
-      setCheck(null);
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          // PHOTO CHECK (start): judge the original file; hard-rule failures stop here, warnings go on.
-          if (!f) return;
-          const result = await checkPhotoFile(f);
-          setCheck(result);
-          if (result.errors.length === 0) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
-          // PHOTO CHECK (end)
-        }}
-      />
-      {/* PHOTO CHECK: blocking errors (format, size, 250 px minimum) */}
-      {check && check.errors.length > 0 && !photo && (
-        <Sheet label="Photo can't be used" onClose={() => setCheck(null)}>
-          <h2 className="h-small">This photo can't be uploaded</h2>
-          <Gap h={8} />
-          <div className="pg-msg err">{check.errors.map((m) => <div key={m}>{m}</div>)}</div>
-          <Gap h={12} />
-          {guideButton}
-        </Sheet>
-      )}
-      {guide && <PhotoGuide onClose={() => setGuide(false)} />}
-      {photo && (
-        <Sheet label="Add a photo" onClose={() => !busy && setPhoto(null)}>
-          <img src={photo.url} alt="" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 16, display: 'block' }} />
-          {/* PHOTO CHECK: non-blocking warnings and reminders */}
-          <Gap h={12} />
-          <div className="pg-msg warn">
-            {check?.warnings.map((m) => <div key={m}>{m}</div>)}
-            {PHOTO_REMINDERS.map((m) => <div key={m}>{m}</div>)}
-          </div>
-          {guideButton}
-          <Gap h={16} />
-          <h2 className="h-small">What does it show?</h2>
-          <Gap h={8} />
-          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {api.PHOTO_CATEGORIES.map((c) => <SelectChip key={c.api} label={c.label} selected={false} onClick={() => !busy && send(c.api)} />)}
-          </div>
-          <Gap h={8} />
-          <div className="muted" style={{ fontSize: 13.5 }}>{busy ? 'Uploading…' : 'Tapping a type adds the photo to your Google profile.'}</div>
-        </Sheet>
-      )}
-    </>
   );
 }

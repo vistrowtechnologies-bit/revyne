@@ -32,3 +32,10 @@
   .sb-foot-mail { font-size: 12px; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) { .sb-item, .sb-item .ms { transition: none; } }
+
+/* Sign out at the very bottom (navigation decision, 27 Nov) */
+@media (min-width: 900px) {
+  .sb-signout { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; margin-top: 6px; border-radius: 10px; font-size: 14px; font-weight: 700; color: var(--danger); text-align: left; width: 100%; transition: background .15s; }
+  .sb-signout .ms { font-size: 20px; }
+  .sb-signout:hover { background: var(--danger-soft); }
+}

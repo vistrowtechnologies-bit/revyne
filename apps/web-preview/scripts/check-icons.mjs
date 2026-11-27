@@ -18,7 +18,7 @@ const walk = (dir) => {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) {
-      if (!p.includes('reactbits')) walk(p);
+      if (!p.includes('reactbits') && !p.endsWith('/demo')) walk(p); // demo = sample data only
     } else if (/\.tsx?$/.test(p)) files.push(p);
   }
 };

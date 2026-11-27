@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { NotificationsPanel } from './screens/Notifications';
 import { Sidebar } from './components/Sidebar';
+import { MenuDrawer, PhoneHeader } from './components/PhoneMenu';
 import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, type Route } from './store';
 import { useQuery } from './lib/query';
 import { fetchMyBusiness } from './lib/api';
@@ -16,6 +17,9 @@ const ReviewsScreen = lazy(() => import('./screens/Reviews'));
 const GetReviewsScreen = lazy(() => import('./screens/GetReviews'));
 const GoogleScreen = lazy(() => import('./screens/Google'));
 const StatsScreen = lazy(() => import('./screens/Stats'));
+const PostsScreen = lazy(() => import('./screens/Posts'));
+const PhotosScreen = lazy(() => import('./screens/Photos'));
+const KeywordsScreen = lazy(() => import('./screens/Keywords'));
 const ReportScreen = lazy(() => import('./screens/Report'));
 const CreatePostScreen = lazy(() => import('./screens/CreatePost'));
 const AccountScreen = lazy(() => import('./screens/Account'));
@@ -29,16 +33,16 @@ const NAV: { route: Route; icon: string; label: string }[] = [
   { route: 'home', icon: 'home', label: 'Home' },
   { route: 'reviews', icon: 'chat_bubble', label: 'Reviews' },
   { route: 'get-reviews', icon: 'qr_code_2', label: 'Get Reviews' },
-  { route: 'google', icon: 'storefront', label: 'Google' },
-  { route: 'account', icon: 'person', label: 'Account' },
+  { route: 'posts', icon: 'edit_note', label: 'Posts' },
+  { route: 'photos', icon: 'photo_library', label: 'Photos' },
 ];
 
 const TITLES: Record<Route, string> = {
-  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', google: 'Google profile', account: 'Account', stats: 'Google stats',
+  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', posts: 'Posts', photos: 'Photos', keywords: 'Keywords', google: 'Google profile', account: 'Account', stats: 'Google stats',
   report: 'Monthly report', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
 };
 
-function Shell() {
+export function Shell() {
   const s = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
@@ -54,6 +58,9 @@ function Shell() {
     home: <HomeScreen />,
     reviews: <ReviewsScreen />,
     'get-reviews': <GetReviewsScreen />,
+    posts: <PostsScreen />,
+    photos: <PhotosScreen />,
+    keywords: <KeywordsScreen />,
     google: <GoogleScreen />,
     account: <AccountScreen />,
     stats: <StatsScreen />,
@@ -71,21 +78,23 @@ function Shell() {
       <Sidebar />
 
       <NotificationsPanel />
+      <MenuDrawer />
       <main ref={main} tabIndex={-1} key={s.route}>
+        {TABS.includes(s.route) && <PhoneHeader />}
         <Suspense fallback={<PageSkeleton />}>{screen}</Suspense>
       </main>
 
-      {/* Pushed screens cover the bar on phones, like Flutter's root navigator. */}
-      {TABS.includes(s.route) && (
-        <nav className="bottom-nav">
+      {/* Tabs stay visible on pushed pages too (owner's choice, 27 Nov). The bar is phone-only (CSS). */}
+      {(
+        <nav className="bottom-nav" aria-label="Main tabs">
           <div className="bar">
             {NAV.map((n) =>
               n.route === 'get-reviews' ? (
-                <button key={n.route} className={`nav-item center${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
+                <button key={n.route} className={`nav-item center${s.tab === n.route ? ' on' : ''}`} aria-current={s.tab === n.route ? 'page' : undefined} onClick={() => s.go(n.route)}>
                   {n.label}
                 </button>
               ) : (
-                <button key={n.route} className={`nav-item${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
+                <button key={n.route} className={`nav-item${s.tab === n.route ? ' on' : ''}`} aria-current={s.tab === n.route ? 'page' : undefined} onClick={() => s.go(n.route)}>
                   <Icon name={n.icon} fill={s.tab === n.route} />
                   {n.label}
                 </button>

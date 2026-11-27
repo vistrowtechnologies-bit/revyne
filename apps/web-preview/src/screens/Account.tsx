@@ -1,5 +1,5 @@
 // lib/features/account/account_screen.dart + theme_picker.dart + business_settings_sheet.dart
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBusiness, useMyPhoto, useProfile, useStore, useSubscription, useUser } from '../store';
 import { invalidate } from '../lib/query';
 import { supabase } from '../lib/supabase';
@@ -70,6 +70,10 @@ export default function AccountScreen() {
   // 'review' was the D1.4 id; it now lives inside Preferences.
   const section: Section = asked === 'review' ? 'preferences' : SECTIONS.some(([id]) => id === asked) ? (asked as Section) : 'profile';
   const sub = useSubscription();
+  // On phones the sections are one list: the menu's "My plan" and "Preferences" scroll to theirs.
+  useEffect(() => {
+    if (!wide && (asked === 'plan' || asked === 'preferences')) document.getElementById(`acct-${asked}`)?.scrollIntoView({ block: 'start' }); // not-an-icon
+  }, [wide, asked]);
   const plan = sub.data !== undefined ? planView(sub.data, new Date()) : null;
 
   const profileCard = (
@@ -186,11 +190,11 @@ export default function AccountScreen() {
         ]}
       />
       <Gap h={24} />
-      <SectionHeader title="Preferences" />
+      <div id="acct-preferences" style={{ scrollMarginTop: 12 }}><SectionHeader title="Preferences" /></div>
       <Gap h={8} />
       <PreferencesPanel />
       <Gap h={24} />
-      <SectionHeader title="Plan & billing" />
+      <div id="acct-plan" style={{ scrollMarginTop: 12 }}><SectionHeader title="Plan & billing" /></div>
       <Gap h={8} />
       <PlanPanel />
       <Gap h={24} />

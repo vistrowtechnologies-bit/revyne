@@ -10,7 +10,6 @@ import { LoadError, StatsSkeleton } from '../widgets';
 import { AppBar } from './AppBar';
 import RangeCalendar, { CLEARED, type Range } from './RangeCalendar';
 import CountUp from '../components/reactbits/CountUp';
-import KeywordAdvice from '../components/KeywordAdvice';
 import { HeroBars, TrendArea, type Point } from '../charts';
 
 
@@ -70,6 +69,7 @@ export default function StatsScreen() {
 }
 
 function Content({ v }: { v: Insights }) {
+  const s = useStore();
   const t = v.totals;
   const p = v.previous;
   const tiles: [string, string, number, number][] = [
@@ -155,8 +155,14 @@ function Content({ v }: { v: Insights }) {
       </Card>
       <Gap h={8} />
       <div className="muted" style={{ fontSize: 12.5 }}>From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "&lt; N".</div>
-      {/* Keyword advice: which of these terms are missing from the description and recent posts (gbp-keywords). */}
-      <KeywordAdvice />
+      <Gap h={12} />
+      <Card pad="12px 16px" onClick={() => s.go('keywords')}>
+        <div className="row" style={{ gap: 12 }}>
+          <Icon name="search" color="var(--violet)" />
+          <div className="grow"><div style={{ fontWeight: 700 }}>Keyword advice</div><div className="muted" style={{ fontSize: 13.5 }}>Which of these searches your profile and posts are missing</div></div>
+          <Icon name="chevron_right" color="var(--muted)" />
+        </div>
+      </Card>
       </div>
     </div>
   );

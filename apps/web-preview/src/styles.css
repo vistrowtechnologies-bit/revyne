@@ -119,6 +119,7 @@ button:disabled { cursor: default; }
 
 @media (min-width: 900px) {
   .app { display: grid; grid-template-columns: 264px 1fr; }
+  .app > main { min-width: 0; } /* a wide page must squeeze, not push the page sideways */
   .bottom-nav { display: none; }
   .page { padding: 40px 48px 64px; max-width: 1080px; }
   .page.narrow { max-width: 760px; }
@@ -135,6 +136,7 @@ button:disabled { cursor: default; }
   .side-cta { margin: 4px 0 10px; }
   .side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; }
   .wide-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--md); align-items: start; }
+  .wide-2 > * { min-width: 0; } /* a long link must truncate, not widen the page */
 }
 
 /* ── Building blocks — lib/core/widgets/ui.dart ───────────── */
