@@ -1,29 +1,94 @@
-// Photos page (navigation change, 27 Nov): Google photos, the "What to upload" guide and upload
-// checks, split out of the Google profile page. Every upload still goes through the checks and the
+// Photos page (navigation change and "Build Posts and Photos", 27 Nov): Google photos by category,
+// the "What to upload" guide and upload checks. Every upload still goes through the checks and the
 // owner's choice of category before it reaches Google.
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import '../components/kit/kit.css';
 import '../styles.google.css';
-import { PageHead } from '../components/kit';
+import { FilterChips, PageHead } from '../components/kit';
 import PhotoGuide from '../components/PhotoGuide';
 import { checkPhotoFile, PHOTO_REMINDERS, type PhotoCheck } from '../lib/photoRules';
-import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
+import { CATEGORIES, groupByCategory, OTHER, progressLabel, targetMet } from '../lib/photoCategories';
 import { useBusiness, usePhotos, useStore } from '../store';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, Icon, SelectChip, Sheet, StatusPill, useToast } from '../ui';
 
+const ALL = 'ALL';
+const HINTS: Record<string, string> = {
+  COVER: 'One wide photo that shows your place. It is the first picture people see.',
+  LOGO: 'Your logo on a plain background, so it stays clear in small sizes.',
+  EXTERIOR: 'The front of your shop and the street, so people can find you.',
+  INTERIOR: 'Inside your place, as a customer would see it.',
+  PRODUCT: 'Your products or work, in good light.',
+  AT_WORK: 'You or your team at work.',
+  TEAMS: 'Your team, with their consent.',
+  OTHER: 'Photos Google has not sorted into a type.',
+};
+
+/** Every photo, not only the first page of 24, so the counters are right. Capped at 10 pages. */
+function useAllPhotos(first: api.PhotoPage | undefined) {
+  const [more, setMore] = useState<api.GbpPhoto[]>([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    setMore([]);
+    let token: string | null = first?.nextPageToken ?? null;
+    if (!token) return setLoading(false);
+    setLoading(true);
+    (async () => {
+      let acc: api.GbpPhoto[] = [];
+      for (let n = 0; token && n < 9 && !cancelled; n++) {
+        const page: api.PhotoPage | null = await api.listPhotos(token).catch(() => null);
+        if (!page) break;
+        acc = [...acc, ...page.photos];
+        if (!cancelled) setMore(acc);
+        token = page.nextPageToken;
+      }
+      if (!cancelled) setLoading(false);
+    })();
+    return () => { cancelled = true; };
+  }, [first]);
+  return useMemo(() => {
+    const seen = new Set((first?.photos ?? []).map((p) => p.name));
+    return { photos: [...(first?.photos ?? []), ...more.filter((p) => !seen.has(p.name))], loading };
+  }, [first, more, loading]);
+}
+
 export default function PhotosScreen() {
   const s = useStore();
   const b = useBusiness();
-  const input = useRef<HTMLInputElement>(null);
+  const q = usePhotos();
+  const gallery = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [guide, setGuide] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [cat, setCat] = useState<string>(ALL);
+  const [view, setView] = useState<api.GbpPhoto | null>(null);
+  const [del, setDel] = useState<string | null>(null);
+  const { photos, loading } = useAllPhotos(q.data);
+  const groups = useMemo(() => groupByCategory(photos), [photos]);
+  const hasCamera = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
+  const addButton = (
+    <button className="btn-primary" onClick={() => setAdding(true)}><Icon name="add_a_photo" />Add photo</button>
+  );
+  const shown = cat === ALL ? photos : groups[cat] ?? [];
+  const label = cat === ALL ? 'All' : cat === OTHER ? 'Other' : CATEGORIES.find((c) => c.api === cat)?.label ?? cat;
+
+  const options = [
+    { value: ALL, label: `All ${q.data?.total ?? photos.length}` },
+    ...CATEGORIES.map((c) => {
+      const n = groups[c.api].length;
+      return { value: c.api, label: `${c.label} ${progressLabel(n, c.target)}`, ...(targetMet(n, c.target) ? { icon: 'check_circle', met: true } : {}) };
+    }),
+    ...(groups[OTHER].length > 0 ? [{ value: OTHER, label: `Other ${groups[OTHER].length}` }] : []),
+  ];
+
   return (
     <div className="page photos-page">
       <PageHead
         title="Photos"
         subtitle={<div className="muted" style={{ fontSize: 15, marginTop: 6 }}>Real photos of your place, work and team. Each one is checked before it goes to Google.</div>}
-        action={b.isVerified ? <button className="btn-primary" onClick={() => input.current?.click()}><Icon name="add_a_photo" />Add photo</button> : undefined}
+        action={b.isVerified ? addButton : undefined}
       />
       <Gap h={20} />
       {!b.isVerified ? (
@@ -35,59 +100,56 @@ export default function PhotosScreen() {
       ) : (
         <>
           <Card pad="12px 16px">
-            <div className="row" style={{ gap: 12 }}>
+            <div className="photo-explainer">
               <Icon name="info" color="var(--violet)" />
-              <div className="grow" style={{ fontSize: 14.5 }}>Not sure what to upload? Google asks for photos you took yourself, without added text.</div>
+              <div className="grow" style={{ fontSize: 14.5 }}>
+                These photos go to your Google profile. Google checks them first, so they can take 24 to 48 hours to appear. Google suggests at least 3 photos each for outside, inside, products, at work and team.
+              </div>
               <button className="tbtn" onClick={() => setGuide(true)}>What to upload?</button>
             </div>
           </Card>
           <Gap h={16} />
-          <PhotosSection onAdd={() => input.current?.click()} />
-          <PhotoAdder inputRef={input} />
-          {guide && <PhotoGuide onClose={() => setGuide(false)} />}
+          <div className="photo-chips"><FilterChips label="Photo type" options={options} value={cat} onChange={setCat} /></div>
+          <Gap h={16} />
+          {q.error ? (
+            <EmptyState icon="cloud_off" title="Couldn't load photos" body={q.error.message || 'Please try again.'} />
+          ) : !q.data ? (
+            <div className="photo-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="photo-tile sk" />)}</div>
+          ) : shown.length === 0 ? (
+            <Card pad={20}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{cat === ALL ? 'No photos yet' : `No ${label.toLowerCase()} photos yet`}</div>
+              <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>{cat === ALL ? 'Add photos of your shop, work and team. Profiles with photos get more calls.' : HINTS[cat]}</div>
+              <Gap h={12} />
+              <button className="tbtn" onClick={() => setAdding(true)}><Icon name="add_a_photo" />Add a photo</button>
+            </Card>
+          ) : (
+            <Card pad={14}>
+              <PhotoGrid photos={shown} onOpen={setView} onDelete={setDel} />
+              <div className="muted" style={{ fontSize: 12.5, paddingTop: 8 }}>{loading ? 'Loading more photos… ' : ''}Tap a photo to see it full size.</div>
+            </Card>
+          )}
         </>
       )}
-    </div>
-  );
-}
+      {b.isVerified && <div className="float-pill hide-wide">{addButton}</div>}
 
-export function PhotosSection({ onAdd }: { onAdd: () => void }) {
-  const q = usePhotos();
-  const [del, setDel] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
-  const [view, setView] = useState<api.GbpPhoto | null>(null);
-  const photos = q.data?.photos ?? [];
-  const total = q.data?.total ?? 0;
-  // 3 per row on phones (9 shown), 4 per row on desktop (12 shown, on its own page) so the grid stays full.
-  const shownCount = useMedia(SPLIT_QUERY) ? 12 : 9;
-  return (
-    <Card pad={14}>
-      <div className="row">
-        <div className="grow" style={{ fontWeight: 800, fontSize: 16 }}>{q.data ? `${total} photo${total === 1 ? '' : 's'} on Google` : 'Photos'}</div>
-        <button className="tbtn" onClick={onAdd}><Icon name="add_a_photo" />Add</button>
-      </div>
-      <Gap h={8} />
-      {q.error ? (
-        <div className="muted">{q.error.message || "Couldn't load photos."}</div>
-      ) : !q.data ? (
-        <div className="photo-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="photo-tile sk" />)}</div>
-      ) : photos.length === 0 ? (
-        <div className="muted">Add photos of your shop, work and team — profiles with photos get more calls.</div>
-      ) : (
-        <>
-          <PhotoGrid photos={photos.slice(0, shownCount)} onOpen={setView} onDelete={setDel} />
-          <div className="row" style={{ paddingTop: 8 }}>
-            <span className="grow muted" style={{ fontSize: 12.5 }}>Tap a photo to see it full size.</span>
-            {total > shownCount && (
-              <button className="tbtn" onClick={() => setAll(true)}>See all {total}<Icon name="chevron_right" /></button>
-            )}
+      {adding && (
+        <Sheet label="Add a photo" onClose={() => setAdding(false)}>
+          <h2 className="h-small">Add a photo</h2>
+          <Gap h={12} />
+          <div className="col" style={{ gap: 4 }}>
+            <button className="menu-item" onClick={() => { setAdding(false); setGuide(true); }}><Icon name="info" /><span className="grow">What to upload?</span><Icon name="chevron_right" color="var(--outline)" /></button>
+            <button className="menu-item" onClick={() => { setAdding(false); gallery.current?.click(); }}><Icon name="photo_library" /><span className="grow">Choose from gallery</span><Icon name="chevron_right" color="var(--outline)" /></button>
+            {hasCamera && <button className="menu-item" onClick={() => { setAdding(false); camera.current?.click(); }}><Icon name="photo_camera" /><span className="grow">Take a photo</span><Icon name="chevron_right" color="var(--outline)" /></button>}
           </div>
-        </>
+          <Gap h={8} />
+          <div className="muted" style={{ fontSize: 13 }}>JPG or PNG, 10 KB to 5 MB, at least 250 × 250 px. You pick the type before it is sent.</div>
+        </Sheet>
       )}
-      {all && <AllPhotosSheet first={q.data!} onClose={() => setAll(false)} onOpen={setView} onDelete={setDel} />}
+      {guide && <PhotoGuide onClose={() => setGuide(false)} />}
       {view && <PhotoViewer photo={view} onClose={() => setView(null)} onDelete={() => setDel(view.name)} />}
       {del && <DeletePhoto name={del} onDone={(gone) => { setDel(null); if (gone) setView(null); }} />}
-    </Card>
+      {b.isVerified && <PhotoAdder inputRef={gallery} cameraRef={camera} />}
+    </div>
   );
 }
 
@@ -107,44 +169,6 @@ function PhotoGrid({ photos, onOpen, onDelete }: { photos: api.GbpPhoto[]; onOpe
 }
 
 /** Every photo on the profile, 24 at a time. */
-function AllPhotosSheet({ first, onClose, onOpen, onDelete }: { first: api.PhotoPage; onClose: () => void; onOpen: (p: api.GbpPhoto) => void; onDelete: (name: string) => void }) {
-  const toast = useToast();
-  const latest = usePhotos().data ?? first; // refreshed after a delete
-  const [more, setMore] = useState<api.GbpPhoto[]>([]);
-  const [next, setNext] = useState<string | null>(first.nextPageToken);
-  const [busy, setBusy] = useState(false);
-  const seen = new Set(latest.photos.map((p) => p.name));
-  const photos = [...latest.photos, ...more.filter((p) => !seen.has(p.name))];
-  const loadMore = async () => {
-    if (!next) return;
-    setBusy(true);
-    try {
-      const page = await api.listPhotos(next);
-      setMore((m) => [...m, ...page.photos]);
-      setNext(page.nextPageToken);
-    } catch (e) {
-      toast((e as Error).message || "Couldn't load more photos.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Sheet label="All photos" onClose={onClose}>
-      <h2 className="h-small">{latest.total} photo{latest.total === 1 ? '' : 's'} on Google</h2>
-      <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>Newest first. Tap a photo to see it full size.</div>
-      <Gap h={14} />
-      <PhotoGrid photos={photos} onOpen={onOpen} onDelete={onDelete} />
-      {next && (
-        <div style={{ textAlign: 'center', marginTop: 14 }}>
-          <button className="obtn" style={{ width: 'auto', padding: '0 22px', minHeight: 44 }} disabled={busy} onClick={loadMore}>
-            {busy ? <span className="spinner" /> : <Icon name="expand_more" />}Show more
-          </button>
-        </div>
-      )}
-    </Sheet>
-  );
-}
-
 function PhotoViewer({ photo, onClose, onDelete }: { photo: api.GbpPhoto; onClose: () => void; onDelete: () => void }) {
   const cat = api.PHOTO_CATEGORIES.find((c) => c.api === photo.category)?.label;
   return (
@@ -185,7 +209,7 @@ function DeletePhoto({ name, onDone }: { name: string; onDone: (gone: boolean) =
 }
 
 /** Pick → choose where it belongs → upload → send to Google (startAddPhoto). */
-function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> }) {
+function PhotoAdder({ inputRef, cameraRef }: { inputRef: React.RefObject<HTMLInputElement>; cameraRef: React.RefObject<HTMLInputElement> }) {
   const b = useBusiness();
   const toast = useToast();
   const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
@@ -193,6 +217,7 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
   // ── PHOTO GUIDE + PRE-UPLOAD CHECK (start) ──
   const [check, setCheck] = useState<PhotoCheck | null>(null); // result for the ORIGINAL picked file
   const [guide, setGuide] = useState(false);
+  const [chosen, setChosen] = useState<string | null>(null); // type picked, waiting for the owner's OK
   const guideButton = <button className="tbtn" onClick={() => setGuide(true)}><Icon name="info" />What to upload?</button>;
   // ── PHOTO GUIDE + PRE-UPLOAD CHECK (end) ──
   const send = async (category: string) => {
@@ -212,24 +237,21 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
       setBusy(false);
     }
   };
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    // PHOTO CHECK (start): judge the original file; hard-rule failures stop here, warnings go on.
+    if (!f) return;
+    const result = await checkPhotoFile(f);
+    setCheck(result);
+    if (result.errors.length === 0) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
+    // PHOTO CHECK (end)
+  };
   return (
     <>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          // PHOTO CHECK (start): judge the original file; hard-rule failures stop here, warnings go on.
-          if (!f) return;
-          const result = await checkPhotoFile(f);
-          setCheck(result);
-          if (result.errors.length === 0) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
-          // PHOTO CHECK (end)
-        }}
-      />
+      {/* Gallery and camera share one handler. The capture attribute opens the camera on phones; desktop browsers show a file picker. */}
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png" hidden onChange={pick} />
+      <input ref={cameraRef} type="file" accept="image/jpeg,image/png" capture="environment" hidden onChange={pick} />
       {/* PHOTO CHECK: blocking errors (format, size, 250 px minimum) */}
       {check && check.errors.length > 0 && !photo && (
         <Sheet label="Photo can't be used" onClose={() => setCheck(null)}>
@@ -255,10 +277,19 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
           <h2 className="h-small">What does it show?</h2>
           <Gap h={8} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {api.PHOTO_CATEGORIES.map((c) => <SelectChip key={c.api} label={c.label} selected={false} onClick={() => !busy && send(c.api)} />)}
+            {api.PHOTO_CATEGORIES.map((c) => <SelectChip key={c.api} label={c.label} selected={chosen === c.api} onClick={() => !busy && setChosen(c.api)} />)}
           </div>
           <Gap h={8} />
-          <div className="muted" style={{ fontSize: 13.5 }}>{busy ? 'Uploading…' : 'Tapping a type adds the photo to your Google profile.'}</div>
+          <div className="muted" style={{ fontSize: 13.5 }}>{busy ? 'Uploading…' : 'Pick the type, then confirm. Nothing goes to Google before that.'}</div>
+          {chosen && (
+            <ConfirmDialog
+              title="Add this photo to Google?"
+              body={`It will go on your Google profile under ${api.PHOTO_CATEGORIES.find((c) => c.api === chosen)?.label ?? 'your photos'}, after Google checks it.`}
+              action="Add photo"
+              onCancel={() => setChosen(null)}
+              onConfirm={() => { const c = chosen; setChosen(null); send(c); }}
+            />
+          )}
         </Sheet>
       )}
     </>

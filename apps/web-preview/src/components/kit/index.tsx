@@ -34,7 +34,7 @@ export function PageHead({ title, subtitle, action }: { title: string; subtitle?
   );
 }
 
-export type Option<T extends string> = { value: T; label: string; icon?: string };
+export type Option<T extends string> = { value: T; label: string; icon?: string; /** a goal reached: the icon is drawn filled and green (white when the chip is selected) */ met?: boolean };
 
 /** Spec 7: one row of single-choice chips (filters, tabs inside a page).
  *  Arrow keys move the choice; the selected chip is filled. */
@@ -43,7 +43,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
     <RadioGroup aria-label={label} orientation="horizontal" value={value} onChange={(v) => onChange(v as T)} className="kit-chips">
       {options.map((o) => (
         <Radio key={o.value} value={o.value} className="kit-chip">
-          {o.icon && <Icon name={o.icon} size={18} />}
+          {o.icon && <Icon name={o.icon} size={18} fill={o.met} color={o.met ? 'var(--success)' : undefined} />}
           {o.label}
         </Radio>
       ))}

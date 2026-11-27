@@ -109,3 +109,6 @@
 .btn-primary .ms { font-size: 20px; }
 @media (min-width: 900px) { .page-action { display: flex; align-items: center; gap: 8px; flex-shrink: 0; } }
 @media (prefers-reduced-motion: reduce) { .btn-primary { transition: none; } }
+
+/* a met goal's tick turns white on a selected chip (green on violet is hard to read) */
+.kit-chip[data-selected] .ms { color: #fff !important; }

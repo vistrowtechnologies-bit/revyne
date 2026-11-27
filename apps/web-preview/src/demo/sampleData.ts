@@ -44,11 +44,32 @@ export function primeDemoData() {
   ] as api.Feedback[]);
   prime('dashboard', { visits7d: 40, visitsPrev7d: 31, google7d: 28, googlePrev7d: 22, avgRating30d: 4.5, visitsTotal: 212, unreadFeedback: 1, daily: Array.from({ length: 7 }, (_, i) => ({ day: ago(6 - i), visits: 3 + i, google: 2 + (i % 3) })) });
   prime('posts', [
-    { name: 'p1', type: 'STANDARD', summary: 'Fresh kaju katli every morning. Come early for the warm batch!', title: '', state: 'LIVE', createdAt: ago(2), photoUrl: tile('#B02FE5', '#363DDD', 'Sample post'), searchUrl: null },
+    { name: 'p1', type: 'STANDARD', summary: 'Fresh kaju katli every morning. Come early for the warm batch!', title: '', state: 'LIVE', createdAt: ago(2), photoUrl: tile('#B02FE5', '#363DDD', 'Sample post'), searchUrl: 'https://example.com/post1' },
     { name: 'p2', type: 'OFFER', summary: 'Diwali gift boxes: order by 5 Nov.', title: 'Diwali gift boxes', state: 'PROCESSING', createdAt: ago(0, 6), photoUrl: null, searchUrl: null },
+    { name: 'p3', type: 'STANDARD', summary: 'Besan laddoo is back for the weekend, made with desi ghee.', title: '', state: 'LIVE', createdAt: ago(12), photoUrl: tile('#6334E2', '#E85D9E', 'Laddoo'), searchUrl: null },
+    { name: 'p4', type: 'EVENT', summary: 'Sweet-making demo this Sunday at 11 am. All welcome.', title: 'Sweet-making demo', state: 'LIVE', createdAt: ago(40), photoUrl: null, searchUrl: null },
+    { name: 'p5', type: 'STANDARD', summary: 'Thank you for 500 reviews!', title: '', state: 'LIVE', createdAt: ago(120), photoUrl: null, searchUrl: null },
+    { name: 'p6', type: 'STANDARD', summary: 'Call 98765 43210 for the best price on bulk orders.', title: '', state: 'REJECTED', createdAt: ago(5), photoUrl: null, searchUrl: null },
   ] as api.GbpPost[]);
-  prime('scheduled', [{ id: 's1', type: 'STANDARD', summary: 'Weekend special: besan laddoo box, fresh from 10 am.', title: null, publishAt: new Date(Date.now() + 2 * DAY), status: 'pending', error: null }] as api.ScheduledPost[]);
-  prime('photos', { photos: [['Shop front', '#6334E2', '#B02FE5'], ['Counter', '#363DDD', '#6334E2'], ['Kaju katli', '#B02FE5', '#E85D9E'], ['Gift box', '#461BBB', '#6334E2'], ['Team', '#2B1174', '#6334E2'], ['Laddoo', '#6334E2', '#363DDD']].map(([l, a, b], i) => ({ name: `ph${i}`, url: tile(a, b, l), thumbnailUrl: tile(a, b, l), category: 'EXTERIOR' })), total: 6, nextPageToken: null });
+  prime('scheduled', [
+    { id: 's1', type: 'STANDARD', summary: 'Weekend special: besan laddoo box, fresh from 10 am.', title: null, publishAt: new Date(Date.now() + 2 * DAY), status: 'pending', error: null },
+    { id: 's2', type: 'STANDARD', summary: 'Namkeen tasting this Saturday evening.', title: null, publishAt: ago(1), status: 'failed', error: 'Google could not publish this post. Please try again.' },
+  ] as api.ScheduledPost[]);
+  const cats: [string, string, string, string][] = [
+    ['COVER', 'Shop front', '#6334E2', '#B02FE5'], ['LOGO', 'Logo', '#363DDD', '#6334E2'],
+    ['EXTERIOR', 'Outside 1', '#B02FE5', '#E85D9E'], ['EXTERIOR', 'Outside 2', '#461BBB', '#6334E2'],
+    ['INTERIOR', 'Counter', '#2B1174', '#6334E2'], ['INTERIOR', 'Seating', '#6334E2', '#363DDD'], ['INTERIOR', 'Display', '#363DDD', '#B02FE5'],
+    ['PRODUCT', 'Kaju katli', '#B02FE5', '#363DDD'], ['PRODUCT', 'Gift box', '#461BBB', '#B02FE5'],
+    ['AT_WORK', 'Making sweets', '#6334E2', '#2B1174'],
+    ['ADDITIONAL', 'Other', '#363DDD', '#6334E2'],
+  ];
+  prime('photos', { photos: cats.map(([category, l, a, b], i) => ({ name: `ph${i}`, url: tile(a, b, l), thumbnailUrl: tile(a, b, l), category })), total: cats.length, nextPageToken: null });
+  prime('suggestion-history', [
+    { id: 'h1', weekStart: '2026-11-23', topic: 'Diwali gift boxes', kind: 'festival', festival: 'Diwali', summary: 'Diwali is coming: our gift boxes are ready to order.', imageHint: '', status: 'new' },
+    { id: 'h2', weekStart: '2026-11-16', topic: 'Besan laddoo weekend', kind: 'evergreen', festival: null, summary: 'Fresh besan laddoo, made with desi ghee. Come in for the warm batch.', imageHint: '', status: 'used' },
+    { id: 'h3', weekStart: '2026-11-09', topic: 'Bhai Dooj sweets', kind: 'festival', festival: 'Bhai Dooj', summary: 'Pick up a sweet box for your brother or sister this Bhai Dooj.', imageHint: '', status: 'dismissed' },
+    { id: 'h4', weekStart: '2026-11-02', topic: 'Our story', kind: 'evergreen', festival: null, summary: 'Three generations of sweet-making in Pune.', imageHint: '', status: 'used' },
+  ]);
   prime('suggestion', { id: 'sg1', weekStart: '2026-11-23', topic: 'Diwali gift boxes', kind: 'festival', festival: 'Diwali', summary: 'Diwali is coming: our gift boxes of kaju katli and besan laddoo are ready to order. Tell us your date and we will pack it fresh.', imageHint: 'a decorated gift box with sweets', status: 'new' });
   prime('requests', [{ id: 'q1', name: 'Asha', phone: '919000000001', country: 'IN', createdAt: ago(0, 3) }, { id: 'q2', name: null, phone: '971500000000', country: 'AE', createdAt: ago(2) }] as api.ReviewRequest[]);
   prime('templates', [{ id: 't1', title: 'Thank you', body: "Thank you, {name}! We're glad you chose {business}." }, { id: 't2', title: "Sorry it wasn't great", body: "Thank you for telling us, {name}. We're sorry." }]);

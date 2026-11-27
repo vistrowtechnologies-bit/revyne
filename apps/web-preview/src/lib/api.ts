@@ -360,7 +360,7 @@ async function contentCall(body: Record<string, unknown>) {
 export type Suggestion = { id: string; weekStart: string; topic: string; kind: string /* festival-linked or evergreen; plain string so the icon check ignores it */; festival?: string | null; summary: string; imageHint: string; status: 'new' | 'dismissed' | 'used' };
 
 /** Like contentCall, but 'limit' (weekly "another idea" cap) is passed back instead of thrown. */
-async function suggestionsCall(body: Record<string, unknown>): Promise<{ status: 'ok' | 'limit'; message?: string; suggestion?: Suggestion | null }> {
+async function suggestionsCall(body: Record<string, unknown>): Promise<{ status: 'ok' | 'limit'; message?: string; suggestion?: Suggestion | null; suggestions?: Suggestion[] }> {
   // invoke() throws the server's own message (503: AI unavailable, 401: sign in again, 502: something went wrong); only a call that never got an answer uses this fallback.
   const data = await invoke('gbp-suggestions', body, "Couldn't reach RevYne. Check your connection and try again.");
   if (data.status === 'limit') return { status: 'limit', message: data.message };
@@ -380,6 +380,12 @@ export async function anotherSuggestion(id: string): Promise<{ suggestion: Sugge
   return r.status === 'limit' ? { suggestion: null, limit: r.message ?? 'You have used this week\'s ideas. A new one arrives next week.' } : { suggestion: r.suggestion && r.suggestion.status === 'new' ? r.suggestion : null };
 }
 export const dismissSuggestion = (id: string) => suggestionsCall({ action: 'dismiss', id });
+/** The last 20 ideas with their outcome: new = pending, used = approved, dismissed = rejected. */
+export async function suggestionHistory(): Promise<Suggestion[]> {
+  const r = await suggestionsCall({ action: 'list' });
+  if (r.status === 'limit') throw new Error(r.message ?? "Couldn't load your ideas.");
+  return r.suggestions ?? [];
+}
 export const markSuggestionUsed = (id: string) => suggestionsCall({ action: 'used', id });
 
 export async function listPosts(): Promise<GbpPost[]> {
@@ -393,6 +399,8 @@ export const deletePost = (name: string) => contentCall({ action: 'post_delete',
 export const schedulePost = (form: PostForm, publishAt: Date, mediaPath?: string) =>
   contentCall({ action: 'post_schedule', post: postFormJson(form), publishAt: publishAt.toISOString(), ...(mediaPath ? { mediaPath } : {}) });
 export const cancelScheduled = (id: string) => contentCall({ action: 'schedule_cancel', id });
+/** A failed scheduled post goes back to pending and is published again by the scheduler (within about 5 minutes). */
+export const retryScheduled = (id: string) => contentCall({ action: 'schedule_retry', id });
 
 export async function scheduledPosts(businessId: string): Promise<ScheduledPost[]> {
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();

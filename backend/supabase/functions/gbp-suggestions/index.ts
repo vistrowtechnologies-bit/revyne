@@ -128,6 +128,13 @@ serveOwner(async (req) => {
       return ok((await saved.json() as Row[])[0]);
     }
 
+    if (action === "list") {
+      // Recent ideas with their outcome (new = pending, used = approved, dismissed = rejected).
+      const res = await db(`post_suggestions?business_id=eq.${b.id}&select=*&order=week_start.desc&limit=20`);
+      if (!res.ok) throw new Error(`list suggestions: ${res.status}`);
+      return json({ status: "ok", suggestions: (await res.json() as Row[]).map(shape) });
+    }
+
     if (action === "another" || action === "dismiss" || action === "used") {
       const id = str(body.id, 40);
       if (!/^[0-9a-f-]{36}$/.test(id)) return json({ status: "invalid", message: "That suggestion isn't available." });

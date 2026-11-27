@@ -53,7 +53,7 @@ export default function WeeklyIdea() {
     try {
       const r = await anotherSuggestion(sug.id);
       if (r.limit) setNote(r.limit);
-      else await invalidate('suggestion');
+      else await invalidate('suggestion', 'suggestion-history');
     } catch (e) {
       setNote((e as Error).message || "Couldn't get another idea right now. Please try again.");
     } finally {
@@ -68,7 +68,7 @@ export default function WeeklyIdea() {
     } catch {
       /* hidden for now; it may come back on reload */
     }
-    invalidate('suggestion');
+    invalidate('suggestion', 'suggestion-history');
   };
 
   return (
