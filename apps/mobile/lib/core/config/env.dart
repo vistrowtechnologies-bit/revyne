@@ -11,7 +11,7 @@ class Env {
   static const googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 
   /// Base URL of the customer review page; the link is `<base>/r/<public_slug>`.
-  static const reviewBaseUrl = String.fromEnvironment('REVIEW_BASE_URL', defaultValue: 'https://revyneai.com');
+  static const reviewBaseUrl = String.fromEnvironment('REVIEW_BASE_URL', defaultValue: 'https://revyne-pied.vercel.app');
 
   static String reviewLink(String slug) => '$reviewBaseUrl/r/$slug';
 
