@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase/supabase_providers.dart';
+import '../google_reviews/reply_settings.dart';
 import 'business.dart';
 
 class BusinessRepository {
@@ -35,6 +36,15 @@ class BusinessRepository {
         .select()
         .single();
     return Business.fromJson(row);
+  }
+}
+
+/// Saves the per-rating reply settings (owners update their own row directly,
+/// like [BusinessRepository.updatePreferences]). Only non-default values are
+/// stored. An extension, so test fakes that implement [BusinessRepository] keep compiling.
+extension ReplySettingsRepository on BusinessRepository {
+  Future<void> updateReplySettings(String id, ReplySettings settings) async {
+    await _client.from('businesses').update({'reply_settings': settings.toJson()}).eq('id', id);
   }
 }
 

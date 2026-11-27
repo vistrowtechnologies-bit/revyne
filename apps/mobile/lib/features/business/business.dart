@@ -1,3 +1,5 @@
+import '../google_reviews/reply_settings.dart';
+
 /// An owner's business, as stored in `public.businesses`.
 class Business {
   const Business({
@@ -16,6 +18,7 @@ class Business {
     this.products = const [],
     this.reviewLanguages = const ['en'],
     this.replyTone = 'friendly',
+    this.replySettings = ReplySettings.none,
   });
 
   final String id;
@@ -33,6 +36,9 @@ class Business {
   final List<String> products;
   final List<String> reviewLanguages;
   final String replyTone;
+
+  /// Per-rating AI reply length and language; missing key or column means defaults.
+  final ReplySettings replySettings;
 
   /// True once Google confirmed the owner manages this Business Profile.
   bool get isVerified => verifiedAt != null;
@@ -53,5 +59,6 @@ class Business {
         products: (json['products'] as List?)?.cast<String>() ?? const [],
         reviewLanguages: (json['review_languages'] as List?)?.cast<String>() ?? const ['en'],
         replyTone: json['reply_tone'] as String? ?? 'friendly',
+        replySettings: ReplySettings.fromJson(json['reply_settings']),
       );
 }
