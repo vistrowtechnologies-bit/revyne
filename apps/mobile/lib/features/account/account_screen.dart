@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
 import '../../core/supabase/supabase_providers.dart';
+import '../../core/widgets/kit/fill_section.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/theme/palettes.dart';
@@ -17,7 +21,14 @@ import '../notifications/push_service.dart';
 import '../reports/report_screen.dart';
 import '../auth/auth_repository.dart';
 import '../business/business_repository.dart';
+import '../business/business.dart';
+import '../google_profile/profile_repository.dart';
+import '../google_reviews/reply_settings_sheet.dart';
+import '../onboarding/options.dart';
+import 'account_logic.dart';
+import 'account_sections.dart';
 import 'business_settings_sheet.dart';
+import 'subscription_provider.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -31,12 +42,23 @@ class AccountScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete your account?'),
-        content: const Text(
-          'This permanently deletes your RevYne account, your business, review page visits and private messages, '
-          'and removes RevYne\'s access to your Google profile. This cannot be undone.',
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'This permanently deletes your RevYne account, your business, review page visits and private messages, '
+              'and removes RevYne\'s access to your Google profile.',
+            ),
+            SizedBox(height: 10),
+            Text(deleteGoogleNote),
+            SizedBox(height: 10),
+            Text('This cannot be undone.'),
+          ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          // Cancel is the default choice: focused and the primary-styled button.
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(context, true),
@@ -57,11 +79,83 @@ class AccountScreen extends ConsumerWidget {
     }
   }
 
+  static String _toneLabel(String v) => [for (final (id, label, _) in replyToneOptions) if (id == v) label].firstOrNull ?? v;
+  static String _langLabel(String c) => [for (final (id, label) in reviewLanguageOptions) if (id == c) label].firstOrNull ?? c;
+
+  /// Accordions with "x/y filled" counters, counted from real data only.
+  Widget _preferences(
+    BuildContext context,
+    WidgetRef ref,
+    Business? business,
+    Widget Function(IconData, String, {String? value, VoidCallback? onTap, Color? color}) row,
+    Widget Function(List<Widget>) group,
+  ) {
+    final review = business == null
+        ? null
+        : reviewPageItems(
+            products: business.products,
+            reviewLanguages: business.reviewLanguages,
+            replyTone: business.replyTone,
+            toneLabel: _toneLabel,
+            langLabel: _langLabel,
+          );
+    Widget editButton(String label, VoidCallback? onPressed) => Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(onPressed: onPressed, icon: const Icon(Icons.edit_outlined, size: 18), label: Text(label)),
+        );
+    final profile = ref.watch(gbpProfileProvider);
+    Widget google() {
+      if (profile.hasValue) {
+        final p = profile.requireValue.profile;
+        final items = googleItems(description: p.description, phone: p.phone, website: p.website, hoursCount: p.hours.length, primaryCategory: p.primaryCategory);
+        return FillSection(
+          icon: Icons.storefront_outlined,
+          title: 'Google profile basics',
+          description: 'What customers see first on Google',
+          done: filledCount(items),
+          total: items.length,
+          child: Column(children: [
+            FillRows(items: items),
+            editButton('Edit on the Google profile page', () => context.go(Routes.google)),
+          ]),
+        );
+      }
+      return AppCard(
+        child: Text(
+          profile.hasError ? "Couldn't load your Google profile." : 'Loading your Google profile…',
+          style: const TextStyle(color: AppColors.muted, fontSize: 14),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (review != null)
+          FillSection(
+            icon: Icons.qr_code_2_rounded,
+            title: 'Review page',
+            description: 'Products, languages and reply tone',
+            done: filledCount(review),
+            total: review.length,
+            child: Column(children: [
+              FillRows(items: review),
+              editButton('Edit products, tone & languages', () => BusinessSettingsSheet.show(context, business!)),
+            ]),
+          ),
+        if (business != null && business.isVerified) ...[const SizedBox(height: AppSpacing.md), google()],
+        const SizedBox(height: AppSpacing.md),
+        group([row(Icons.auto_awesome_rounded, 'AI reply length & language', value: 'By rating', onTap: () => ReplySettingsSheet.show(context, ref))]),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(supabaseProvider).auth.currentUser;
     final business = ref.watch(myBusinessProvider).value;
     final name = user?.userMetadata?['full_name'] as String?;
+    final planAsync = ref.watch(subscriptionProvider);
 
     Widget row(IconData icon, String label, {String? value, VoidCallback? onTap, Color? color}) => InkWell(
           onTap: onTap,
@@ -131,7 +225,9 @@ class AccountScreen extends ConsumerWidget {
                         Text(name ?? 'Your account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                         Text(user?.email ?? '', style: const TextStyle(color: AppColors.muted)),
                         const SizedBox(height: 6),
-                        StatusPill(label: 'Free plan', background: AppColors.violet50, foreground: AppColors.violet700),
+                        // The real plan; nothing while loading or after a failed load.
+                        if (planAsync.hasValue)
+                          StatusPill(label: planView(planAsync.requireValue, DateTime.now()).name, background: AppColors.violet50, foreground: AppColors.violet700),
                       ],
                     ),
                   ),
@@ -143,11 +239,6 @@ class AccountScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             group([
               row(Icons.storefront_outlined, business?.name ?? 'Your business', value: business?.city),
-              row(
-                Icons.tune_rounded,
-                'Products, tone & languages',
-                onTap: business == null ? null : () => BusinessSettingsSheet.show(context, business),
-              ),
               row(
                 Icons.description_outlined,
                 'Monthly reports',
@@ -182,6 +273,18 @@ class AccountScreen extends ConsumerWidget {
                 ),
             ]),
             const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Preferences'),
+            const SizedBox(height: AppSpacing.sm),
+            _preferences(context, ref, business, row, group),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Plan & billing'),
+            const SizedBox(height: AppSpacing.sm),
+            planAsync.when(
+              data: (sub) => PlanCard(view: planView(sub, DateTime.now())),
+              loading: () => const PlanPlaceholder(),
+              error: (_, _) => PlanPlaceholder(onRetry: () => ref.invalidate(subscriptionProvider)),
+            ),
+            const SizedBox(height: AppSpacing.lg),
             const SectionHeader(title: 'Help & legal'),
             const SizedBox(height: AppSpacing.sm),
             group([
@@ -190,6 +293,8 @@ class AccountScreen extends ConsumerWidget {
               row(Icons.description_outlined, 'Terms of service', onTap: () => launchUrl(_termsUrl, mode: LaunchMode.externalApplication)),
             ]),
             const SizedBox(height: AppSpacing.lg),
+            const DeleteInfo(),
+            const SizedBox(height: AppSpacing.md),
             group([
               row(Icons.logout_rounded, 'Sign out', onTap: () => ref.read(authRepositoryProvider).signOut()),
               row(Icons.delete_outline_rounded, 'Delete account', color: AppColors.danger, onTap: () => _confirmDelete(context, ref)),
