@@ -148,7 +148,7 @@ class GoogleKpis extends ConsumerWidget {
         icon: Icons.call_outlined,
         label: 'Calls & directions',
         value: t == null ? _dash : CountUp(t.calls + t.directions),
-        sub: t == null ? 'Last 28 days' : '${t.calls} calls · ${t.directions} directions',
+        sub: t == null ? 'Last 28 days' : '${count(t.calls, 'call')} · ${count(t.directions, 'direction')}',
         badge: t != null && p != null ? ChangeBadge(now: t.calls + t.directions, before: p.calls + p.directions) : null,
         onTap: stats,
       ),

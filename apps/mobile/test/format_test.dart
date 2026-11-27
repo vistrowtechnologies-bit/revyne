@@ -42,4 +42,24 @@ void main() {
     expect(v.openedGoogle, isFalse);
     expect(v.text, 'Waited long');
   });
+
+  test('groupIndian uses Indian digit grouping', () {
+    expect(groupIndian(0), '0');
+    expect(groupIndian(999), '999');
+    expect(groupIndian(1000), '1,000');
+    expect(groupIndian(12345), '12,345');
+    expect(groupIndian(123456), '1,23,456');
+    expect(groupIndian(12345678), '1,23,45,678');
+    expect(groupIndian(-1234), '-1,234');
+  });
+
+  test('count says one or many correctly', () {
+    expect(count(0, 'call'), '0 calls');
+    expect(count(1, 'call'), '1 call');
+    expect(count(2, 'call'), '2 calls');
+    expect(count(1, 'website click'), '1 website click');
+    expect(count(1234, 'view'), '1,234 views');
+    expect(count(1, 'person', 'people'), '1 person');
+    expect(count(3, 'person', 'people'), '3 people');
+  });
 }

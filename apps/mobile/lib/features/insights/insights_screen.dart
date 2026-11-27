@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/range_calendar.dart';
+import '../../core/format.dart';
 import '../../core/widgets/ui.dart';
 import '../reports/report_screen.dart';
 import 'insights_repository.dart';
@@ -59,7 +60,7 @@ class InsightsCard extends ConsumerWidget {
                 Text(
                   v == null
                       ? (async.hasError ? (async.error is InsightsException ? (async.error as InsightsException).message : 'Tap to try again') : 'Last 28 days on Google')
-                      : 'Last 28 days · ${v.totals.calls} calls, ${v.totals.directions} directions',
+                      : 'Last 28 days · ${count(v.totals.calls, 'call')}, ${count(v.totals.directions, 'direction')}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 14),
                 ),
               ],

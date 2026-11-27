@@ -26,3 +26,22 @@ String? firstName(String? fullName) {
 
 /// "★★★★☆" for a 1–5 rating.
 String stars(int rating) => '★' * rating + '☆' * (5 - rating);
+
+/// Whole number with Indian digit grouping: 999, 1,000, 12,345, 1,23,456.
+String groupIndian(int n) {
+  final neg = n < 0;
+  final digits = n.abs().toString();
+  if (digits.length <= 3) return neg ? '-$digits' : digits;
+  var head = digits.substring(0, digits.length - 3);
+  final tail = digits.substring(digits.length - 3);
+  final parts = <String>[];
+  while (head.length > 2) {
+    parts.insert(0, head.substring(head.length - 2));
+    head = head.substring(0, head.length - 2);
+  }
+  if (head.isNotEmpty) parts.insert(0, head);
+  return '${neg ? '-' : ''}${parts.join(',')},$tail';
+}
+
+/// "1 call", "2 calls", "0 calls", "1,234 views". Plural defaults to singular + "s".
+String count(int n, String singular, [String? plural]) => '${groupIndian(n)} ${n == 1 ? singular : (plural ?? '${singular}s')}';
