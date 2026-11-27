@@ -7,11 +7,15 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/config/env.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business.dart';
 import '../business/business_repository.dart';
+import 'phone.dart';
 import 'poster_pdf.dart';
 import 'review_link_card.dart';
+import 'review_requests_list.dart';
+import 'review_requests_repository.dart';
 import '../../core/widgets/skeleton.dart';
 
 /// Get Reviews: printable counter poster + a WhatsApp request to one customer.
@@ -41,7 +45,17 @@ class GetReviewsScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.lg),
                   const SectionHeader(title: 'Ask a customer on WhatsApp'),
                   const SizedBox(height: AppSpacing.sm),
-                  _WhatsAppRequestForm(business: business),
+                  WhatsAppRequestForm(
+                    business: business,
+                    onOpened: ({required String phone, required String country, String? name}) async {
+                      await ref.read(reviewRequestsRepositoryProvider).add(businessId: business.id, phone: phone, country: country, name: name);
+                      if (context.mounted) ref.invalidate(reviewRequestsProvider);
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  const SectionHeader(title: 'Recent requests'),
+                  const SizedBox(height: AppSpacing.sm),
+                  ReviewRequestsList(business: business),
                 ],
               ),
       ),
@@ -142,18 +156,29 @@ class _PosterCardState extends State<_PosterCard> {
   }
 }
 
-class _WhatsAppRequestForm extends StatefulWidget {
-  const _WhatsAppRequestForm({required this.business});
+/// Opens a wa.me link. Injectable so tests can see the target without launching anything.
+typedef WaLauncher = Future<bool> Function(Uri uri);
+
+/// Records a request after WhatsApp opened. Throws if it could not be saved.
+typedef RequestLogger = Future<void> Function({required String phone, required String country, String? name});
+
+class WhatsAppRequestForm extends StatefulWidget {
+  const WhatsAppRequestForm({super.key, required this.business, this.launch, this.onOpened});
 
   final Business business;
+  final WaLauncher? launch;
+
+  /// Called after WhatsApp opened, to add the request to the owner's list.
+  final RequestLogger? onOpened;
 
   @override
-  State<_WhatsAppRequestForm> createState() => _WhatsAppRequestFormState();
+  State<WhatsAppRequestForm> createState() => _WhatsAppRequestFormState();
 }
 
-class _WhatsAppRequestFormState extends State<_WhatsAppRequestForm> {
+class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  Country _country = countries.first; // India by default.
 
   @override
   void dispose() {
@@ -162,23 +187,51 @@ class _WhatsAppRequestFormState extends State<_WhatsAppRequestForm> {
     super.dispose();
   }
 
-  bool get _phoneValid => _phone.text.replaceAll(RegExp(r'\D'), '').length >= 10;
+  bool get _phoneValid => isValidNumber(_country, _phone.text);
+
+  Future<void> _pickCountry() async {
+    final code = await showSearchPicker<String>(
+      context,
+      title: 'Country code',
+      searchLabel: 'Search countries',
+      options: [for (final c in countries) KitOption(c.code, c.name, hint: '+${c.dial}')],
+      value: _country.code,
+    );
+    if (code != null && mounted) setState(() => _country = countryOf(code));
+  }
 
   Future<void> _send() async {
     if (!_phoneValid) return;
-    final ok = await openWhatsApp(reviewRequestMessage(widget.business, customerName: _name.text), phone: _phone.text);
+    final text = reviewRequestMessage(widget.business, customerName: _name.text);
+    final to = waNumber(_country, _phone.text);
+    final name = _name.text;
+    final country = _country.code;
+    final messenger = ScaffoldMessenger.of(context);
+    final log = widget.onOpened;
+    final launch = widget.launch;
+    // WhatsApp opens first; the list entry is added afterwards and never blocks or undoes it.
+    final ok = launch != null
+        ? await launch(whatsAppUri(text, to))
+        : await openWhatsApp(text, phone: to, international: true);
     if (!mounted) return;
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('WhatsApp is not installed.')));
-    } else {
-      _name.clear();
-      _phone.clear();
-      setState(() {});
+      messenger.showSnackBar(const SnackBar(content: Text('WhatsApp is not installed.')));
+      return;
+    }
+    _name.clear();
+    _phone.clear();
+    setState(() {});
+    if (log == null) return;
+    try {
+      await log(phone: to, country: country, name: name);
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text("WhatsApp opened, but this request couldn't be added to your list.")));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final showError = _phone.text.trim().isNotEmpty && !_phoneValid;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,24 +243,41 @@ class _WhatsAppRequestFormState extends State<_WhatsAppRequestForm> {
             decoration: const InputDecoration(hintText: 'Customer name (optional)', prefixIcon: Icon(Icons.person_outline_rounded)),
           ),
           const SizedBox(height: AppSpacing.gutter),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            onChanged: (_) => setState(() {}),
-            // +91 sits inside the icon slot so it shows even before the
-            // field is focused (prefixText only appears on focus).
-            decoration: const InputDecoration(
-              hintText: 'WhatsApp number',
-              prefixIcon: Padding(
-                padding: EdgeInsets.only(left: 12, right: 8),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.phone_outlined),
-                  SizedBox(width: 8),
-                  Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
-                ]),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                button: true,
+                label: 'Country code: ${_country.name}, +${_country.dial}. Change',
+                excludeSemantics: true,
+                child: OutlinedButton(
+                  key: const ValueKey('country-code-button'),
+                  onPressed: _pickCountry,
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(48, 54), padding: const EdgeInsets.symmetric(horizontal: 12)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.phone_outlined, size: 20, color: AppColors.muted),
+                    const SizedBox(width: 6),
+                    Text('+${_country.dial}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                    const Icon(Icons.expand_more, size: 18, color: AppColors.muted),
+                  ]),
+                ),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(hintText: 'WhatsApp number'),
+                ),
+              ),
+            ],
           ),
+          if (showError)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(invalidNumberText(_country), style: const TextStyle(color: AppColors.danger, fontSize: 13)),
+            ),
           const SizedBox(height: AppSpacing.md),
           Container(
             padding: const EdgeInsets.all(14),

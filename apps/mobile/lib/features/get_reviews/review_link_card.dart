@@ -16,11 +16,15 @@ String reviewRequestMessage(Business business, {String? customerName}) {
       'We\'d love to hear about your experience: ${Env.reviewLink(business.publicSlug)}';
 }
 
-/// Opens WhatsApp with [text], optionally to an Indian mobile number.
-Future<bool> openWhatsApp(String text, {String? phone}) {
+/// The wa.me link. [digits] is the full international number (dial code included), or empty.
+Uri whatsAppUri(String text, String digits) => Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(text)}');
+
+/// Opens WhatsApp with [text]. [phone] is an Indian mobile number (91 is added to 10 digits)
+/// unless [international] is true, when it is already the full number with its dial code.
+Future<bool> openWhatsApp(String text, {String? phone, bool international = false}) {
   final digits = phone?.replaceAll(RegExp(r'\D'), '') ?? '';
-  final to = digits.isEmpty ? '' : (digits.length == 10 ? '91$digits' : digits);
-  return launchUrl(Uri.parse('https://wa.me/$to?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+  final to = digits.isEmpty ? '' : (!international && digits.length == 10 ? '91$digits' : digits);
+  return launchUrl(whatsAppUri(text, to), mode: LaunchMode.externalApplication);
 }
 
 /// QR code + link for the business's customer review page, with copy/share.
