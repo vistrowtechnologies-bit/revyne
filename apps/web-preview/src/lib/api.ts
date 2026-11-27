@@ -1,6 +1,7 @@
 // Mirrors the Dart repositories in apps/mobile/lib/features/*: same tables,
 // selects, RLS-backed writes and edge-function actions/status handling.
 import { invoke, supabase } from './supabase';
+import { normalizeSettings, toStored, type ReplySettings } from './replySettings';
 
 // ── Business (business_repository.dart) ────────────────────────────────────
 export type Business = {
@@ -18,6 +19,7 @@ export type Business = {
   products: string[];
   reviewLanguages: string[];
   replyTone: string;
+  replySettings: ReplySettings; // per-rating AI reply length and language
   isVerified: boolean;
 };
 
@@ -37,6 +39,7 @@ export function toBusiness(j: any): Business {
     products: j.products ?? [],
     reviewLanguages: j.review_languages ?? ['en'],
     replyTone: j.reply_tone ?? 'friendly',
+    replySettings: normalizeSettings(j.reply_settings),
     isVerified: j.verified_at != null,
   };
 }
@@ -57,6 +60,13 @@ export async function updatePreferences(id: string, p: { products: string[]; rev
     .eq('id', id)
     .select()
     .single();
+  if (error) throw error;
+  return toBusiness(data);
+}
+
+/** Per-rating reply settings (owner-editable column, validated by the database). */
+export async function updateReplySettings(id: string, s: ReplySettings) {
+  const { data, error } = await supabase.from('businesses').update({ reply_settings: toStored(s) }).eq('id', id).select().single();
   if (error) throw error;
   return toBusiness(data);
 }
@@ -345,6 +355,32 @@ export function postFormJson(f: PostForm) {
 async function contentCall(body: Record<string, unknown>) {
   return check(await invoke('gbp-content', body), { not_linked: LINK_FIRST, reconnect: RECONNECT, api_not_approved: 'Google has not switched on this feature for RevYne yet.' });
 }
+
+// ── Weekly post suggestion (gbp-suggestions) ──────────────────────────────
+export type Suggestion = { id: string; weekStart: string; topic: string; kind: string /* festival-linked or evergreen; plain string so the icon check ignores it */; festival?: string | null; summary: string; imageHint: string; status: 'new' | 'dismissed' | 'used' };
+
+/** Like contentCall, but 'limit' (weekly "another idea" cap) is passed back instead of thrown. */
+async function suggestionsCall(body: Record<string, unknown>): Promise<{ status: 'ok' | 'limit'; message?: string; suggestion?: Suggestion | null }> {
+  // invoke() throws the server's own message (503: AI unavailable, 401: sign in again, 502: something went wrong); only a call that never got an answer uses this fallback.
+  const data = await invoke('gbp-suggestions', body, "Couldn't reach RevYne. Check your connection and try again.");
+  if (data.status === 'limit') return { status: 'limit', message: data.message };
+  return check(data, { not_linked: LINK_FIRST, reconnect: RECONNECT, api_not_approved: 'Google has not switched on this feature for RevYne yet.' }) as { status: 'ok'; suggestion?: Suggestion | null };
+}
+
+/** This week's idea, or null when there is none, or it was dismissed or already used. */
+export async function currentSuggestion(): Promise<Suggestion | null> {
+  const r = await suggestionsCall({ action: 'current' });
+  if (r.status === 'limit') throw new Error(r.message ?? 'No suggestion available right now. Please check back tomorrow.');
+  const s = r.suggestion ?? null;
+  return s && s.status === 'new' ? s : null;
+}
+/** A fresh idea; `limit` is true when this week's allowance is used up. */
+export async function anotherSuggestion(id: string): Promise<{ suggestion: Suggestion | null; limit?: string }> {
+  const r = await suggestionsCall({ action: 'another', id });
+  return r.status === 'limit' ? { suggestion: null, limit: r.message ?? 'You have used this week\'s ideas. A new one arrives next week.' } : { suggestion: r.suggestion && r.suggestion.status === 'new' ? r.suggestion : null };
+}
+export const dismissSuggestion = (id: string) => suggestionsCall({ action: 'dismiss', id });
+export const markSuggestionUsed = (id: string) => suggestionsCall({ action: 'used', id });
 
 export async function listPosts(): Promise<GbpPost[]> {
   const j = await contentCall({ action: 'posts' });
@@ -665,4 +701,40 @@ export async function shrinkImage(file: File, max: number): Promise<{ blob: Blob
   canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not read the photo.'))), png ? 'image/png' : 'image/jpeg', 0.85));
   return { blob, png, url: URL.createObjectURL(blob) };
+}
+
+// ── Review request log (build order step 4) ────────────────────────────────
+// Rows record that the owner opened WhatsApp with a request (not that it was delivered).
+// Owner-only, kept 90 days (see migration 20261127001000_review_requests.sql).
+export type ReviewRequest = { id: string; name: string | null; phone: string; country: string; createdAt: Date };
+
+export async function logReviewRequest(businessId: string, r: { name?: string; phone: string; country: string }) {
+  const name = (r.name ?? '').trim().slice(0, 80);
+  const { error } = await supabase.from('review_requests').insert({ business_id: businessId, customer_name: name || null, phone: r.phone, country: r.country });
+  if (error) throw error;
+}
+
+export async function reviewRequests(businessId: string): Promise<ReviewRequest[]> {
+  const { data, error } = await supabase
+    .from('review_requests')
+    .select('id,customer_name,phone,country,created_at')
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []).map((j: any) => ({ id: j.id, name: j.customer_name, phone: j.phone, country: j.country, createdAt: new Date(j.created_at) }));
+}
+
+export async function deleteReviewRequest(id: string) {
+  const { error } = await supabase.from('review_requests').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ── Plan (build order step 6) ─────────────────────────────────────────────────
+// The owner's own subscriptions row (RLS: owner reads own; clients never write it).
+export async function mySubscription(): Promise<import('./account').Subscription | null> {
+  const { data, error } = await supabase.from('subscriptions').select('plan,status,current_period_end,provider').maybeSingle(); // not-an-icon
+  if (error) throw error;
+  if (!data) return null;
+  return { plan: data.plan, status: data.status, periodEnd: data.current_period_end ? new Date(data.current_period_end) : null, provider: data.provider ?? null };
 }

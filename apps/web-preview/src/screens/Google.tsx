@@ -1,13 +1,19 @@
 // lib/features/google_profile/google_profile_screen.dart + profile_panel.dart + google_content/content_sections.dart
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
+import '../styles.google.css';
 import { useBusiness, useGoogleReviews, useInsights, usePhotos, usePosts, useProfile, useScheduled, useStore } from '../store';
 import { invalidate, useQuery } from '../lib/query';
 import * as api from '../lib/api';
 import { connectGoogleProfile, GoogleCancelled } from '../lib/google';
-import { timeAgo, timeLabel, whenLabel } from '../lib/format';
+import { timeAgo, whenLabel, count } from '../lib/format';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, GradientCard, Icon, IconTile, ScoreRing, SectionHeader, SelectChip, Sheet, StatusPill, useToast } from '../ui';
 import { CardLoading } from '../widgets';
 import { ProfileEditor, type EditorKind } from './Editors';
+import { openStatus, weekRows } from '../lib/hours';
+// photo guide + pre-upload checks (used only by PhotoAdder below)
+import PhotoGuide from '../components/PhotoGuide';
+import { checkPhotoFile, PHOTO_REMINDERS, type PhotoCheck } from '../lib/photoRules';
 
 const UNLOCKS: [string, string, string][] = [
   ['reviews', 'Google reviews & AI replies', 'Every review in one inbox. AI drafts a warm reply in your tone — it is posted only after you approve it.'],
@@ -66,7 +72,7 @@ export default function GoogleScreen() {
   };
 
   return (
-    <div className="page">
+    <div className="page google-page">
       <div className="row">
         <h1 className="h-medium grow">Google Profile</h1>
         {verified && (
@@ -76,6 +82,9 @@ export default function GoogleScreen() {
         )}
       </div>
       <Gap h={24} />
+      {verified ? (
+        <ProfileHeader onEdit={setEditor} />
+      ) : (
       <GradientCard>
         <div className="row">
           <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(255,255,255,.18)', display: 'grid', placeItems: 'center' }}>
@@ -96,6 +105,7 @@ export default function GoogleScreen() {
           </button>
         )}
       </GradientCard>
+      )}
 
       {!verified ? (
         <>
@@ -118,39 +128,36 @@ export default function GoogleScreen() {
         </>
       ) : (
         <>
-          <div className="wide-2">
-            <div className="col">
-              <Gap h={32} />
-              <SectionHeader title="Google stats" />
-              <Gap h={8} />
-              <InsightsCard />
-              <Gap h={24} />
-              <ProfilePanel onEdit={setEditor} onAddPhoto={() => photoInput.current?.click()} />
+          {/* D1.3: phones show one column in this order: stats, score, profile, reviews, posts, photos.
+              Desktop (>= 1100 px): profile, posts and photos on the left; score, stats and reviews in a
+              sticky rail on the right. CSS in styles.google.css. */}
+          <div className="gp-layout">
+            <div className="gp-main">
+              <section className="gp-details"><ProfileDetailsSection onEdit={setEditor} /></section>
+              <section className="gp-posts">
+                <SectionHeader title="Posts" />
+                <Gap h={8} />
+                <PostsSection />
+              </section>
+              <section className="gp-photos">
+                <SectionHeader title="Photos" />
+                <Gap h={8} />
+                <PhotosSection onAdd={() => photoInput.current?.click()} />
+              </section>
             </div>
-            <div className="col">
-              <div className="hide-wide"><Gap h={24} /></div>
-              <div className="show-wide"><Gap h={32} /></div>
-              <ProfileDetailsSection onEdit={setEditor} />
-              <Gap h={24} />
-              <SectionHeader title="Google reviews" />
-              <Gap h={8} />
-              <ReviewsShortcut />
-            </div>
-          </div>
-          <div className="wide-2">
-            <div className="col">
-              <Gap h={24} />
-              <SectionHeader title="Posts" />
-              <Gap h={8} />
-              <PostsSection />
-            </div>
-            <div className="col">
-              <Gap h={16} />
-              <div className="show-wide"><Gap h={8} /></div>
-              <SectionHeader title="Photos" />
-              <Gap h={8} />
-              <PhotosSection onAdd={() => photoInput.current?.click()} />
-            </div>
+            <aside className="gp-rail" aria-label="Google Score and shortcuts">
+              <section className="gp-score"><ProfilePanel onEdit={setEditor} onAddPhoto={() => photoInput.current?.click()} /></section>
+              <section className="gp-stats">
+                <SectionHeader title="Google stats" />
+                <Gap h={8} />
+                <InsightsCard />
+              </section>
+              <section className="gp-reviews">
+                <SectionHeader title="Google reviews" />
+                <Gap h={8} />
+                <ReviewsShortcut />
+              </section>
+            </aside>
           </div>
           <PhotoAdder inputRef={photoInput} />
           {editor && <EditorHost kind={editor} onClose={() => setEditor(null)} />}
@@ -197,9 +204,9 @@ function InsightsCard() {
       <div className="row" style={{ gap: 16 }}>
         <IconTile icon="insights" />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 16 }}>{v ? `${v.totals.views.toLocaleString('en-IN')} views · ${v.totals.actions} actions` : q.error ? 'Calls, directions & searches' : 'Loading stats…'}</div>
+          <div style={{ fontWeight: 800, fontSize: 16 }}>{v ? `${count(v.totals.views, 'view')} · ${count(v.totals.actions, 'action')}` : q.error ? 'Calls, directions & searches' : 'Loading stats…'}</div>
           <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
-            {v ? `Last 28 days · ${v.totals.calls} calls, ${v.totals.directions} directions` : q.error ? q.error.message || 'Tap to try again' : 'Last 28 days on Google'}
+            {v ? `Last 28 days · ${count(v.totals.calls, 'call')}, ${count(v.totals.directions, 'direction')}` : q.error ? q.error.message || 'Tap to try again' : 'Last 28 days on Google'}
           </div>
         </div>
         <Icon name="chevron_right" color="var(--muted)" />
@@ -266,73 +273,147 @@ function ProfilePanel({ onEdit, onAddPhoto }: { onEdit: (k: EditorKind) => void;
   );
 }
 
-function hoursSummary(h: api.DayHours[]) {
-  if (!h.length) return 'Not set';
-  const open = new Set(h.map((x) => x.day));
-  const f = h[0];
-  const same = h.every((x) => x.open === f.open && x.close === f.close);
-  const days = open.size === 7 ? 'Every day' : `${open.size} days a week`;
-  return same ? `${days} · ${timeLabel(f.open)} – ${timeLabel(f.close)}` : `${days} · varies by day`;
-}
 
 function ProfileDetailsSection({ onEdit }: { onEdit: (k: EditorKind) => void }) {
   const q = useProfile();
+  const b = useBusiness();
   const [changes, setChanges] = useState(false);
   if (!q.data) return null;
   const p = q.data.profile;
-  const rows: [string, string, string, EditorKind, boolean][] = [
-    ['notes', 'Description', p.description || 'Not set', 'description', !p.description],
-    ['schedule', 'Opening hours', hoursSummary(p.hours), 'hours', !p.hours.length],
-    ['event_busy', 'Holiday hours', p.specialHours.length ? `${p.specialHours.length} date${p.specialHours.length === 1 ? '' : 's'} set` : 'None coming up', 'specialHours', false],
-    ['call', 'Phone', p.phone || 'Not set', 'phone', !p.phone],
-    ['language', 'Website', p.website || 'Not set', 'website', !p.website],
-  ];
+  const status = openStatus(p.hours, p.specialHours, new Date());
+  const days = weekRows(p.hours);
+  const todayIdx = (new Date().getDay() + 6) % 7; // Monday = 0
+  // Editable rows are buttons; read-only rows (address, category) are plain rows, not disabled buttons.
+  const row = (icon: string, label: string, value: string, missing: boolean, kind?: EditorKind, extra?: ReactNode) => {
+    const body = (
+      <>
+        <Icon name={icon} color="var(--violet)" />
+        <div className="grow" style={{ paddingLeft: 2, textAlign: 'left' }}>
+          <div style={{ fontWeight: 700, fontSize: 15 }}>{label}</div>
+          <div className="clamp" style={{ WebkitLineClamp: 2, color: missing ? 'var(--danger)' : 'var(--muted)', fontSize: 14 }}>{value}</div>
+          {extra}
+        </div>
+        {kind && <Icon name="edit" size={20} color="var(--muted)" />}
+      </>
+    );
+    return kind ? (
+      <button className="list-row tap" onClick={() => onEdit(kind)} style={{ padding: '12px 16px' }}>{body}</button>
+    ) : (
+      <div className="list-row" style={{ padding: '12px 16px' }}>{body}</div>
+    );
+  };
   return (
     <>
-      <SectionHeader title="Your profile on Google" />
+      {(p.hasPendingEdits || p.googleUpdated) && (
+        <Card pad="6px 0" style={{ marginBottom: 16 }}>
+          {p.hasPendingEdits && (
+            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: 12, background: 'var(--amber-soft)', borderRadius: 14, fontSize: 13.5, color: '#5C3D00' }}>
+              <Icon name="hourglass_top" size={18} color="var(--amber-ink)" />
+              Google is reviewing a recent change. It shows once approved.
+            </div>
+          )}
+          {p.googleUpdated && (
+            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: '10px 4px 10px 12px', background: 'var(--danger-soft)', borderRadius: 14, fontSize: 13.5 }}>
+              <Icon name="info" size={18} color="var(--danger)" />
+              <span className="grow">Google changed some of your details (often from public suggestions). Check they're right.</span>
+              <button className="tbtn" onClick={() => setChanges(true)}>Check</button>
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Step 5: opening hours day by day with an open-now badge */}
+      <div className="row">
+        <div className="grow"><SectionHeader title="Opening hours" /></div>
+        <button className="tbtn" onClick={() => onEdit('hours')} aria-label="Edit opening hours"><Icon name="edit" />Edit</button>
+      </div>
+      <Gap h={8} />
+      <Card pad="14px 16px">
+        <span className={`open-pill ${status.state}`}>{status.text}</span>
+        {p.hours.length > 0 && (
+          <div className="week-hours">
+            {days.map((d, i) => (
+              <div key={d.day} className={`wh-row${i === todayIdx ? ' today' : ''}${d.closed ? ' closed' : ''}`}>
+                <span>{d.short}</span>
+                <span>{d.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <hr className="divider" style={{ margin: '12px 0 4px' }} />
+        <button className="list-row tap" onClick={() => onEdit('specialHours')} style={{ padding: '8px 0' }}>
+          <Icon name="event_busy" color="var(--violet)" />
+          <div className="grow" style={{ paddingLeft: 2, textAlign: 'left' }}>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>Holiday hours</div>
+            <div className="muted" style={{ fontSize: 14 }}>{p.specialHours.length ? `${p.specialHours.length} date${p.specialHours.length === 1 ? '' : 's'} set` : 'None coming up'}</div>
+          </div>
+          <Icon name="edit" size={20} color="var(--muted)" />
+        </button>
+      </Card>
+
+      <Gap h={24} />
+      <SectionHeader title="Contact & address" />
       <Gap h={8} />
       <Card pad="6px 0">
-        {p.hasPendingEdits && (
-          <div className="row" style={{ gap: 8, margin: '8px 12px 4px', padding: 12, background: 'var(--amber-soft)', borderRadius: 14, fontSize: 13.5, color: '#5C3D00' }}>
-            <Icon name="hourglass_top" size={18} color="var(--amber-ink)" />
-            Google is reviewing a recent change. It shows once approved.
-          </div>
-        )}
-        {p.googleUpdated && (
-          <div className="row" style={{ gap: 8, margin: '8px 12px 4px', padding: '10px 4px 10px 12px', background: 'var(--danger-soft)', borderRadius: 14, fontSize: 13.5 }}>
-            <Icon name="info" size={18} color="var(--danger)" />
-            <span className="grow">Google changed some of your details (often from public suggestions). Check they're right.</span>
-            <button className="tbtn" onClick={() => setChanges(true)}>Check</button>
-          </div>
-        )}
-        {rows.map(([icon, label, value, kind, missing], i) => (
-          <div key={label}>
-            {i > 0 && <hr className="divider" style={{ marginLeft: 56 }} />}
-            <button className="list-row tap" onClick={() => onEdit(kind)} style={{ padding: '12px 16px' }}>
-              <Icon name={icon} color="var(--violet)" />
-              <div className="grow" style={{ paddingLeft: 2 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>{label}</div>
-                <div className="clamp" style={{ WebkitLineClamp: 2, color: missing ? 'var(--danger)' : 'var(--muted)', fontSize: 14 }}>{value}</div>
-              </div>
-              <Icon name="edit" size={20} color="var(--muted)" />
-            </button>
-          </div>
-        ))}
+        {row('call', 'Phone', p.phone || 'Not set', !p.phone, 'phone')}
+        <hr className="divider" style={{ marginLeft: 56 }} />
+        {row('language', 'Website', p.website || 'Not set', !p.website, 'website')}
+        <hr className="divider" style={{ marginLeft: 56 }} />
+        {row('map', 'Address', b.address || 'Not on file in RevYne', !b.address, undefined, <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>Change your address on Google Maps; Google verifies address changes.</div>)}
         {p.primaryCategory && (
           <>
             <hr className="divider" style={{ marginLeft: 56 }} />
-            <div className="list-row" style={{ padding: '12px 16px' }}>
-              <Icon name="category" color="var(--violet)" />
-              <div className="grow" style={{ paddingLeft: 2 }}>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>Category</div>
-                <div className="muted" style={{ fontSize: 14 }}>{[p.primaryCategory, ...p.additionalCategories].join(', ')}</div>
-              </div>
-            </div>
+            {row('category', 'Category', [p.primaryCategory, ...p.additionalCategories].join(', '), false)}
           </>
         )}
       </Card>
       {changes && <GoogleChangesSheet onClose={() => setChanges(false)} />}
     </>
+  );
+}
+
+/** Step 5: the profile as customers see it on Google: name, category and city, the full
+ *  description with "Rewrite with AI", and a link to the live listing. */
+function ProfileHeader({ onEdit }: { onEdit: (k: EditorKind) => void }) {
+  const b = useBusiness();
+  const q = useProfile();
+  const [more, setMore] = useState(false);
+  const p = q.data?.profile;
+  const desc = p?.description ?? '';
+  return (
+    <Card pad={0} className="flat profile-head">
+      <div className="ph-cover" />
+      <div className="ph-body">
+        <div className="ph-logo"><Icon name="storefront" fill size={30} color="var(--violet)" /></div>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <h2 className="h-small" style={{ margin: 0, flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
+            {p?.title || b.name}
+          </h2>
+          <StatusPill label="On Google" bg="var(--success-soft)" fg="var(--success)" dot />
+          {p?.mapsUri && (
+            <a className="tbtn" href={p.mapsUri} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />Open in Google</a>
+          )}
+        </div>
+        <div className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>{[p?.primaryCategory, b.city].filter(Boolean).join(' · ') || 'Linked to your Google Business Profile'}</div>
+        <Gap h={12} />
+        {!q.data ? (
+          <div className="muted" style={{ fontSize: 14 }}>{q.error ? "Couldn't load your profile." : 'Loading…'}</div>
+        ) : desc ? (
+          <>
+            <div className={more ? '' : 'clamp'} style={{ WebkitLineClamp: 4, fontSize: 15, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{desc}</div>
+            {desc.length > 240 && <button className="tbtn" style={{ marginLeft: -12 }} onClick={() => setMore(!more)}>{more ? 'Show less' : 'Show more'}</button>}
+          </>
+        ) : (
+          <div style={{ color: 'var(--danger)', fontSize: 14.5 }}>No description yet. Customers read it on Google before they call or visit.</div>
+        )}
+        <Gap h={12} />
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button className="ai-btn" onClick={() => onEdit('description')}><Icon name="auto_awesome" fill />{desc ? 'Rewrite with AI' : 'Write with AI'}</button>
+          <button className="tbtn" onClick={() => onEdit('description')} aria-label="Edit description"><Icon name="edit" />Edit</button>
+        </div>
+        <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>AI writes a draft; you review it, and nothing changes on Google until you confirm.</div>
+      </div>
+    </Card>
   );
 }
 
@@ -509,7 +590,7 @@ function PostsSection() {
     <div className="col">
       <GradientButton label="Create a post" icon="edit_note" onClick={() => s.go('new-post')} />
       <Gap h={12} />
-      <div className="col" style={{ gap: 12 }}>
+      <div className="col post-list" style={{ gap: 12 }}>
         {(sched.data ?? []).map((x) => {
           const failed = x.status === 'failed';
           return (
@@ -581,6 +662,8 @@ function PhotosSection({ onAdd }: { onAdd: () => void }) {
   const [view, setView] = useState<api.GbpPhoto | null>(null);
   const photos = q.data?.photos ?? [];
   const total = q.data?.total ?? 0;
+  // 3 per row on phones (9 shown), 4 per row on desktop (8 shown) so the grid stays full.
+  const shownCount = useMedia(SPLIT_QUERY) ? 8 : 9;
   return (
     <Card pad={14}>
       <div className="row">
@@ -596,10 +679,10 @@ function PhotosSection({ onAdd }: { onAdd: () => void }) {
         <div className="muted">Add photos of your shop, work and team — profiles with photos get more calls.</div>
       ) : (
         <>
-          <PhotoGrid photos={photos.slice(0, 9)} onOpen={setView} onDelete={setDel} />
+          <PhotoGrid photos={photos.slice(0, shownCount)} onOpen={setView} onDelete={setDel} />
           <div className="row" style={{ paddingTop: 8 }}>
             <span className="grow muted" style={{ fontSize: 12.5 }}>Tap a photo to see it full size.</span>
-            {total > 9 && (
+            {total > shownCount && (
               <button className="tbtn" onClick={() => setAll(true)}>See all {total}<Icon name="chevron_right" /></button>
             )}
           </div>
@@ -711,6 +794,11 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
   const toast = useToast();
   const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  // ── PHOTO GUIDE + PRE-UPLOAD CHECK (start) ──
+  const [check, setCheck] = useState<PhotoCheck | null>(null); // result for the ORIGINAL picked file
+  const [guide, setGuide] = useState(false);
+  const guideButton = <button className="tbtn" onClick={() => setGuide(true)}><Icon name="info" />What to upload?</button>;
+  // ── PHOTO GUIDE + PRE-UPLOAD CHECK (end) ──
   const send = async (category: string) => {
     if (!photo) return;
     setBusy(true);
@@ -721,6 +809,7 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
       invalidate('photos', 'profile', 'activity');
       toast('Photo added to Google. It may take a little while to appear.');
       setPhoto(null);
+      setCheck(null);
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -737,12 +826,35 @@ function PhotoAdder({ inputRef }: { inputRef: React.RefObject<HTMLInputElement> 
         onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
-          if (f) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
+          // PHOTO CHECK (start): judge the original file; hard-rule failures stop here, warnings go on.
+          if (!f) return;
+          const result = await checkPhotoFile(f);
+          setCheck(result);
+          if (result.errors.length === 0) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
+          // PHOTO CHECK (end)
         }}
       />
+      {/* PHOTO CHECK: blocking errors (format, size, 250 px minimum) */}
+      {check && check.errors.length > 0 && !photo && (
+        <Sheet label="Photo can't be used" onClose={() => setCheck(null)}>
+          <h2 className="h-small">This photo can't be uploaded</h2>
+          <Gap h={8} />
+          <div className="pg-msg err">{check.errors.map((m) => <div key={m}>{m}</div>)}</div>
+          <Gap h={12} />
+          {guideButton}
+        </Sheet>
+      )}
+      {guide && <PhotoGuide onClose={() => setGuide(false)} />}
       {photo && (
         <Sheet label="Add a photo" onClose={() => !busy && setPhoto(null)}>
           <img src={photo.url} alt="" style={{ width: '100%', height: 180, objectFit: 'cover', borderRadius: 16, display: 'block' }} />
+          {/* PHOTO CHECK: non-blocking warnings and reminders */}
+          <Gap h={12} />
+          <div className="pg-msg warn">
+            {check?.warnings.map((m) => <div key={m}>{m}</div>)}
+            {PHOTO_REMINDERS.map((m) => <div key={m}>{m}</div>)}
+          </div>
+          {guideButton}
           <Gap h={16} />
           <h2 className="h-small">What does it show?</h2>
           <Gap h={8} />

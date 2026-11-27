@@ -1,0 +1,11 @@
+/* Desktop notifications slide-over (D1.5). */
+/* Doubled class so it beats the base .scrim (which centres its child). */
+.scrim.side-scrim { align-items: stretch; justify-content: flex-end; }
+.side-modal { height: 100%; outline: none; }
+.side-modal:focus, .side-modal:focus-visible, .side-panel:focus, .side-panel:focus-visible { outline: none; }
+.side-panel { width: min(420px, 100vw); height: 100%; background: var(--bg, #fff); box-shadow: -12px 0 40px rgba(43, 17, 116, .16); display: flex; flex-direction: column; outline: none; animation: side-in .24s cubic-bezier(.2, .8, .2, 1); }
+.side-panel-head { gap: 8px; padding: 20px 16px 12px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+.side-panel-body { flex: 1; overflow-y: auto; padding: 16px 16px 24px; }
+.side-scrim[data-exiting] .side-panel { animation: side-in .16s reverse ease-in; }
+@keyframes side-in { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .side-panel, .side-scrim[data-exiting] .side-panel { animation: none; } }

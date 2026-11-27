@@ -1,9 +1,14 @@
 // lib/features/home/home_screen.dart — plus a wider desktop dashboard: key
 // numbers, reviews waiting for a reply, Google Score and recent activity.
-import type { ReactNode } from 'react';
-import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, useProfile, useStore, useUser } from '../store';
-import { activityDisplay, weekDelta, type DashboardStats } from '../lib/api';
-import { clock, dayLabel, firstName, greeting, MONTHS, timeAgo } from '../lib/format';
+import { useState, type ReactNode } from 'react';
+import { weeklyProgress, weeklyTasks } from '../lib/weekly';
+import '../styles.home.css';
+import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, useProfile, useScheduled, useStore, useSuggestion, useUser } from '../store';
+import { activityDisplay, anotherSuggestion, dismissSuggestion, weekDelta, type DashboardStats } from '../lib/api';
+import { invalidate } from '../lib/query';
+import { clock, count, dayLabel, firstName, greeting, MONTHS, shortDate, timeAgo, whenLabel } from '../lib/format';
+import { DateFilter } from '../components/kit';
+import { postTypeLabel } from '../lib/api';
 import { BrandMark, Card, EmptyState, Gap, GradientButton, GradientCard, Icon, IconTile, InitialsAvatar, ScoreRing, StatusPill, Stars } from '../ui';
 import { HomeSkeleton, ListSkeleton, NotificationBell, Sk, UserAvatar } from '../widgets';
 import { ChangeBadge } from '../widgets';
@@ -13,6 +18,7 @@ import type { Point } from '../charts';
 
 // The chart library loads after Home has drawn; simple bars show until then.
 const HeroBars = lazy(() => import('../charts').then((m) => ({ default: m.HeroBars })));
+const TrendArea = lazy(() => import('../charts').then((m) => ({ default: m.TrendArea })));
 
 function PlainBars({ data, height }: { data: Point[]; height: number }) {
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -88,11 +94,18 @@ function Dashboard({ stats: d, verified }: { stats: DashboardStats; verified: bo
       <Gap h={20} />
       <div className="home-grid">
         <div className="span-7 col" style={{ gap: 20 }}>
+          {/* One-column layouts (phones, and up to 1150 px): the to-do comes first. */}
+          <div className="week-early"><ThisWeek stats={d} verified={verified} /></div>
           <WeekHero stats={d} />
           {verified ? <NeedsReply /> : <ConnectCard />}
+          {verified && <GooglePerformance />}
+          {verified && <NextPost />}
+          {verified && <WeeklyIdea />}
           <RecentActivity />
         </div>
         <div className="span-5 col" style={{ gap: 20 }}>
+          {/* Two-column layout (> 1150 px): top of the right column. */}
+          <div className="week-late"><ThisWeek stats={d} verified={verified} /></div>
           {verified && <ScorePeek />}
           <Section title="Customer actions">
             <div className="row" style={{ gap: 12, alignItems: 'stretch' }}>
@@ -188,7 +201,7 @@ function GoogleKpis() {
         icon="call"
         label="Calls & directions"
         value={t ? <CountUp to={t.calls + t.directions} duration={1} trigger="load" /> : dash}
-        sub={t ? `${t.calls} calls · ${t.directions} directions` : 'Last 28 days'}
+        sub={t ? `${count(t.calls, 'call')} · ${count(t.directions, 'direction')}` : 'Last 28 days'}
         badge={t && p ? <ChangeBadge now={t.calls + t.directions} before={p.calls + p.directions} /> : undefined}
         onClick={() => s.go('stats')}
       />
@@ -255,6 +268,239 @@ function NeedsReply() {
           ))}
         </Card>
       )}
+    </Section>
+  );
+}
+
+// ── This week's post idea (AI draft; nothing is posted until the owner confirms) ──
+
+type PerfRange = '7' | '28' | '90';
+const PERF_RANGES: { value: PerfRange; label: string }[] = [
+  { value: '7', label: 'Last 7 days' },
+  { value: '28', label: 'Last 28 days' },
+  { value: '90', label: 'Last 90 days' },
+];
+
+/** Build order step 2: Google's performance with a date filter. 28 days reuses the KPI data;
+ *  7 and 90 are fetched from Google only when the owner picks them. */
+function GooglePerformance() {
+  const s = useStore();
+  const [range, setRange] = useState<PerfRange>('28');
+  const q = useInsights({ days: Number(range) });
+  const v = q.data;
+  const points: Point[] = (v?.daily ?? []).map((d) => ({ label: shortDate(d.date), title: shortDate(d.date), value: d.views, lines: [`${d.views} view${d.views === 1 ? '' : 's'} on Google`] }));
+  return (
+    <Section title="Google performance" action="Full stats" onAction={() => s.go('stats')}>
+      <Card pad={18}>
+        <div className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+          <div className="grow">
+            <div className="muted" style={{ fontSize: 13, fontWeight: 600 }}>Profile views</div>
+            <div className="row" style={{ gap: 8, alignItems: 'baseline' }}>
+              <span style={{ fontSize: 28, fontWeight: 800 }}>{v ? v.totals.views.toLocaleString('en-IN') : '–'}</span>
+              {v && <ChangeBadge now={v.totals.views} before={v.previous.views} />}
+            </div>
+          </div>
+          <DateFilter title="Date filter" options={PERF_RANGES} value={range} onChange={setRange} />
+        </div>
+        {q.error && !v ? (
+          <div className="muted" style={{ fontSize: 14, padding: '12px 0' }}>{q.error.message || "Couldn't load Google stats."} <button className="tbtn" onClick={q.reload}>Try again</button></div>
+        ) : !v ? (
+          <Sk h={160} r={12} style={{ marginTop: 12 }} />
+        ) : (
+          <>
+            <Suspense fallback={<Sk h={160} r={12} style={{ marginTop: 12 }} />}>
+              <div style={{ marginTop: 8 }}><TrendArea data={points} height={160} ariaLabel={`Profile views per day, ${PERF_RANGES.find((r) => r.value === range)?.label.toLowerCase()}`} /></div>
+            </Suspense>
+            <div className="perf-totals">
+              <span><b>{v.totals.calls}</b> call{v.totals.calls === 1 ? '' : 's'}</span>
+              <span><b>{v.totals.directions}</b> direction{v.totals.directions === 1 ? '' : 's'}</span>
+              <span><b>{v.totals.websiteClicks}</b> website click{v.totals.websiteClicks === 1 ? '' : 's'}</span>
+            </div>
+          </>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+/** Build order step 2: the next scheduled post. Approve-first: a post is only scheduled after the
+ *  owner confirmed it, so this shows when it goes out, never an auto-post countdown. */
+function NextPost() {
+  const s = useStore();
+  const q = useScheduled();
+  if (!q.data) return null;
+  const next = q.data.find((x) => x.status === 'pending' || x.status === 'publishing');
+  const failed = q.data.filter((x) => x.status === 'failed').length;
+  return (
+    <Section title="Next post" action="All posts" onAction={() => s.go('google')}>
+      <Card pad={18}>
+        {next ? (
+          <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
+            <IconTile icon="event_available" />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <StatusPill label={next.status === 'publishing' ? 'Posting now' : 'Scheduled'} bg="var(--violet50)" fg="var(--violet700)" dot />
+                <span className="muted" style={{ fontSize: 13 }}>{postTypeLabel(next.type)} · {whenLabel(next.publishAt)}</span>
+              </div>
+              {next.title && <div style={{ fontWeight: 800, fontSize: 15.5, marginTop: 6 }}>{next.title}</div>}
+              <div className="clamp" style={{ WebkitLineClamp: 2, fontSize: 14.5, marginTop: 4 }}>{next.summary}</div>
+              <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>You approved this post when you scheduled it. Cancel it any time before it goes out.</div>
+            </div>
+          </div>
+        ) : (
+          <div className="row" style={{ gap: 14 }}>
+            <IconTile icon="edit_note" />
+            <div className="grow">
+              <div style={{ fontWeight: 800, fontSize: 15.5 }}>Nothing scheduled</div>
+              <div className="muted" style={{ fontSize: 14 }}>A weekly post keeps your profile fresh on Google.</div>
+            </div>
+            <button className="tbtn" onClick={() => s.go('new-post')}>Create</button>
+          </div>
+        )}
+        {failed > 0 && (
+          <button className="row next-failed" onClick={() => s.go('google')}>
+            <Icon name="info" size={18} color="var(--danger)" />
+            <span className="grow">{failed} post{failed === 1 ? '' : 's'} couldn't be published in the last 7 days</span>
+            <Icon name="chevron_right" size={18} color="var(--muted)" />
+          </button>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+/** D2 "This week": a short checklist from data Home already loads (no extra Google calls). */
+function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boolean }) {
+  const s = useStore();
+  const gr = useGoogleReviews();
+  const act = useActivity();
+  const tasks = weeklyTasks({
+    now: new Date(),
+    verified,
+    reviewsWaiting: verified ? (gr.data ? gr.data.reviews.filter((r) => r.needsReply).length : gr.error ? 0 : null) : null,
+    unreadMessages: d.unreadFeedback,
+    visits7d: d.visits7d,
+    activity: act.data ? act.data.map((a) => ({ kind: a.kind, at: a.at })) : act.error ? [] : null,
+  });
+  const p = weeklyProgress(tasks);
+  return (
+    <Section title="Weekly to-do">
+      <Card pad="14px 0 6px">
+        <div style={{ padding: '0 16px 10px' }}>
+          <div className="row" style={{ gap: 8 }}>
+            <span className="grow" style={{ fontWeight: 800, fontSize: 15 }}>{p.loading ? 'Checking…' : `${p.done} of ${p.total} done`}</span>
+            <span className="muted" style={{ fontSize: 12.5 }}>Last 7 days</span>
+          </div>
+          <div className="week-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done} aria-label="Weekly to-do: tasks done">
+            <span style={{ width: `${(p.done / p.total) * 100}%` }} />
+          </div>
+        </div>
+        {tasks.map((t) => (
+          <div key={t.key} className={`week-row${t.done ? ' done' : ''}`}>
+            <Icon name={t.done ? 'check_circle' : t.done === null ? 'pending' : 'radio_button_unchecked'} fill={!!t.done} size={22} color={t.done ? 'var(--success)' : 'var(--outline)'} />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div className="week-title">{t.title}</div>
+              <div className="muted ellipsis" style={{ fontSize: 12.5 }}>{t.detail}</div>
+            </div>
+            {!t.done && (
+              <button className="tbtn week-go" onClick={() => s.go(t.action.route, t.action.query)}>
+                {t.action.label}
+              </button>
+            )}
+          </div>
+        ))}
+      </Card>
+    </Section>
+  );
+}
+
+function WeeklyIdea() {
+  const s = useStore();
+  const q = useSuggestion();
+  const [busy, setBusy] = useState<'another' | 'dismiss' | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const sug = q.data;
+
+  if (hidden) return null;
+  if (q.error && !sug) {
+    return (
+      <Section title="This week's idea">
+        <Card pad={18}>
+          <div className="row" style={{ gap: 14 }}>
+            <IconTile icon="cloud_off" bg="var(--amber-soft)" fg="var(--amber-ink)" />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>This week's idea isn't ready</div>
+              <div className="muted" style={{ fontSize: 14 }}>{(q.error as Error)?.message || "Couldn't load this week's idea. Please try again."}</div>
+            </div>
+            <button className="tbtn" onClick={q.reload}><Icon name="refresh" />Retry</button>
+          </div>
+        </Card>
+      </Section>
+    );
+  }
+  if (!sug && q.loading) return <Section title="This week's idea"><ListSkeleton rows={2} /></Section>;
+  if (!sug) return null;
+
+  const another = async () => {
+    setBusy('another');
+    setNote(null);
+    try {
+      const r = await anotherSuggestion(sug.id);
+      if (r.limit) setNote(r.limit);
+      else await invalidate('suggestion');
+    } catch (e) {
+      setNote((e as Error).message || "Couldn't get another idea right now. Please try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const dismiss = async () => {
+    setBusy('dismiss');
+    setHidden(true);
+    try {
+      await dismissSuggestion(sug.id);
+    } catch {
+      /* hidden for now; it may come back on reload */
+    }
+    invalidate('suggestion');
+  };
+
+  return (
+    <Section title="This week's idea">
+      <Card pad={18}>
+        <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
+          <IconTile icon="auto_awesome" fill />
+          <div className="grow" style={{ minWidth: 0 }}>
+            {sug.kind !== 'evergreen' && (
+              <div style={{ marginBottom: 6 }}>
+                <StatusPill label={sug.festival ? `Festival · ${sug.festival}` : 'Festival'} bg="var(--amber-soft)" fg="var(--amber-ink)" />
+              </div>
+            )}
+            <div style={{ fontWeight: 800, fontSize: 16 }}>{sug.topic}</div>
+            <div className="muted clamp" style={{ WebkitLineClamp: 4, fontSize: 14.5, marginTop: 4, whiteSpace: 'pre-line' }}>{sug.summary}</div>
+            {sug.imageHint && (
+              <div className="row" style={{ gap: 6, marginTop: 10, alignItems: 'flex-start' }}>
+                <Icon name="photo_camera" size={18} color="var(--muted)" />
+                <span className="muted" style={{ fontSize: 13.5 }}>Photo idea: {sug.imageHint}</span>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="muted" style={{ fontSize: 13, marginTop: 12 }}>
+          An AI draft for you to edit. Nothing is posted until you review it and confirm.
+        </div>
+        {note && <div role="status" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--amber-ink)', marginTop: 8 }}>{note}</div>}
+        <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 180px' }}>
+            <GradientButton label="Review & post" icon="edit" disabled={busy !== null} onClick={() => s.go('new-post', `suggestion=${encodeURIComponent(sug.id)}`)} />
+          </div>
+          <button className="tbtn" onClick={another} disabled={busy !== null}>
+            {busy === 'another' ? <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <Icon name="refresh" />}Another idea
+          </button>
+          <button className="tbtn" onClick={dismiss} disabled={busy !== null}>Not now</button>
+        </div>
+      </Card>
     </Section>
   );
 }

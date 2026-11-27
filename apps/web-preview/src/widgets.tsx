@@ -1,5 +1,6 @@
 // Small app-aware widgets (they read the session / server data).
 import { useState } from 'react';
+import { DESKTOP_QUERY, useMedia } from './lib/useMedia';
 import { useMyPhoto, useNotifications, usePalette, useStore, useUser } from './store';
 import LatticeLoader from './components/reactbits/LatticeLoader';
 import { percentChange } from './lib/api';
@@ -24,8 +25,9 @@ export function NotificationBell() {
   const s = useStore();
   const { data } = useNotifications();
   const unread = data?.filter((n) => n.unread).length ?? 0;
+  const desktop = useMedia(DESKTOP_QUERY);
   return (
-    <button className="ibtn" title="Notifications" onClick={() => s.go('notifications')} style={{ position: 'relative', width: 44, height: 44 }}>
+    <button className="ibtn" title="Notifications" aria-haspopup={desktop ? 'dialog' : undefined} onClick={() => (desktop ? s.setNotifOpen(true) : s.go('notifications'))} style={{ position: 'relative', width: 44, height: 44 }}>
       <Icon name="notifications" size={26} color="var(--ink)" />
       {unread > 0 && (
         <span style={{ position: 'absolute', top: 4, right: 3, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--magenta)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', border: '2px solid var(--bg)' }}>

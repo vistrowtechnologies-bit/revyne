@@ -52,6 +52,15 @@
 
   --shadow-card: 0 8px 24px rgba(43, 17, 116, 0.059);
   --shadow-glow: 0 12px 28px rgba(var(--glow-rgb), 0.25);
+
+  /* Shared tokens (src/design/tokens.json; Android mirrors them). */
+  --warning: var(--amber-ink);
+  --warning-soft: var(--amber-soft);
+  --link: var(--violet);
+  --fs-tab: 10px; --fs-caption: 12px; --fs-body: 15px; --fs-card-title: 17px; --fs-section: 18px; --fs-page: 20px;
+  --h-row: 62px; --h-menu: 40px; --h-chip: 36px; --h-button: 48px;
+  --r-chip: 999px; --r-menu: 10px; --r-dialog: 28px;
+  --t-fast: .15s; --t-panel: .22s; --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
 }
 

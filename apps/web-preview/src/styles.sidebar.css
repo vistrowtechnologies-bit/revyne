@@ -1,0 +1,34 @@
+/* Desktop sidebar (components/Sidebar.tsx). Every item has the same size and
+   style; the active one gets a tint and a left bar. Hidden below 900 px. */
+@media (min-width: 900px) {
+  .sidebar { padding: 22px 14px 16px; gap: 0; overflow-y: auto; }
+  .sb-brand { padding: 0 10px 14px; }
+  .sb-biz { margin: 0 4px 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--violet50); }
+  .sb-biz-name { font-weight: 800; font-size: 14px; color: var(--ink); }
+  .sb-biz-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--outline); }
+  .sb-dot.on { background: var(--success); }
+  .sb-nav { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+  .sb-group { display: flex; flex-direction: column; gap: 2px; }
+  .sb-title { padding: 0 12px 4px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--outline); }
+  .sb-item {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    height: 40px; padding: 0 12px; border-radius: 10px;
+    font-size: 14px; font-weight: 700; color: var(--muted); text-align: left; width: 100%;
+    transition: background .15s, color .15s;
+  }
+  .sb-item .ms { font-size: 20px; color: var(--outline); transition: color .15s; }
+  .sb-item:hover { background: var(--violet50); color: var(--ink); }
+  .sb-item:hover .ms { color: var(--ink); }
+  .sb-item:active { background: var(--violet100, var(--violet50)); }
+  .sb-item:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+  .sb-item.on { background: var(--violet50); color: var(--violet); }
+  .sb-item.on .ms { color: var(--violet); }
+  .sb-item.on::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--violet); }
+  .sb-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--magenta); color: #fff; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
+  .sb-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 10px 0; border-top: 1px solid var(--line); text-align: left; width: 100%; }
+  .sb-foot:hover .sb-foot-name { color: var(--violet); }
+  .sb-foot-name { font-weight: 800; font-size: 13.5px; }
+  .sb-foot-mail { font-size: 12px; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) { .sb-item, .sb-item .ms { transition: none; } }

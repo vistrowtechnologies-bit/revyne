@@ -16,15 +16,15 @@ import { accessTokenFor } from "../_shared/gbp_auth.ts";
 import { deleteReply, getReview, GoogleApiError, listReviews, putReply } from "../_shared/google.ts";
 import { db, getUserId, json, str, serveOwner } from "../_shared/http.ts";
 import { AiUnavailable, generateText } from "../_shared/openai.ts";
-import { buildReplyPrompt, replyFits } from "../_shared/reply_prompt.ts";
+import { buildReplyPrompt, replyFits, type ReplySettings } from "../_shared/reply_prompt.ts";
 
 const DRAFTS_PER_DAY = 60;
 
-type LinkedBusiness = { id: string; name: string; category: string | null; reply_tone: string; gbp_account: string; gbp_location: string };
+type LinkedBusiness = { id: string; name: string; category: string | null; reply_tone: string; reply_settings: ReplySettings | null; gbp_account: string; gbp_location: string };
 
 async function linkedBusiness(userId: string): Promise<LinkedBusiness | null> {
   const res = await db(
-    `businesses?owner_id=eq.${userId}&gbp_location=not.is.null&select=id,name,category,reply_tone,gbp_account,gbp_location&limit=1`,
+    `businesses?owner_id=eq.${userId}&gbp_location=not.is.null&select=id,name,category,reply_tone,reply_settings,gbp_account,gbp_location&limit=1`,
   );
   const rows = res.ok ? await res.json() as LinkedBusiness[] : [];
   return rows[0] ?? null;
@@ -89,6 +89,7 @@ serveOwner(async (req) => {
           reviewer: review.reviewer,
           rating: review.rating,
           comment: review.comment,
+          settings: business.reply_settings, // per-rating length and language (owner's choice)
         });
         const draft = (await generateText(instructions, input, 300)).slice(0, 1500);
         await record(business.id, "reply_draft", reviewId);

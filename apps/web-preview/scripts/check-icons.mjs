@@ -26,7 +26,13 @@ walk('src');
 
 const missing = new Set();
 for (const f of files) {
-  for (const m of readFileSync(f, 'utf8').matchAll(/['"`]([a-z][a-z0-9_]{1,40})['"`]/g)) {
+  // A line ending in `// not-an-icon` is skipped: e.g. a URL key such as 'topic'
+  // that happens to share its name with a Material Symbol.
+  const code = readFileSync(f, 'utf8')
+    .split(/\r?\n/)
+    .filter((l) => !l.trimEnd().endsWith('// not-an-icon'))
+    .join('\n');
+  for (const m of code.matchAll(/['"`]([a-z][a-z0-9_]{1,40})['"`]/g)) {
     if (valid.has(m[1]) && !have.has(m[1])) missing.add(m[1]);
   }
 }

@@ -1,0 +1,9 @@
+/* Keyword advice (components/KeywordAdvice.tsx) */
+.kwa-note { padding: 14px 16px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.kwa-item { padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.kwa-item .row { width: 100%; }
+.kwa-kw { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.kwa-seen { font-weight: 800; font-size: 13px; color: var(--violet700); white-space: nowrap; }
+.kwa-where { font-size: 12.5px; font-weight: 700; color: var(--amber-ink); background: var(--amber-soft); border-radius: 999px; padding: 2px 10px; }
+.kwa-reason { font-size: 13px; }
+.kwa-go { padding-left: 0; }

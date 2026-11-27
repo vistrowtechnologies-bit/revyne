@@ -1,10 +1,12 @@
 import { lazy, Suspense, useCallback, useRef, useState } from 'react';
-import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, useUser, type Route } from './store';
+import { NotificationsPanel } from './screens/Notifications';
+import { Sidebar } from './components/Sidebar';
+import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, type Route } from './store';
 import { useQuery } from './lib/query';
 import { fetchMyBusiness } from './lib/api';
 import { configMissing } from './lib/supabase';
-import { BrandMark, GradientButton, Icon, ToastContext } from './ui';
-import { PageSkeleton, UserAvatar } from './widgets';
+import { GradientButton, Icon, ToastContext } from './ui';
+import { PageSkeleton } from './widgets';
 // Screens load on first use (code splitting): the first visit downloads the
 // shell and the current screen only; charts, PDF and calendar code come later.
 const SignInScreen = lazy(() => import('./screens/SignIn'));
@@ -22,6 +24,7 @@ const NotificationsScreen = lazy(() => import('./screens/Notifications'));
 const TemplatesScreen = lazy(() => import('./screens/Templates'));
 
 // lib/features/shell/home_shell.dart — Home · Reviews · [Get Reviews] · Google · Account.
+// Phone bottom bar only; the desktop menu lives in components/Sidebar.tsx.
 const NAV: { route: Route; icon: string; label: string }[] = [
   { route: 'home', icon: 'home', label: 'Home' },
   { route: 'reviews', icon: 'chat_bubble', label: 'Reviews' },
@@ -32,7 +35,6 @@ const NAV: { route: Route; icon: string; label: string }[] = [
 
 function Shell() {
   const s = useStore();
-  const user = useUser();
 
   const screen = {
     home: <HomeScreen />,
@@ -50,29 +52,9 @@ function Shell() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand"><BrandMark size={34} /></div>
-        {NAV.map((n) =>
-          n.route === 'get-reviews' ? (
-            <div key={n.route} className="side-cta">
-              <GradientButton label="Get Reviews" icon="qr_code_2" onClick={() => s.go('get-reviews')} />
-            </div>
-          ) : (
-            <button key={n.route} className={`side-item${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
-              <Icon name={n.icon} fill={s.tab === n.route} />
-              {n.label}
-            </button>
-          ),
-        )}
-        <button className="side-foot" onClick={() => s.go('account')} style={{ textAlign: 'left' }}>
-          <UserAvatar size={36} />
-          <div className="grow">
-            <div style={{ fontWeight: 800, fontSize: 14 }} className="ellipsis">{(user.user_metadata?.full_name as string) ?? 'Your account'}</div>
-            <div className="muted ellipsis" style={{ fontSize: 12.5 }}>{user.email}</div>
-          </div>
-        </button>
-      </aside>
+      <Sidebar />
 
+      <NotificationsPanel />
       <main key={s.route}>
         <Suspense fallback={<PageSkeleton />}>{screen}</Suspense>
       </main>

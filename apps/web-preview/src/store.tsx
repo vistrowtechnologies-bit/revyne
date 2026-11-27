@@ -22,6 +22,8 @@ function readHash(): { route: Route; query: URLSearchParams } {
 function useStoreState() {
   const [{ route, query }, setLoc] = useState(readHash);
   const [paletteId, setPaletteId] = useState(() => applyPalette(loadPaletteId()).id);
+  // Desktop notifications slide-over (D1.5); phones open the Notifications page instead.
+  const [notifOpen, setNotifOpen] = useState(false);
   // Where a pushed screen belongs when opened directly (deep link / reload).
   const PARENT: Partial<Record<Route, Route>> = { stats: 'google', 'new-post': 'google', report: 'home', activity: 'account', notifications: 'home', templates: 'account' };
   const [lastTab, setLastTab] = useState<Route>(() => {
@@ -52,6 +54,8 @@ function useStoreState() {
     back: () => (window.history.length > 1 ? window.history.back() : (window.location.hash = '/home')),
     paletteId,
     setPalette: (id: string) => setPaletteId(applyPalette(id).id),
+    notifOpen,
+    setNotifOpen,
   };
 }
 
@@ -137,9 +141,18 @@ export const useActivity = () => {
   const b = useBusiness();
   return useQuery('activity', () => api.activity(b.id));
 };
+export const useSuggestion = () => {
+  const b = useBusiness();
+  return useQuery('suggestion', () => (b.isVerified ? api.currentSuggestion() : Promise.resolve(null)));
+};
 export const useNotifications = () => useQuery('notifications', api.notifications);
+export const useReviewRequests = () => {
+  const b = useBusiness();
+  return useQuery('requests', () => api.reviewRequests(b.id));
+};
 export const useTemplates = () => {
   const b = useBusiness();
   return useQuery('templates', () => api.templates(b.id));
 };
 export const useMyPhoto = () => useQuery('photo', api.myPhotoUrl);
+export const useSubscription = () => useQuery('subscription', api.mySubscription);

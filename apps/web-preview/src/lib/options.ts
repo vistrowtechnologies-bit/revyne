@@ -21,9 +21,11 @@ export function reviewRequestMessage(businessName: string, link: string, custome
   return `Namaste${n ? ` ${n}` : ''}! Thank you for visiting ${businessName}. We'd love to hear about your experience: ${link}`;
 }
 
-/** Opens WhatsApp (wa.me) in a new tab, optionally to an Indian mobile number. */
-export function openWhatsApp(text: string, phone?: string) {
+/** Opens WhatsApp (wa.me) in a new tab. A 10-digit number is taken as Indian unless
+ *  `international` says the number already includes its country code (e.g. Singapore
+ *  65 + 8 digits is also 10 digits long). */
+export function openWhatsApp(text: string, phone?: string, opts?: { international?: boolean }) {
   const digits = (phone ?? '').replace(/\D/g, '');
-  const to = digits ? (digits.length === 10 ? `91${digits}` : digits) : '';
+  const to = digits ? (digits.length === 10 && !opts?.international ? `91${digits}` : digits) : '';
   window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }

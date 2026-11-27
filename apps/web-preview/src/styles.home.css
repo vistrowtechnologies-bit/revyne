@@ -1,0 +1,19 @@
+/* Home "This week" card (D2). */
+.week-bar { height: 6px; border-radius: 3px; background: var(--violet50); margin-top: 8px; overflow: hidden; }
+.week-bar span { display: block; height: 100%; border-radius: 3px; background: var(--gradient); transition: width .3s ease; }
+.week-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 16px; border-top: 1px solid var(--line); }
+.week-title { font-weight: 700; font-size: 14.5px; }
+.week-row.done .week-title { color: var(--muted); }
+.week-go { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .week-bar span { transition: none; } }
+/* Shown once: first in the single column, or top of the right column when Home has two columns
+   (the .home-grid breakpoints in styles.css: two columns only above 1150 px). */
+.week-late { display: none; }
+@media (min-width: 1151px) {
+  .week-early { display: none; }
+  .week-late { display: block; }
+}
+/* Google performance + Next post (build order step 2) */
+.perf-totals { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.perf-totals b { color: var(--ink); font-weight: 800; }
+.next-failed { gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--danger-soft); font-size: 13.5px; font-weight: 700; color: var(--danger); text-align: left; }

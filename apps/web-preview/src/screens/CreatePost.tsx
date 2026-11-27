@@ -1,11 +1,12 @@
 // lib/features/google_content/create_post_screen.dart
 import { useRef, useState } from 'react';
-import { useBusiness, useStore } from '../store';
+import { useBusiness, useStore, useSuggestion } from '../store';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { whenLabel } from '../lib/format';
 import { ConfirmDialog, Gap, GradientButton, Icon, SectionHeader, SelectChip, useToast } from '../ui';
 import { AppBar } from './AppBar';
+import PosterStudio from '../components/PosterStudio';
 
 const HINT: Record<api.PostTypeApi, string> = {
   STANDARD: 'News, new work, or anything customers should know.',
@@ -33,9 +34,17 @@ export default function CreatePostScreen() {
   const s = useStore();
   const b = useBusiness();
   const toast = useToast();
+  // From Home's "This week's idea": ?suggestion=<id> prefills the form (the owner still edits and confirms).
+  const sugId = s.query.get('suggestion');
+  const sugQ = useSuggestion();
+  const sug = sugId && sugQ.data?.id === sugId ? sugQ.data : null;
+  const filled = useRef(false);
   const [form, setForm] = useState<api.PostForm>({ type: 'STANDARD', summary: '', title: '', startDate: '', endDate: '', couponCode: '', terms: '', button: 'CALL', buttonUrl: '' });
   const set = (p: Partial<api.PostForm>) => setForm((f) => ({ ...f, ...p }));
-  const [brief, setBrief] = useState('');
+  // ?topic=<text> (e.g. from a keyword's "Write a post about this") only prefills the brief, never the post text.
+  // URLSearchParams.get already URL-decodes, so no second decodeURIComponent (it would break a literal %).
+  const [brief, setBrief] = useState(() => (s.query.get('topic') ?? '').slice(0, 600)); // not-an-icon
+  const [studio, setStudio] = useState(false); // poster studio open
   const [drafting, setDrafting] = useState(false);
   const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
   const [scheduleAt, setScheduleAt] = useState<Date | null>(null);
@@ -43,6 +52,11 @@ export default function CreatePostScreen() {
   const [confirm, setConfirm] = useState(false);
   const [posting, setPosting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  if (sug && !filled.current) {
+    filled.current = true;
+    setForm((f) => ({ ...f, type: 'STANDARD', summary: sug.summary }));
+    setBrief(sug.topic);
+  }
   const t = form.type;
   const needsLink = api.POST_BUTTONS.find((x) => x.api === form.button)?.needsLink;
   const today = api.isoDate(new Date());
@@ -72,6 +86,11 @@ export default function CreatePostScreen() {
         await api.schedulePost(form, scheduleAt, path);
         invalidate('scheduled', 'activity');
         toast('Scheduled. RevYne will post it at the time you picked.');
+      }
+      if (sugId) {
+        // Best effort: the post already went through, so never fail it over this.
+        await api.markSuggestionUsed(sugId).catch(() => {});
+        invalidate('suggestion');
       }
       s.back();
     } catch (e) {
@@ -131,8 +150,18 @@ export default function CreatePostScreen() {
             if (f) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
           }}
         />
+        {sug?.imageHint && (
+          <div className="row" style={{ gap: 8, marginBottom: 10, alignItems: 'flex-start' }}>
+            <Icon name="photo_camera" size={18} color="var(--violet)" />
+            <span style={{ fontSize: 14, fontWeight: 600 }}>Photo idea: {sug.imageHint}</span>
+          </div>
+        )}
         {!photo ? (
-          <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />Add a photo (recommended)</button>
+          <>
+            <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />Add a photo (recommended)</button>
+            {/* Poster studio: returns a PNG into the same `photo` state; nothing is posted until the owner confirms below. */}
+            <button className="tbtn" onClick={() => setStudio(true)} style={{ marginTop: 6 }}><Icon name="auto_awesome" />Make an image</button>
+          </>
         ) : (
           <div style={{ position: 'relative' }}>
             <img src={photo.url} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: 16, display: 'block' }} />
@@ -199,6 +228,7 @@ export default function CreatePostScreen() {
           onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
         />
       </div>
+      {studio && <PosterStudio onClose={() => setStudio(false)} onUse={(img) => { setPhoto(img); setStudio(false); }} />}
       {confirm && (
         <ConfirmDialog
           title={scheduleAt ? 'Schedule this post?' : 'Post this on Google?'}
