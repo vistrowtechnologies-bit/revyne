@@ -5,7 +5,7 @@ import { BrandMark, Icon } from '../ui';
 import { UserAvatar } from '../widgets';
 import '../styles.sidebar.css';
 
-type Item = { route: Route; icon: string; label: string; badge?: 'messages' | 'notifications' };
+type Item = { route: Route; icon: string; label: string; badge?: 'messages' | 'notifications'; section?: string };
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Overview', items: [
     { route: 'home', icon: 'home', label: 'Home' },
@@ -27,6 +27,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Settings', items: [
     { route: 'templates', icon: 'bookmarks', label: 'Reply templates' },
     { route: 'account', icon: 'person', label: 'Account' },
+    { route: 'account', icon: 'stars', label: 'Plan & billing', section: 'plan' },
   ] },
 ];
 
@@ -59,15 +60,18 @@ export function Sidebar() {
             {g.items.map((it) => {
               // Notifications open as a slide-over panel on desktop (D1.5).
               const panel = it.route === 'notifications';
-              const on = panel ? s.notifOpen || s.route === 'notifications' : s.route === it.route && !s.notifOpen;
+              // Plan & billing is a section of Account: "Account" stays off while it is open.
+              const onPlan = s.route === 'account' && s.query.get('section') === 'plan';
+              const inRoute = s.route === it.route && (it.section ? onPlan : it.route !== 'account' || !onPlan);
+              const on = panel ? s.notifOpen || s.route === 'notifications' : inRoute && !s.notifOpen;
               const n = it.badge ? counts[it.badge] : 0;
               return (
                 <button
-                  key={it.route}
+                  key={it.route + (it.section ?? '')}
                   className={`sb-item${on ? ' on' : ''}`}
                   aria-current={on && !panel ? 'page' : undefined}
                   aria-haspopup={panel ? 'dialog' : undefined}
-                  onClick={() => (panel ? s.setNotifOpen(true) : s.go(it.route))}
+                  onClick={() => (panel ? s.setNotifOpen(true) : it.section ? s.go(it.route, `section=${it.section}`) : s.go(it.route))}
                 >
                   <Icon name={it.icon} fill={on} />
                   <span className="grow ellipsis">{it.label}</span>

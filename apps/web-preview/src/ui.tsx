@@ -127,7 +127,7 @@ export function InitialsAvatar({ name, size = 44, photo }: { name?: string; size
 }
 
 export function Gap({ h = 16 }: { h?: number }) {
-  return <div style={{ height: h, flexShrink: 0 }} />;
+  return <div className="gap" style={{ height: h, flexShrink: 0 }} />;
 }
 
 // ── Sheets, dialogs, toasts ────────────────────────────────────────────────

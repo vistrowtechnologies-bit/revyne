@@ -103,7 +103,7 @@ Legend: `[x]` verified · `[~]` built, verification pending (reason given) · `[
 - [x] Opening hours card: open-now pill, Monday to Sunday rows with today highlighted and closed days muted, holiday hours row. Contact & address card: Phone and Website open their editors; Address (from RevYne's record) and Category are read-only, with "Change your address on Google Maps; Google verifies address changes."
 - [x] Seen in Chrome with sample data (temporary page; deleted after), Friday 27 Nov: pill "Open now · closes 7 pm", Fri row highlighted, Sun "Closed"; Open in Google goes to the maps link with `target=_blank`; Show more / Show less works; Rewrite with AI, both Edit buttons, Holiday hours, Phone and Website open "Business description", "Opening hours", "Holiday hours", "Phone number", "Website"; no console errors.
 - [x] Fixed while checking: at 390 px the "On Google" pill covered the business name (the name could shrink to nothing); the name now keeps a 200 px minimum and the pill wraps. Read-only Address and Category were disabled buttons (screen readers call them "dimmed"); now plain rows. The two Edit buttons got labels ("Edit description", "Edit opening hours"). Re-checked at 390 px: header, hours and contact fit, no sideways scroll. Verified 27 Nov: icon check OK, `tsc -b` exit 0, `vite build` OK.
-- [~] With the real Google profile (hours, holiday hours, `mapsUri`, address): needs `.env.local` and a signed-in owner; not tested against real Google data.
+- [~] With the real Google profile (hours, holiday hours, `mapsUri`, address): needs `.env.local` and a signed-in owner; not tested against real Google data. Android (build 2005, APK session, 27 Nov) showed the same header, "Open now · closes 7 pm" pill and week rows with the owner's real account; that checks the shared logic's output, not the web page itself.
 - [x] Contract sent to APK (27 Nov; queued, APK was mid-turn).
 
 ## Build order step 6: Account (owner: "Start step 6", 27 Nov)
@@ -114,9 +114,19 @@ Legend: `[x]` verified · `[~]` built, verification pending (reason given) · `[
 - [x] Plan & billing section (desktop) and card (phone) from `planView`.
 - [x] Delete: "Sign out & delete" lists what deletion removes, matching the `account-delete` function and table cascades, and says reviews, posts and photos already on Google stay on Google. The confirm dialog text says the same; focus starts on Cancel.
 - [x] Seen in Chrome with sample data (temporary page; deleted after): counters 2/3 (no languages) and 4/5 (no phone, shown "Not added yet"); accordions open; reply settings sheet opens and closes; free plan text; Pro plan active shows "Next billing date: 27 Dec 2026." and Manage in Google Play (new tab); payment failed shows its message; delete list and dialog text shown, dialog cancelled (nothing deleted); 390 px and 1024 px: no sideways scroll; no console errors. Verified 27 Nov: icon check OK (`workspace_premium` not in the font, `stars` used), `tsc -b` exit 0, `vite build` OK.
-- [~] With real data (the owner's subscriptions row, real Google profile): needs `.env.local` and a signed-in owner; not tested.
+- [~] With real data (the owner's subscriptions row, real Google profile): needs `.env.local` and a signed-in owner; not tested. Android (build 2005, APK, 27 Nov) showed the Free plan from the real subscription row, 2/3 and 5/5 filled sections and the delete list with the Google note; the web page itself is still untested with real data.
 - [ ] **owner** Prices, refund terms and the payment provider (Play Billing alone or with Razorpay). Until then the Plan section shows only the real plan row; no refund page is built.
 - [x] Contract sent to APK (27 Nov).
+
+## Build order step 7: Desktop layout per spec section 8 (owner: "Start step 7", 27 Nov)
+- [x] Compared section 8 with the build (list above); settled items ticked, the rest listed with what's still open.
+- [x] Page-header primary action: `PageHead` and `.btn-primary` in `components/kit`. Home and Reviews: "Ask for reviews" (goes to `#/get-reviews`); Google (linked only): "Create post" (goes to `#/new-post`). Seen in Chrome at 1456 px (visible, right targets) and 390 px (hidden; phones keep their own bar and floating actions).
+- [x] Menu: "Plan & billing" under Settings opens `#/account?section=plan`; only that item is highlighted there, and "Account" alone when on other Account sections. Seen in Chrome.
+- [x] Stats side by side from 1100 px (`.stats-cols`, three areas so the phone order stays hero, tiles and chart, keywords). Seen in Chrome at 1456 px; at 1000 px one column; at 390 px same order as before; no overflow in any.
+- [x] Content width 1200 px and 32 px gutters (see the list above). Reviews and Google measured at 1200 px wide.
+- [x] Verified 27 Nov: icon check OK, `tsc -b` exit 0, `vite build` OK; temporary test pages deleted. Web files only (`apps/web-preview`); no backend, Android or shared-doc changes.
+- [~] Same pages with real data (needs `.env.local`)
+- [ ] Still open from section 8: separate Posts / Photos / Keywords / QR pages, 3-column post grid, FieldCard in forms, motion (D3).
 
 ## D2. Desktop helpers
 - [x] Owner decisions (27 Nov, "Keep current, start D2"): keep the white menu, the tint + left-bar active style, and breakpoints 900 / 1100 px. Passed to the APK and "Revyne" sessions.
@@ -138,17 +148,17 @@ section list (D1.4); sheets show as centred pop-ups of at most 560 px on desktop
 KPI cards 4 in a row (existing `.stat-grid.four`).
 
 Differences. Items marked **owner** need a decision before building; the rest are planned work.
-- [ ] **owner** Breakpoints: spec says phone < 768, collapsed icon sidebar 768-1279, full sidebar + right rail >= 1280. Built: phone < 900, full sidebar >= 900, two-pane pages >= 1100. No collapsed icon sidebar yet.
-- [ ] **owner** Sidebar chrome colour: spec suggests Dhanda-style navy chrome; RevYne's sidebar is white with violet accents. Spec section 2.1 itself says keep RevYne's own palette, so the default is to keep it.
-- [ ] **owner** Active menu item: spec says brand-gradient pill; built is a light tint plus a left bar, chosen after the owner's "one menu is big, one is small" complaint. A gradient pill of the same size as the other rows would stay uniform.
-- [ ] Sidebar entries the spec lists that do not exist yet: review requests log, QR and standees, separate Posts / Photos / Keywords pages, Plan and billing. Each needs its screen first (D2 or later).
-- [ ] Page-header primary action (spec: the phone's floating pill becomes a top-right button such as "Request review"). Not built.
-- [ ] "This week" right-rail card with the four tasks always visible (spec's version of Growth Action). This is D2 "weekly checklist on Home"; build it as a right-rail card.
-- [ ] Post lists: spec says 3 columns of poster cards; built 2 columns on the Google page (main column is 681 px at 1456 px wide, too narrow for 3). Revisit with the posts page.
-- [ ] Charts side by side on desktop (Stats page): not checked yet.
-- [ ] Field cards with edit / cancel / save in place (spec component 10): settings use one Save button per form instead.
-- [ ] Content width: spec max 1200 px and 24-32 px gutters; built 1240 px (Reviews, Google), 1040 px (Account), 1080 px elsewhere, 40-48 px padding. Align in D3.
-- [ ] Motion (spec section 7): unknown until the owner's screen recording; D3.
+- [x] **owner** Breakpoints: spec says phone < 768, collapsed icon sidebar 768-1279, full sidebar + right rail >= 1280. Built: phone < 900, full sidebar >= 900, two-pane pages >= 1100. No collapsed icon sidebar yet. Decided by the owner 27 Nov ("Keep current"): 900 / 1100 px stay; no collapsed icon sidebar.
+- [x] **owner** Sidebar chrome colour: spec suggests Dhanda-style navy chrome; RevYne's sidebar is white with violet accents. Spec section 2.1 itself says keep RevYne's own palette, so the default is to keep it. Decided: keep the white menu.
+- [x] **owner** Active menu item: spec says brand-gradient pill; built is a light tint plus a left bar, chosen after the owner's "one menu is big, one is small" complaint. A gradient pill of the same size as the other rows would stay uniform. Decided: keep the tint plus left bar.
+- [ ] Sidebar entries the spec lists that do not exist yet: review requests log, QR and standees, separate Posts / Photos / Keywords pages, Plan and billing. Each needs its screen first (D2 or later). **Part done 27 Nov:** "Plan & billing" is in the menu (opens Account > Plan & billing, highlights correctly). Still open: separate Posts / Photos / Keywords pages and a QR and standees page; the request log lives inside Get Reviews.
+- [x] Page-header primary action (spec: the phone's floating pill becomes a top-right button such as "Request review"). Not built. Step 7, 27 Nov: shared `PageHead` + `.btn-primary` in the kit; "Ask for reviews" on Home and Reviews, "Create post" on Google; shown from 900 px, hidden on phones. Seen in Chrome.
+- [x] "This week" right-rail card with the four tasks always visible (spec's version of Growth Action). This is D2 "weekly checklist on Home"; build it as a right-rail card. Done in D2 (Weekly to-do card, top of the right column above 1150 px).
+- [ ] Post lists: spec says 3 columns of poster cards; built 2 columns on the Google page (main column is 681 px at 1456 px wide, too narrow for 3). Revisit with the posts page. Still open (needs the posts page).
+- [x] Charts side by side on desktop (Stats page): not checked yet. Step 7, 27 Nov: Stats at 1100 px+ puts the views card and keywords left, the four action tiles and the actions chart right; one column below 1100 px. Seen in Chrome at 1456, 1000 and 390 px, no overflow.
+- [ ] Field cards with edit / cancel / save in place (spec component 10): settings use one Save button per form instead. Still open: Account preferences use one Save per form; the kit `FieldCard` exists but no screen uses it yet.
+- [x] Content width: spec max 1200 px and 24-32 px gutters; built 1240 px (Reviews, Google), 1040 px (Account), 1080 px elsewhere, 40-48 px padding. Align in D3. Step 7, 27 Nov: page max 1200 px (Reviews, Google, Stats; was 1240) and 32 px side gutters from 900 px (was 48). Account stays 1040 px (two panes), plain pages 1080 px: both are under the 1200 px ceiling.
+- [ ] Motion (spec section 7): unknown until the owner's screen recording; D3. Still open (D3).
 
 ## Coordination
 - [x] Task split with the APK session agreed (26 Nov; it confirmed after the owner told it directly)

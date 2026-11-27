@@ -63,6 +63,7 @@ export default function HomeScreen() {
           </div>
         </div>
         <div className="row show-wide-flex" style={{ gap: 8 }}>
+          <button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button>
           <button className="obtn" style={{ width: 'auto', minHeight: 44, padding: '0 18px', fontSize: 15 }} onClick={() => s.go('report')}>
             <Icon name="description" />Monthly report
           </button>

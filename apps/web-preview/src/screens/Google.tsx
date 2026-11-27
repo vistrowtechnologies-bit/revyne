@@ -1,6 +1,7 @@
 // lib/features/google_profile/google_profile_screen.dart + profile_panel.dart + google_content/content_sections.dart
 import { useRef, useState, type ReactNode } from 'react';
 import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
+import '../components/kit/kit.css';
 import '../styles.google.css';
 import { useBusiness, useGoogleReviews, useInsights, usePhotos, usePosts, useProfile, useScheduled, useStore } from '../store';
 import { invalidate, useQuery } from '../lib/query';
@@ -22,6 +23,7 @@ const UNLOCKS: [string, string, string][] = [
 ];
 
 export default function GoogleScreen() {
+  const s = useStore();
   const b = useBusiness();
   const toast = useToast();
   const verified = b.isVerified;
@@ -75,6 +77,9 @@ export default function GoogleScreen() {
     <div className="page google-page">
       <div className="row">
         <h1 className="h-medium grow">Google Profile</h1>
+        {verified && (
+          <div className="page-action"><button className="btn-primary" onClick={() => s.go('new-post')}><Icon name="edit_note" />Create post</button></div>
+        )}
         {verified && (
           <button className="ibtn" title="Refresh" onClick={() => invalidate('profile', 'greviews', 'posts', 'photos', 'scheduled', 'insights')}>
             <Icon name="refresh" color="var(--muted)" />

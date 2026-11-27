@@ -87,7 +87,8 @@ function Content({ v }: { v: Insights }) {
   }));
   const actions: Point[] = v.daily.map((d) => ({ label: shortDate(d.date), title: `${WD[d.date.getDay()]} ${shortDate(d.date)}`, value: d.actions, lines: [`${d.actions} action${d.actions === 1 ? '' : 's'} on Google`] }));
   return (
-    <>
+    <div className="stats-cols">
+      <div className="sc-hero">
       <GradientCard>
         <div style={{ color: 'rgba(255,255,255,.85)', fontWeight: 600 }}>{shortDate(v.start)} – {shortDate(v.end)}</div>
         <Gap h={6} />
@@ -109,6 +110,8 @@ function Content({ v }: { v: Insights }) {
           ))}
         </div>
       </GradientCard>
+      </div>
+      <div className="sc-did">
       <Gap h={24} />
       <SectionHeader title={`What they did · ${t.actions}`} />
       <Gap h={8} />
@@ -129,6 +132,8 @@ function Content({ v }: { v: Insights }) {
         </div>
         <TrendArea data={actions} ariaLabel="Actions per day on Google" />
       </Card>
+      </div>
+      <div className="sc-kw">
       <Gap h={24} />
       <SectionHeader title="What people searched" />
       <Gap h={8} />
@@ -152,6 +157,7 @@ function Content({ v }: { v: Insights }) {
       <div className="muted" style={{ fontSize: 12.5 }}>From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "&lt; N".</div>
       {/* Keyword advice: which of these terms are missing from the description and recent posts (gbp-keywords). */}
       <KeywordAdvice />
-    </>
+      </div>
+    </div>
   );
 }

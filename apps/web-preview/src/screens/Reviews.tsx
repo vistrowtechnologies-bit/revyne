@@ -1,6 +1,6 @@
 // lib/features/reviews/reviews_screen.dart + google_reviews/* + templates chips
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { DateFilter, FilterChips } from '../components/kit';
+import { DateFilter, FilterChips, PageHead } from '../components/kit';
 import { reviewsPerWeek } from '../lib/reviewTrend';
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
 import { shortDate } from '../lib/format';
@@ -60,7 +60,7 @@ export default function ReviewsScreen() {
 
   return (
     <div className={`page narrow reviews-page${split ? ' split' : ''}`}>
-      <h1 className="h-medium">Reviews</h1>
+      <PageHead title="Reviews" action={<button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button>} />
       <Gap h={16} />
       {/* React Aria tabs: arrow keys move between them, screen readers hear "tab, 1 of 3". */}
       <Tabs selectedKey={tab} onSelectionChange={(k) => setPicked(k as ReviewTab)}>

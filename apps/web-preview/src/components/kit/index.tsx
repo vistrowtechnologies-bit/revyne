@@ -20,6 +20,20 @@ import {
 import { Icon } from '../../ui';
 import './kit.css';
 
+/** Spec section 8: the phone's floating pill becomes a primary button at the top right of the
+ *  page header. Shown from 900 px up only; phones keep their own bar and floating actions. */
+export function PageHead({ title, subtitle, action }: { title: string; subtitle?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="page-head">
+      <div className="grow" style={{ minWidth: 0 }}>
+        <h1 className="h-medium">{title}</h1>
+        {subtitle}
+      </div>
+      {action && <div className="page-action">{action}</div>}
+    </div>
+  );
+}
+
 export type Option<T extends string> = { value: T; label: string; icon?: string };
 
 /** Spec 7: one row of single-choice chips (filters, tabs inside a page).

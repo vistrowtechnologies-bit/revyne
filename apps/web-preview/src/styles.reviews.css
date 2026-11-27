@@ -1,7 +1,7 @@
 /* Reviews: desktop list + reply panel (D1). Below 1100 px nothing here applies
    and the phone layout (list, reply in a bottom sheet) is unchanged. */
 @media (min-width: 1100px) {
-  .page.reviews-page.split { max-width: 1240px; }
+  .page.reviews-page.split { max-width: 1200px; }
   .review-split {
     display: grid;
     grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.15fr);
