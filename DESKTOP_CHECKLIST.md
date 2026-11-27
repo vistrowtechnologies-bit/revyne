@@ -154,10 +154,10 @@ Differences. Items marked **owner** need a decision before building; the rest ar
 - [x] Task split with the APK session agreed (26 Nov; it confirmed after the owner told it directly)
 - [x] `TASK_SPLIT.md` confirmed by the owner in this chat (27 Nov, "Yes, confirm split"), with additions for this session: `apps/website`, `apps/review-web`, the `account-delete` storage clean-up, and `DESKTOP_WEB_PLAN.md`. Told the "Revyne" and APK sessions.
 - [x] API contracts for weekly idea, keyword advice, photo rules and posters sent to APK (26 Nov; read from code)
-- [ ] Owner decides whether to commit the roadmap-fixes work so APK can branch from it
+- [x] Owner said "Commit first" (27 Nov): committed as a23e59c on `claude/roadmap-fixes` (64 files; not pushed). The Android `env.dart` review-link default was left out on purpose; the APK worktree has the same change for its own branch.
 
 ## Release (owner's call; nothing done without the owner's word)
-- [ ] Commit
+- [x] Commit (27 Nov, a23e59c; not pushed)
 - [x] Migrations `20261126000000_post_suggestions`, `20261127000000_reply_settings`, `20261127001000_review_requests` applied to revyne-dev (27 Nov). Applied by the APK session in the owner's Chrome at the owner's request ("use my chrome and do that"), pasted into the Supabase dashboard SQL editor as one transaction, with the three versions inserted into supabase_migrations.schema_migrations. Not run with `supabase db push` or any CLI. APK then checked the result with a read-only query.
 - [ ] Deploy edge functions `gbp-suggestions`, `gbp-keywords`, `gbp-reviews` (reads reply_settings), `account-delete` (needs the Supabase CLI)
 - [ ] Deploy the web app
