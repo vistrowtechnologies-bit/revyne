@@ -15,11 +15,15 @@ import '../reports/report_screen.dart';
 import '../business/business_repository.dart';
 import '../reviews/reviews_repository.dart';
 import '../activity/activity_screen.dart';
+import '../google_content/content_repository.dart';
 import '../google_profile/profile_repository.dart';
 import '../google_reviews/google_reviews_repository.dart';
 import '../insights/insights_repository.dart';
 import 'dashboard.dart';
 import 'home_sections.dart';
+import 'weekly_card.dart';
+import 'performance_card.dart';
+import 'next_post_card.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/skeleton.dart';
 
@@ -40,7 +44,8 @@ class HomeScreen extends ConsumerWidget {
       if (business?.isVerified ?? false) {
         ref.invalidate(googleReviewsProvider);
         ref.invalidate(gbpProfileProvider);
-        ref.invalidate(insightsProvider(last28Days));
+        ref.invalidate(insightsProvider); // every range, so the 7 and 90-day views of the performance card refresh too
+        ref.invalidate(scheduledPostsProvider); // the "Next post" card
       }
       return ref.refresh(dashboardStatsProvider.future);
     }
@@ -118,8 +123,9 @@ class _Dashboard extends StatelessWidget {
         verified ? const GoogleKpis() : PageKpis(stats: s),
         const SizedBox(height: AppSpacing.lg),
         _WeekHero(stats: s),
+        WeeklyTodoCard(stats: s, verified: verified),
         const PushPromptCard(),
-        if (verified) ...[const NeedsReply(), const ScorePeek()],
+        if (verified) ...[const NeedsReply(), const GooglePerformanceCard(), const NextPostCard(), const ScorePeek()],
         PrivateMessagesPeek(unread: s.unreadFeedback),
         const SizedBox(height: AppSpacing.lg),
         const SectionHeader(title: 'Customer actions'),
