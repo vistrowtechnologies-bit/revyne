@@ -30,7 +30,7 @@ export function NotificationBell() {
     <button className="ibtn" title="Notifications" aria-haspopup={desktop ? 'dialog' : undefined} onClick={() => (desktop ? s.setNotifOpen(true) : s.go('notifications'))} style={{ position: 'relative', width: 44, height: 44 }}>
       <Icon name="notifications" size={26} color="var(--ink)" />
       {unread > 0 && (
-        <span style={{ position: 'absolute', top: 4, right: 3, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--magenta)', color: '#fff', fontSize: 11, fontWeight: 800, display: 'grid', placeItems: 'center', border: '2px solid var(--bg)' }}>
+        <span style={{ position: 'absolute', top: 4, right: 3, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--magenta)', color: '#fff', fontSize: 'var(--fs-caption)', fontWeight: 800, display: 'grid', placeItems: 'center', border: '2px solid var(--bg)' }}>
           {unread > 9 ? '9+' : unread}
         </span>
       )}
@@ -77,7 +77,7 @@ export function ChangeBadge({ now, before, onDark }: { now: number; before?: num
   const pct = percentChange(now, before);
   if (pct == null) return null;
   const up = pct >= 0;
-  return <span style={{ color: onDark ? '#fff' : up ? 'var(--success)' : 'var(--danger)', fontWeight: 800, fontSize: 12.5 }}>{up ? '▲' : '▼'} {Math.abs(pct)}%</span>;
+  return <span style={{ color: onDark ? '#fff' : up ? 'var(--success)' : 'var(--danger)', fontWeight: 800, fontSize: 'var(--fs-chip)' }}>{up ? '▲' : '▼'} {Math.abs(pct)}%</span>;
 }
 
 // ── Skeletons: grey shapes in the layout of what's loading ────────────────

@@ -94,7 +94,7 @@ function Content({ v }: { v: Insights }) {
         <Gap h={6} />
         <div className="row" style={{ alignItems: 'flex-end', gap: 8 }}>
           <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}><CountUp key={`${v.start.getTime()}-${v.end.getTime()}`} to={t.views} separator="," duration={1} trigger="load" /></span>
-          <span style={{ fontWeight: 700, fontSize: 15, paddingBottom: 4 }}>people saw your profile</span>
+          <span style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', paddingBottom: 4 }}>people saw your profile</span>
         </div>
         <Gap h={4} />
         <ChangeBadge now={t.views} before={p.views} onDark />
@@ -104,8 +104,8 @@ function Content({ v }: { v: Insights }) {
         <div className="row">
           {([['Google Search', t.searchViews], ['Google Maps', t.mapsViews]] as [string, number][]).map(([l, n]) => (
             <div key={l} className="grow">
-              <div style={{ fontSize: 20, fontWeight: 800 }}>{n.toLocaleString('en-IN')}</div>
-              <div style={{ color: '#fff', fontSize: 13 }}>{l}</div>
+              <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{n.toLocaleString('en-IN')}</div>
+              <div style={{ color: '#fff', fontSize: 'var(--fs-chip)' }}>{l}</div>
             </div>
           ))}
         </div>
@@ -120,15 +120,15 @@ function Content({ v }: { v: Insights }) {
           <Card key={label} pad={14} style={{ minHeight: 104, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div className="row"><Icon name={icon} size={20} color="var(--violet)" /><div className="grow" /><ChangeBadge now={n} before={b} /></div>
             <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1 }}>{n}</div>
-            <div className="muted" style={{ fontSize: 13.5, fontWeight: 600 }}>{label}</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>{label}</div>
           </Card>
         ))}
       </div>
       <Gap h={12} />
       <Card pad="16px 12px 8px 12px">
         <div style={{ padding: '0 6px 10px' }}>
-          <div style={{ fontWeight: 800, fontSize: 15 }}>Actions per day</div>
-          <div className="muted" style={{ fontSize: 13 }}>Calls, directions, website & chats</div>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Actions per day</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Calls, directions, website & chats</div>
         </div>
         <TrendArea data={actions} ariaLabel="Actions per day on Google" />
       </Card>
@@ -146,7 +146,7 @@ function Content({ v }: { v: Insights }) {
               {i > 0 && <hr className="divider" style={{ margin: '0 16px' }} />}
               <div className="row" style={{ gap: 16, padding: '12px 16px' }}>
                 <Icon name="search" size={20} color="var(--muted)" />
-                <span className="grow" style={{ fontWeight: 700, fontSize: 15 }}>{k.keyword}</span>
+                <span className="grow" style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{k.keyword}</span>
                 <span style={{ fontWeight: 800, color: 'var(--violet700)' }}>{k.label}</span>
               </div>
             </div>
@@ -154,12 +154,12 @@ function Content({ v }: { v: Insights }) {
         )}
       </Card>
       <Gap h={8} />
-      <div className="muted" style={{ fontSize: 12.5 }}>From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "&lt; N".</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "&lt; N".</div>
       <Gap h={12} />
       <Card pad="12px 16px" onClick={() => s.go('keywords')}>
         <div className="row" style={{ gap: 12 }}>
           <Icon name="search" color="var(--violet)" />
-          <div className="grow"><div style={{ fontWeight: 700 }}>Keyword advice</div><div className="muted" style={{ fontSize: 13.5 }}>Which of these searches your profile and posts are missing</div></div>
+          <div className="grow"><div style={{ fontWeight: 700 }}>Keyword advice</div><div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Which of these searches your profile and posts are missing</div></div>
           <Icon name="chevron_right" color="var(--muted)" />
         </div>
       </Card>

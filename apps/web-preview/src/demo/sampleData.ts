@@ -15,7 +15,7 @@ export const demoSession = { user: { id: 'demo', email: 'owner@example.com', use
 export const demoBusiness = {
   id: 'demo-business', ownerId: 'demo', name: 'Sample Sweets', publicSlug: 'sample-sweets', category: 'Sweet shop', city: 'Pune',
   address: 'Shop 4, Sample Road, Pune 411001', phone: '020 0000 0000', googleReviewUrl: 'https://example.com/review', gbpLocation: 'locations/demo', verifiedAt: ago(30).toISOString(),
-  products: ['Kaju katli', 'Besan laddoo', 'Gift boxes'], reviewLanguages: ['en', 'hi'], replyTone: 'warm', replySettings: normalizeSettings({}), isVerified: true,
+  products: [], reviewLanguages: ['en', 'hi'], replyTone: 'warm', replySettings: normalizeSettings({}), isVerified: true,
 } as unknown as api.Business;
 
 export function primeDemoData() {

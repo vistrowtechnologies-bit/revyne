@@ -29,7 +29,7 @@ export function TemplateEditor({ existing, initialBody, onClose }: { existing?: 
   return (
     <Sheet label="Reply template" onClose={onClose}>
       <h2 className="h-small">{existing ? 'Edit template' : 'New reply template'}</h2>
-      <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>Use {'{name}'} for the reviewer's first name and {'{business}'} for your business name.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>Use {'{name}'} for the reviewer's first name and {'{business}'} for your business name.</div>
       <Gap h={16} />
       <input className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, e.g. Thank you" />
       <div className="counter">{title.length}/60</div>
@@ -54,7 +54,7 @@ export default function TemplatesScreen() {
       <AppBar title="Reply templates" maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680, paddingBottom: 100 }}>
         <Gap h={8} />
-        <div className="muted" style={{ fontSize: 14, padding: '0 4px 16px' }}>Quick replies you can drop into any review reply, then edit before posting.</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 16px' }}>Quick replies you can drop into any review reply, then edit before posting.</div>
         {t.error ? (
           <LoadError title="Couldn't load templates" error={t.error} onRetry={t.reload} />
         ) : !t.data ? (
@@ -88,10 +88,10 @@ export default function TemplatesScreen() {
               {t.data.map((x) => (
                 <Card key={x.id} pad="12px 4px 14px 16px" onClick={() => setEdit(x)}>
                   <div className="row">
-                    <span className="grow" style={{ fontWeight: 800, fontSize: 16 }}>{x.title}</span>
+                    <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{x.title}</span>
                     <button className="ibtn" title="Delete" onClick={(e) => { e.stopPropagation(); setDel(x.id); }}><Icon name="delete" color="var(--muted)" /></button>
                   </div>
-                  <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 14.5, paddingRight: 12 }}>{x.body}</div>
+                  <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', paddingRight: 12 }}>{x.body}</div>
                 </Card>
               ))}
             </div>

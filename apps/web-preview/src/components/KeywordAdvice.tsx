@@ -73,7 +73,7 @@ export default function KeywordAdvice() {
         ) : null}
       </Card>
       <Gap h={8} />
-      <div className="muted" style={{ fontSize: 12.5 }}>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
         Google gives keyword hints, not rankings, and RevYne does not know how many people search for a term. Numbers shown are exactly what Google reports for your profile, and
         "&lt; N" means Google hides a small count. Missing only means the words are not written in your description or recent posts; adding them does not guarantee a better position. Write posts in your own words and check them before publishing.
       </div>

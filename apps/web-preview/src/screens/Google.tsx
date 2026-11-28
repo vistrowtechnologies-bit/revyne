@@ -91,11 +91,11 @@ export default function GoogleScreen() {
             <Icon name="storefront" fill />
           </div>
           <div className="grow" />
-          <span style={{ padding: '5px 10px', background: 'rgba(255,255,255,.18)', borderRadius: 999, fontWeight: 700, fontSize: 12.5 }}>{verified ? 'Connected' : 'Not connected'}</span>
+          <span style={{ padding: '5px 10px', background: 'rgba(255,255,255,.18)', borderRadius: 999, fontWeight: 700, fontSize: 'var(--fs-chip)' }}>{verified ? 'Connected' : 'Not connected'}</span>
         </div>
         <Gap h={16} />
         <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.25 }}>{verified ? b.name : 'Connect your Google Business Profile'}</div>
-        <div style={{ marginTop: 6, color: '#fff', fontSize: 15 }}>
+        <div style={{ marginTop: 6, color: '#fff', fontSize: 'var(--fs-card-title)' }}>
           {verified ? [b.city, 'Linked to your Google Business Profile'].filter(Boolean).join(' · ') : 'Use the Google account that manages your business on Google Maps.'}
         </div>
         {!verified && (
@@ -118,8 +118,8 @@ export default function GoogleScreen() {
                 <div className="row" style={{ gap: 16, alignItems: 'flex-start' }}>
                   <IconTile icon={icon} />
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: 16 }}>{title}</div>
-                    <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>{body}</div>
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{title}</div>
+                    <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{body}</div>
                   </div>
                 </div>
               </Card>
@@ -155,7 +155,7 @@ export default function GoogleScreen() {
       {locations && (
         <Sheet label="Choose your business" onClose={() => setLocations(null)}>
           <h2 className="h-small">Choose your business</h2>
-          <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>Google profiles this account manages. RevYne links one business per account.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>Google profiles this account manages. RevYne links one business per account.</div>
           <Gap h={16} />
           <div className="col" style={{ gap: 12 }}>
             {locations.map((l) => (
@@ -163,8 +163,8 @@ export default function GoogleScreen() {
                 <div className="row" style={{ gap: 16 }}>
                   <IconTile icon="storefront" fill />
                   <div className="grow">
-                    <div style={{ fontWeight: 800, fontSize: 16 }}>{l.title || 'Unnamed business'}</div>
-                    {(l.city || l.takenByOther) && <div style={{ color: l.takenByOther ? 'var(--danger)' : 'var(--muted)', fontSize: 14 }}>{l.takenByOther ? 'Linked to another RevYne account' : l.city}</div>}
+                    <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{l.title || 'Unnamed business'}</div>
+                    {(l.city || l.takenByOther) && <div style={{ color: l.takenByOther ? 'var(--danger)' : 'var(--muted)', fontSize: 'var(--fs-body)' }}>{l.takenByOther ? 'Linked to another RevYne account' : l.city}</div>}
                   </div>
                   {!l.takenByOther && <Icon name="chevron_right" color="var(--muted)" />}
                 </div>
@@ -192,8 +192,8 @@ function InsightsCard() {
       <div className="row" style={{ gap: 16 }}>
         <IconTile icon="insights" />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 16 }}>{v ? `${count(v.totals.views, 'view')} · ${count(v.totals.actions, 'action')}` : q.error ? 'Calls, directions & searches' : 'Loading stats…'}</div>
-          <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{v ? `${count(v.totals.views, 'view')} · ${count(v.totals.actions, 'action')}` : q.error ? 'Calls, directions & searches' : 'Loading stats…'}</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>
             {v ? `Last 28 days · ${count(v.totals.calls, 'call')}, ${count(v.totals.directions, 'direction')}` : q.error ? q.error.message || 'Tap to try again' : 'Last 28 days on Google'}
           </div>
         </div>
@@ -230,9 +230,9 @@ function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
       <div className="row" style={{ gap: 16 }}>
         <ScoreRing score={v.score} size={76} />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 18 }}>Google Score</div>
-          <div className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>{verdict}</div>
-          {tasks.length > 0 && <div style={{ color: 'var(--violet)', fontWeight: 700, fontSize: 14, marginTop: 2 }}>{tasks.length} way{tasks.length === 1 ? '' : 's'} to improve</div>}
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)' }}>Google Score</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{verdict}</div>
+          {tasks.length > 0 && <div style={{ color: 'var(--violet)', fontWeight: 700, fontSize: 'var(--fs-body)', marginTop: 2 }}>{tasks.length} way{tasks.length === 1 ? '' : 's'} to improve</div>}
         </div>
       </div>
       {shown.length > 0 && (
@@ -241,10 +241,10 @@ function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
           <hr className="divider" />
           {shown.map((t) => (
             <button key={t.key} className="row" disabled={t.action === 'none'} onClick={() => act(t.action)} style={{ width: '100%', padding: '10px 0', textAlign: 'left', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ padding: '3px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 12.5, borderRadius: 999 }}>+{t.max - t.earned}</span>
+              <span style={{ padding: '3px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 'var(--fs-chip)', borderRadius: 999 }}>+{t.max - t.earned}</span>
               <div className="grow">
-                <div style={{ fontWeight: 700, fontSize: 15 }}>{t.label}</div>
-                {t.tip && <div className="muted" style={{ fontSize: 13.5 }}>{t.tip}</div>}
+                <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{t.label}</div>
+                {t.tip && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t.tip}</div>}
               </div>
               {t.action !== 'none' && <Icon name="chevron_right" color="var(--muted)" />}
             </button>
@@ -256,7 +256,7 @@ function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
           )}
         </>
       )}
-      <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>RevYne's score, based on what Google rewards. Google's own "profile strength" isn't shared with apps.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 4 }}>RevYne's score, based on what Google rewards. Google's own "profile strength" isn't shared with apps.</div>
     </Card>
   );
 }
@@ -277,8 +277,8 @@ function ProfileDetailsSection({ onEdit }: { onEdit: (k: EditorKind) => void }) 
       <>
         <Icon name={icon} color="var(--violet)" />
         <div className="grow" style={{ paddingLeft: 2, textAlign: 'left' }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>{label}</div>
-          <div className="clamp" style={{ WebkitLineClamp: 2, color: missing ? 'var(--danger)' : 'var(--muted)', fontSize: 14 }}>{value}</div>
+          <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{label}</div>
+          <div className="clamp" style={{ WebkitLineClamp: 2, color: missing ? 'var(--danger)' : 'var(--muted)', fontSize: 'var(--fs-body)' }}>{value}</div>
           {extra}
         </div>
         {kind && <Icon name="edit" size={20} color="var(--muted)" />}
@@ -295,13 +295,13 @@ function ProfileDetailsSection({ onEdit }: { onEdit: (k: EditorKind) => void }) 
       {(p.hasPendingEdits || p.googleUpdated) && (
         <Card pad="6px 0" style={{ marginBottom: 16 }}>
           {p.hasPendingEdits && (
-            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: 12, background: 'var(--amber-soft)', borderRadius: 14, fontSize: 13.5, color: '#5C3D00' }}>
+            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: 12, background: 'var(--amber-soft)', borderRadius: 14, fontSize: 'var(--fs-chip)', color: 'var(--amber-ink)' }}>
               <Icon name="hourglass_top" size={18} color="var(--amber-ink)" />
               Google is reviewing a recent change. It shows once approved.
             </div>
           )}
           {p.googleUpdated && (
-            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: '10px 4px 10px 12px', background: 'var(--danger-soft)', borderRadius: 14, fontSize: 13.5 }}>
+            <div className="row" style={{ gap: 8, margin: '8px 12px', padding: '10px 4px 10px 12px', background: 'var(--danger-soft)', borderRadius: 14, fontSize: 'var(--fs-chip)' }}>
               <Icon name="info" size={18} color="var(--danger)" />
               <span className="grow">Google changed some of your details (often from public suggestions). Check they're right.</span>
               <button className="tbtn" onClick={() => setChanges(true)}>Check</button>
@@ -332,8 +332,8 @@ function ProfileDetailsSection({ onEdit }: { onEdit: (k: EditorKind) => void }) 
         <button className="list-row tap" onClick={() => onEdit('specialHours')} style={{ padding: '8px 0' }}>
           <Icon name="event_busy" color="var(--violet)" />
           <div className="grow" style={{ paddingLeft: 2, textAlign: 'left' }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>Holiday hours</div>
-            <div className="muted" style={{ fontSize: 14 }}>{p.specialHours.length ? `${p.specialHours.length} date${p.specialHours.length === 1 ? '' : 's'} set` : 'None coming up'}</div>
+            <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>Holiday hours</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{p.specialHours.length ? `${p.specialHours.length} date${p.specialHours.length === 1 ? '' : 's'} set` : 'None coming up'}</div>
           </div>
           <Icon name="edit" size={20} color="var(--muted)" />
         </button>
@@ -347,7 +347,7 @@ function ProfileDetailsSection({ onEdit }: { onEdit: (k: EditorKind) => void }) 
         <hr className="divider" style={{ marginLeft: 56 }} />
         {row('language', 'Website', p.website || 'Not set', !p.website, 'website')}
         <hr className="divider" style={{ marginLeft: 56 }} />
-        {row('map', 'Address', b.address || 'Not on file in RevYne', !b.address, undefined, <div className="muted" style={{ fontSize: 12.5, marginTop: 2 }}>Change your address on Google Maps; Google verifies address changes.</div>)}
+        {row('map', 'Address', b.address || 'Not on file in RevYne', !b.address, undefined, <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 2 }}>Change your address on Google Maps; Google verifies address changes.</div>)}
         {p.primaryCategory && (
           <>
             <hr className="divider" style={{ marginLeft: 56 }} />
@@ -382,24 +382,24 @@ function ProfileHeader({ onEdit }: { onEdit: (k: EditorKind) => void }) {
             <a className="tbtn" href={p.mapsUri} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />Open in Google</a>
           )}
         </div>
-        <div className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>{[p?.primaryCategory, b.city].filter(Boolean).join(' · ') || 'Linked to your Google Business Profile'}</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{[p?.primaryCategory, b.city].filter(Boolean).join(' · ') || 'Linked to your Google Business Profile'}</div>
         <Gap h={12} />
         {!q.data ? (
-          <div className="muted" style={{ fontSize: 14 }}>{q.error ? "Couldn't load your profile." : 'Loading…'}</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{q.error ? "Couldn't load your profile." : 'Loading…'}</div>
         ) : desc ? (
           <>
-            <div className={more ? '' : 'clamp'} style={{ WebkitLineClamp: 4, fontSize: 15, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{desc}</div>
+            <div className={more ? '' : 'clamp'} style={{ WebkitLineClamp: 4, fontSize: 'var(--fs-card-title)', lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>{desc}</div>
             {desc.length > 240 && <button className="tbtn" style={{ marginLeft: -12 }} onClick={() => setMore(!more)}>{more ? 'Show less' : 'Show more'}</button>}
           </>
         ) : (
-          <div style={{ color: 'var(--danger)', fontSize: 14.5 }}>No description yet. Customers read it on Google before they call or visit.</div>
+          <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-body)' }}>No description yet. Customers read it on Google before they call or visit.</div>
         )}
         <Gap h={12} />
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button className="ai-btn" onClick={() => onEdit('description')}><Icon name="auto_awesome" fill />{desc ? 'Rewrite with AI' : 'Write with AI'}</button>
           <button className="tbtn" onClick={() => onEdit('description')} aria-label="Edit description"><Icon name="edit" />Edit</button>
         </div>
-        <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>AI writes a draft; you review it, and nothing changes on Google until you confirm.</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>AI writes a draft; you review it, and nothing changes on Google until you confirm.</div>
       </div>
     </Card>
   );
@@ -430,7 +430,7 @@ function GoogleChangesSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet label="What Google changed" onClose={onClose}>
       <h2 className="h-small">What Google changed</h2>
-      <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>
         Google sometimes updates your profile itself, often from suggestions by the public. Check each one and keep the right version.
       </div>
       <Gap h={16} />
@@ -444,7 +444,7 @@ function GoogleChangesSheet({ onClose }: { onClose: () => void }) {
         <div className="col" style={{ gap: 12 }}>
           {q.data.changes.map((c) => (
             <Card key={c.field} pad={16}>
-              <div style={{ fontWeight: 800, fontSize: 16 }}>{c.label}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{c.label}</div>
               {(c.mine || c.google) && (
                 <div className="changes-grid">
                   <div className="change-box">
@@ -461,15 +461,15 @@ function GoogleChangesSheet({ onClose }: { onClose: () => void }) {
               )}
               {c.editable ? (
                 <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  <button className="obtn" style={{ flex: 1, minHeight: 44, fontSize: 15 }} disabled={!!busy} onClick={() => setPick({ c, keep: true })}>
+                  <button className="obtn" style={{ flex: 1, minHeight: 44, fontSize: 'var(--fs-card-title)' }} disabled={!!busy} onClick={() => setPick({ c, keep: true })}>
                     {busy === c.field ? <span className="spinner" /> : <Icon name="undo" />}Keep mine
                   </button>
-                  <button className="obtn" style={{ flex: 1, minHeight: 44, fontSize: 15 }} disabled={!!busy} onClick={() => setPick({ c, keep: false })}>
+                  <button className="obtn" style={{ flex: 1, minHeight: 44, fontSize: 'var(--fs-card-title)' }} disabled={!!busy} onClick={() => setPick({ c, keep: false })}>
                     <Icon name="check" />Use Google's
                   </button>
                 </div>
               ) : (
-                <div className="muted" style={{ fontSize: 13.5, marginTop: 10 }}>
+                <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 10 }}>
                   {c.field === 'latlng' ? pinNote(c) : "This can't be changed from RevYne yet."}{' '}
                   <a href="https://business.google.com/" target="_blank" rel="noopener" style={{ color: 'var(--violet)', fontWeight: 700 }}>Open Google Business Profile</a>
                 </div>
@@ -528,7 +528,7 @@ function PinMap({ q }: { q: string }) {
 
 function MapLink({ q }: { q: string }) {
   return (
-    <a href={`https://www.google.com/maps?q=${encodeURIComponent(q)}`} target="_blank" rel="noopener" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 6, color: 'var(--violet)', fontWeight: 700, fontSize: 13.5 }}>
+    <a href={`https://www.google.com/maps?q=${encodeURIComponent(q)}`} target="_blank" rel="noopener" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginTop: 6, color: 'var(--violet)', fontWeight: 700, fontSize: 'var(--fs-chip)' }}>
       <Icon name="open_in_new" size={16} />Open in Google Maps
     </a>
   );
@@ -544,10 +544,10 @@ function ReviewsShortcut() {
       <div className="row" style={{ gap: 16 }}>
         <IconTile icon="star" fill />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 16 }}>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>
             {!v ? (q.error ? 'Open your reviews inbox' : 'Loading reviews…') : v.totalCount === 0 ? 'No Google reviews yet' : `${v.averageRating?.toFixed(1) ?? '–'} ★ · ${v.totalCount} review${v.totalCount === 1 ? '' : 's'}`}
           </div>
-          <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>
             {!v || v.totalCount === 0 ? 'Read and reply to Google reviews' : waiting > 0 ? `${waiting} waiting for your reply` : 'All replied — nice work'}
           </div>
         </div>

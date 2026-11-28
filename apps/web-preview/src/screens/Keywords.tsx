@@ -10,8 +10,8 @@ export default function KeywordsScreen() {
     <div className="page keywords-page">
       <PageHead
         title="Keywords"
-        subtitle={<div className="muted" style={{ fontSize: 15, marginTop: 6 }}>Words people searched to find you, and which of them your profile is missing.</div>}
-        action={<button className="obtn" style={{ width: 'auto', minHeight: 44, padding: '0 18px', fontSize: 15 }} onClick={() => s.go('stats')}><Icon name="insights" />Google stats</button>}
+        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>Words people searched to find you, and which of them your profile is missing.</div>}
+        action={<button className="obtn" style={{ width: 'auto', minHeight: 44, padding: '0 18px', fontSize: 'var(--fs-card-title)' }} onClick={() => s.go('stats')}><Icon name="insights" />Google stats</button>}
       />
       <Gap h={20} />
       <KeywordAdvice />

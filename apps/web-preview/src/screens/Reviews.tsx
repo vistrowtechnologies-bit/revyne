@@ -171,18 +171,18 @@ function GoogleInbox({ split }: { split: boolean }) {
               <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1 }}>{page.averageRating == null ? '–' : page.averageRating.toFixed(1)}</span>
               <div className="grow">
                 <Stars rating={page.averageRating == null ? 0 : Math.round(page.averageRating)} size={20} />
-                <div style={{ fontWeight: 700, fontSize: 15, marginTop: 4 }}>{page.totalCount} Google review{page.totalCount === 1 ? '' : 's'}</div>
+                <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>{page.totalCount} Google review{page.totalCount === 1 ? '' : 's'}</div>
               </div>
               {waiting > 0 && (
                 <div style={{ padding: '8px 12px', background: 'rgba(255,255,255,.18)', borderRadius: 14, textAlign: 'center' }}>
-                  <div style={{ fontSize: 20, fontWeight: 800 }}>{waiting}</div>
-                  <div style={{ fontSize: 12, fontWeight: 600 }}>to reply</div>
+                  <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{waiting}</div>
+                  <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>to reply</div>
                 </div>
               )}
             </div>
             {weeks.length >= 2 && (
               <div style={{ marginTop: 14 }}>
-                <div style={{ fontSize: 12.5, fontWeight: 700, opacity: 0.9 }}>Reviews per week{weeks.length < 8 ? ` (last ${weeks.length} weeks loaded)` : ' (last 8 weeks)'}</div>
+                <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 700, opacity: 0.9 }}>Reviews per week{weeks.length < 8 ? ` (last ${weeks.length} weeks loaded)` : ' (last 8 weeks)'}</div>
                 <Suspense fallback={<div style={{ height: 90 }} />}>
                   <HeroBars data={weekPoints} height={90} ariaLabel={`Google reviews per week: ${weeks.map((w) => w.count).join(', ')}`} />
                 </Suspense>
@@ -235,12 +235,12 @@ function GoogleInbox({ split }: { split: boolean }) {
             <div className="row" style={{ gap: 12 }}>
               <InitialsAvatar name={r.reviewer ?? undefined} />
               <div className="grow">
-                <div className="ellipsis" style={{ fontWeight: 800, fontSize: 16 }}>{r.reviewer ?? 'Google user'}</div>
-                <div className="muted" style={{ fontSize: 13 }}>{timeAgo(r.createdAt)}</div>
+                <div className="ellipsis" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? 'Google user'}</div>
+                <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(r.createdAt)}</div>
               </div>
               {r.rating > 0 && <Stars rating={r.rating} size={17} />}
             </div>
-            {r.displayComment && <div className="clamp" style={{ WebkitLineClamp: 5, marginTop: 12, fontSize: 15.5, lineHeight: 1.5 }}>{r.displayComment}</div>}
+            {r.displayComment && <div className="clamp" style={{ WebkitLineClamp: 5, marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5 }}>{r.displayComment}</div>}
             <Gap h={12} />
             {r.needsReply ? (
               <div className="row">
@@ -251,8 +251,8 @@ function GoogleInbox({ split }: { split: boolean }) {
               </div>
             ) : (
               <div style={{ padding: 12, background: 'var(--violet50)', borderRadius: 14 }}>
-                <div style={{ color: 'var(--violet700)', fontSize: 11.5, fontWeight: 800, letterSpacing: 0.6 }}>YOUR REPLY</div>
-                <div className="clamp" style={{ WebkitLineClamp: 3, marginTop: 4, fontSize: 14.5 }}>{r.reply}</div>
+                <div style={{ color: 'var(--violet700)', fontSize: 'var(--fs-caption)', fontWeight: 800, letterSpacing: 0.6 }}>YOUR REPLY</div>
+                <div className="clamp" style={{ WebkitLineClamp: 3, marginTop: 4, fontSize: 'var(--fs-body)' }}>{r.reply}</div>
               </div>
             )}
           </Card>
@@ -369,7 +369,7 @@ function ReplyPane({ review, onDirty, onClose, onDone }: { review: api.GoogleRev
   return (
     <div className="review-pane-card">
       <div className="row review-pane-head">
-        <div className="grow muted" style={{ fontSize: 13, fontWeight: 700 }}>Reply to review</div>
+        <div className="grow muted" style={{ fontSize: 'var(--fs-chip)', fontWeight: 700 }}>Reply to review</div>
         <button className="ibtn" title="Close (Esc)" onClick={onClose}><Icon name="close" color="var(--muted)" /></button>
       </div>
       <ReplyBody review={review} onDirty={onDirty} onClose={(changed) => { onDirty(false); onDone(changed); }} />
@@ -445,12 +445,12 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
       <div className="row" style={{ gap: 12 }}>
         <InitialsAvatar name={r.reviewer ?? undefined} />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 16 }}>{r.reviewer ?? 'Google user'}</div>
-          <div className="muted" style={{ fontSize: 13 }}>{timeAgo(r.createdAt)}</div>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? 'Google user'}</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(r.createdAt)}</div>
         </div>
         {r.rating > 0 && <Stars rating={r.rating} />}
       </div>
-      <div style={{ marginTop: 12, fontSize: 15.5, lineHeight: 1.5, color: r.comment.trim() ? 'var(--ink)' : 'var(--muted)', whiteSpace: 'pre-wrap' }}>
+      <div style={{ marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5, color: r.comment.trim() ? 'var(--ink)' : 'var(--muted)', whiteSpace: 'pre-wrap' }}>
         {!r.comment.trim() ? 'Rating only — no written review.' : showOriginal ? r.comment.trim() : r.displayComment}
       </div>
       {translated && <button className="tbtn" style={{ marginLeft: -12 }} onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Show translation' : 'Show original'}</button>}
@@ -477,7 +477,7 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
       <Gap h={8} />
       <textarea id="reply-text" aria-label="Your reply" className="input" rows={5} maxLength={1500} disabled={posting} value={text} onChange={(e) => setText(e.target.value)} placeholder="Thank them and respond to what they said" />
       <div className="counter">{text.length}/1500</div>
-      <div className="muted" style={{ fontSize: 13 }}>Check the draft before posting — RevYne never posts without your approval.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Check the draft before posting — RevYne never posts without your approval.</div>
       <Gap h={16} />
       <GradientButton label={r.needsReply ? 'Post reply on Google' : 'Update reply'} icon="send" busy={posting} onClick={() => setConfirm('post')} disabled={busy || !text.trim()} />
       {!r.needsReply && (
@@ -525,7 +525,7 @@ function FeedbackList() {
 
   return (
     <>
-      <div className="muted" style={{ fontSize: 14, padding: '4px 4px 12px' }}>Messages customers chose to send only to you from your review page.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '4px 4px 12px' }}>Messages customers chose to send only to you from your review page.</div>
       {fb.data.length === 0 && <EmptyState icon="mark_email_unread" title="No private messages yet" body="Every customer can message you privately from your review page. Only you see these." />}
       <div className="col" style={{ gap: 12 }}>
         {fb.data.map((f) => {
@@ -536,8 +536,8 @@ function FeedbackList() {
               <div className="row" style={{ gap: 12 }}>
                 <InitialsAvatar name={f.contactName ?? undefined} />
                 <div className="grow">
-                  <div style={{ fontWeight: 800, fontSize: 16 }}>{f.contactName ?? 'Customer'}</div>
-                  <div className="muted" style={{ fontSize: 13 }}>{timeAgo(f.createdAt)}</div>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{f.contactName ?? 'Customer'}</div>
+                  <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(f.createdAt)}</div>
                 </div>
                 {f.rating ? <Stars rating={f.rating} size={17} /> : null}
                 {f.unread && <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--magenta)', marginLeft: 8 }} />}
@@ -545,14 +545,14 @@ function FeedbackList() {
                   <Icon name="delete" size={20} color="var(--muted)" />
                 </button>
               </div>
-              <div style={{ marginTop: 12, fontSize: 15.5, lineHeight: 1.5 }}>"{f.message}"</div>
+              <div style={{ marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5 }}>"{f.message}"</div>
               {isPhone ? (
                 <div className="row" style={{ gap: 8, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
                   <PillAction icon="chat" label="Reply on WhatsApp" onClick={() => openWhatsApp(`Hi${f.contactName ? ` ${f.contactName}` : ''}, thank you for your feedback.`, phone)} />
                   <PillAction icon="call" label="Call" onClick={() => window.open(`tel:${phone}`)} />
                 </div>
               ) : (
-                f.contact && <div className="muted" style={{ fontSize: 13.5, marginTop: 8 }}>{f.contact}</div>
+                f.contact && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>{f.contact}</div>
               )}
             </Card>
           );
@@ -593,16 +593,16 @@ function VisitList() {
           <div className="row">
             {x.rating ? <Stars rating={x.rating} /> : <span className="muted">No rating</span>}
             <div className="grow" />
-            <span className="muted" style={{ fontSize: 13 }}>{timeAgo(x.createdAt)}</span>
+            <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(x.createdAt)}</span>
           </div>
           {x.highlights.length > 0 && (
             <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
               {x.highlights.map((h) => (
-                <span key={h} style={{ padding: '4px 10px', background: 'var(--violet50)', borderRadius: 999, color: 'var(--violet700)', fontSize: 12.5, fontWeight: 700 }}>{h}</span>
+                <span key={h} style={{ padding: '4px 10px', background: 'var(--violet50)', borderRadius: 999, color: 'var(--violet700)', fontSize: 'var(--fs-chip)', fontWeight: 700 }}>{h}</span>
               ))}
             </div>
           )}
-          {x.text && <div className="clamp" style={{ WebkitLineClamp: 4, marginTop: 12, fontSize: 15, lineHeight: 1.5 }}>"{x.text}"</div>}
+          {x.text && <div className="clamp" style={{ WebkitLineClamp: 4, marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5 }}>"{x.text}"</div>}
           <Gap h={12} />
           {x.openedGoogle ? (
             <StatusPill label="Went to Google" bg="var(--success-soft)" fg="var(--success)" dot />

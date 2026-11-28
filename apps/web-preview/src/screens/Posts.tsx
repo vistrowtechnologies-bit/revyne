@@ -26,8 +26,8 @@ function PostRow({ thumb, title, text, status, line, onOpen }: { thumb?: string 
         {thumb && ok ? <img src={thumb} alt="" onError={() => setOk(false)} /> : <IconTile icon="campaign" size={44} />}
       </div>
       <div className="post-body">
-        {title && <div style={{ fontWeight: 800, fontSize: 15.5 }}>{title}</div>}
-        <div className="clamp" style={{ WebkitLineClamp: 3, fontSize: 14.5, lineHeight: 1.45 }}>{text}</div>
+        {title && <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{title}</div>}
+        <div className="clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', lineHeight: 1.45 }}>{text}</div>
         <div className="post-status" style={{ color: TONE[status] }}>{line}</div>
       </div>
     </Card>
@@ -69,7 +69,7 @@ export default function PostsScreen() {
     <div className="page posts-page">
       <PageHead
         title="Posts"
-        subtitle={<div className="muted" style={{ fontSize: 15, marginTop: 6 }}>Updates on your Google profile. Nothing is posted until you confirm it.</div>}
+        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>Updates on your Google profile. Nothing is posted until you confirm it.</div>}
         action={b.isVerified ? create : undefined}
       />
       <Gap h={20} />
@@ -162,11 +162,11 @@ function IdeaHistory({ status }: { status: IdeaStatus }) {
         <Card key={x.id} pad="12px 16px" className="flat">
           <div className="row" style={{ gap: 8 }}>
             {x.festival && <StatusPill label={x.festival} bg="var(--amber-soft)" fg="var(--amber-ink)" />}
-            <span className="grow muted" style={{ fontSize: 13 }}>Week of {shortDate(new Date(`${x.weekStart}T00:00:00`))}</span>
+            <span className="grow muted" style={{ fontSize: 'var(--fs-chip)' }}>Week of {shortDate(new Date(`${x.weekStart}T00:00:00`))}</span>
             <StatusPill label={status === 'used' ? 'Approved' : 'Rejected'} bg={status === 'used' ? 'var(--success-soft)' : 'var(--violet50)'} fg={status === 'used' ? 'var(--success)' : 'var(--violet700)'} />
           </div>
-          <div style={{ fontWeight: 800, fontSize: 15.5, marginTop: 6 }}>{x.topic}</div>
-          <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 14.5, lineHeight: 1.45, marginTop: 2 }}>{x.summary}</div>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)', marginTop: 6 }}>{x.topic}</div>
+          <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', lineHeight: 1.45, marginTop: 2 }}>{x.summary}</div>
         </Card>
       ))}
     </div>
@@ -208,7 +208,7 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
     <Sheet label="Post" onClose={() => !busy && onClose()}>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <StatusPill label={st.label} bg="var(--violet50)" fg={TONE[st.tone]} dot />
-        <span className="muted" style={{ fontSize: 13.5 }}>{type} · {when}</span>
+        <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{type} · {when}</span>
       </div>
       {photo && (
         <button className="post-photo" aria-label={big ? 'Show smaller' : 'Show full size'} onClick={() => setBig(!big)}>
@@ -216,9 +216,9 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
         </button>
       )}
       <Gap h={12} />
-      {title && <div style={{ fontWeight: 800, fontSize: 17 }}>{title}</div>}
-      <div style={{ fontSize: 15, lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{text}</div>
-      {!isG && item.post.status === 'failed' && item.post.error && <div style={{ color: 'var(--danger)', fontSize: 14, marginTop: 8 }}>{item.post.error}</div>}
+      {title && <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{title}</div>}
+      <div style={{ fontSize: 'var(--fs-card-title)', lineHeight: 1.5, whiteSpace: 'pre-wrap', marginTop: 4 }}>{text}</div>
+      {!isG && item.post.status === 'failed' && item.post.error && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-body)', marginTop: 8 }}>{item.post.error}</div>}
       <Gap h={16} />
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {!isG && item.post.status === 'failed' && (
@@ -231,7 +231,7 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
         {isG && <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={() => setConfirm('delete')}><Icon name="delete" />Delete</button>}
         {item.kind === 'scheduled' && item.post.status === 'failed' && <button className="tbtn" onClick={() => { onClose(); s.go('new-post'); }}><Icon name="edit_note" />Write a new post</button>}
       </div>
-      <div className="muted" style={{ fontSize: 12.5, marginTop: 12 }}>To change the text, create a new post. You always confirm before it goes to Google.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 12 }}>To change the text, create a new post. You always confirm before it goes to Google.</div>
       {confirm && (
         <ConfirmDialog
           title={confirm === 'delete' ? 'Delete this post?' : confirm === 'retry' ? 'Post this on Google now?' : 'Cancel this scheduled post?'}

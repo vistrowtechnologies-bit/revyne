@@ -217,7 +217,7 @@ export function SearchPicker<T extends string>({ title, options, value, onPick, 
                 <button key={o.value} role="option" aria-selected={o.value === value} className={`kit-picker-item${o.value === value ? ' on' : ''}`} onClick={() => onPick(o.value)}>
                   {o.icon && <Icon name={o.icon} size={20} />}
                   <span className="grow">{o.label}</span>
-                  {o.hint && <span className="muted" style={{ fontSize: 13 }}>{o.hint}</span>}
+                  {o.hint && <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{o.hint}</span>}
                   {o.value === value && <Icon name="check" size={20} color="var(--violet)" />}
                 </button>
               ))

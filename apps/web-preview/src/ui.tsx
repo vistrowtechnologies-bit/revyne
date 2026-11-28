@@ -111,8 +111,8 @@ export function EmptyState({ title, body, icon }: { title: string; body: string;
   return (
     <Card pad={24} style={{ textAlign: 'center' }}>
       {icon && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}><IconTile icon={icon} size={56} /></div>}
-      <div style={{ fontSize: 17, fontWeight: 800 }}>{title}</div>
-      <div className="muted" style={{ fontSize: 14.5, marginTop: 6 }}>{body}</div>
+      <div style={{ fontSize: 'var(--fs-card-title)', fontWeight: 800 }}>{title}</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{body}</div>
     </Card>
   );
 }

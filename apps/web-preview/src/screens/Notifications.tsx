@@ -87,16 +87,16 @@ function NotificationList({ onOpened }: { onOpened?: () => void }) {
                   <IconTile icon={api.notificationIcon(n.kind)} fill={n.kind === 'review'} />
                   <div className="grow">
                     <div className="row" style={{ gap: 8 }}>
-                      <span className="grow" style={{ fontWeight: n.unread ? 800 : 700, fontSize: 15 }}>{n.title}</span>
-                      <span className="muted" style={{ fontSize: 12.5 }}>{timeAgo(n.createdAt)}</span>
+                      <span className="grow" style={{ fontWeight: n.unread ? 800 : 700, fontSize: 'var(--fs-card-title)' }}>{n.title}</span>
+                      <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(n.createdAt)}</span>
                     </div>
-                    {n.body && <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 14, marginTop: 2 }}>{n.body}</div>}
+                    {n.body && <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', marginTop: 2 }}>{n.body}</div>}
                   </div>
                   {n.unread && <span style={{ marginTop: 6, width: 9, height: 9, borderRadius: '50%', background: 'var(--magenta)', flexShrink: 0 }} />}
                 </div>
               </Card>
             ))}
-            <div className="muted" style={{ textAlign: 'center', fontSize: 12.5, paddingTop: 8 }}>Notifications are kept for 30 days.</div>
+            <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', paddingTop: 8 }}>Notifications are kept for 30 days.</div>
           </div>
         )}
     </>

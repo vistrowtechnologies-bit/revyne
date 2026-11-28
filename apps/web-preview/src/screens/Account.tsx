@@ -20,7 +20,7 @@ function Row({ icon, label, value, onClick, color }: { icon: string; label: stri
   return (
     <button className={`list-row${onClick ? ' tap' : ''}`} onClick={onClick} disabled={!onClick} style={{ cursor: onClick ? 'pointer' : 'default' }}>
       <Icon name={icon} size={22} color={color ?? 'var(--violet)'} />
-      <span className="grow" style={{ fontWeight: 700, fontSize: 15.5, color: color ?? 'var(--ink)' }}>{label}</span>
+      <span className="grow" style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', color: color ?? 'var(--ink)' }}>{label}</span>
       {value && <span className="muted">{value}</span>}
       {onClick && <Icon name="chevron_right" color="var(--outline)" style={{ marginLeft: 6 }} />}
     </button>
@@ -86,7 +86,7 @@ export default function AccountScreen() {
             </span>
           </button>
           <div className="grow" style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 18 }}>{(user.user_metadata?.full_name as string) ?? 'Your account'}</div>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)' }}>{(user.user_metadata?.full_name as string) ?? 'Your account'}</div>
             <div className="muted ellipsis">{user.email}</div>
             {plan && <div style={{ marginTop: 6 }}><StatusPill label={plan.name} bg="var(--violet50)" fg="var(--violet700)" /></div>}
           </div>
@@ -105,7 +105,7 @@ export default function AccountScreen() {
   const footer = (
     <>
       <div style={{ display: 'flex', justifyContent: 'center' }}><BrandMark size={22} /></div>
-      <div className="muted" style={{ textAlign: 'center', fontSize: 12.5, marginTop: 6 }}>Made by Vistrow Technologies</div>
+      <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', marginTop: 6 }}>Made by Vistrow Technologies</div>
     </>
   );
 
@@ -132,7 +132,7 @@ export default function AccountScreen() {
         {section === 'preferences' && (
           <>
             <h2 className="h-small">Preferences</h2>
-            <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>What RevYne uses for your review page, AI drafts and Google profile.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>What RevYne uses for your review page, AI drafts and Google profile.</div>
             <Gap h={20} />
             <PreferencesPanel />
           </>
@@ -147,7 +147,7 @@ export default function AccountScreen() {
         {section === 'appearance' && (
           <>
             <h2 className="h-small">App colour</h2>
-            <div className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
             <Gap h={16} />
             <ThemeList onPick={(id) => s.setPalette(id)} />
           </>
@@ -234,7 +234,7 @@ export default function AccountScreen() {
 
       {sheet === 'photo' && (
         <Sheet label="Profile photo" onClose={() => setSheet(null)}>
-          <div style={{ fontWeight: 800, fontSize: 18, marginBottom: 8 }}>Profile photo</div>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)', marginBottom: 8 }}>Profile photo</div>
           <Row icon="photo_library" label="Choose a photo" onClick={() => { setSheet(null); file.current?.click(); }} />
           {google && usingOwn && <Row icon="account_circle" label="Use my Google photo" onClick={() => { setSheet(null); changePhoto('google'); }} />}
         </Sheet>
@@ -244,7 +244,7 @@ export default function AccountScreen() {
       {sheet === 'theme' && (
         <Sheet label="App colour" onClose={() => setSheet(null)}>
           <h2 className="h-small">App colour</h2>
-          <div className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
           <Gap h={16} />
           <ThemeList onPick={(id) => { setSheet(null); s.setPalette(id); }} />
         </Sheet>
@@ -301,7 +301,7 @@ function ThemeList({ onPick }: { onPick: (id: string) => void }) {
             <span style={{ width: 64, height: 44, borderRadius: 12, background: gradientOf(p), padding: 7, display: 'flex', alignItems: 'flex-end' }}>
               <span style={{ width: 26, height: 8, borderRadius: 4, background: '#fff' }} />
             </span>
-            <span className="grow" style={{ fontWeight: 800, fontSize: 16 }}>{p.name}</span>
+            <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{p.name}</span>
             {[p.shade100, p.primary, p.shade700].map((c, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: c, marginLeft: 4 }} />)}
             <Icon name={on ? 'check_circle' : 'radio_button_unchecked'} fill={on} color={on ? p.primary : 'var(--line)'} style={{ marginLeft: 8 }} />
           </button>
@@ -399,7 +399,7 @@ function PreferencesPanel() {
           <button className="tbtn" onClick={() => s.go('google')}><Icon name="edit" />Edit on the Google profile page</button>
         </FillSection>
       ) : (
-        <Card className="flat"><div className="muted" style={{ fontSize: 14 }}>{profile.error ? "Couldn't load your Google profile." : 'Loading your Google profile…'}</div></Card>
+        <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{profile.error ? "Couldn't load your Google profile." : 'Loading your Google profile…'}</div></Card>
       ))}
       <Group rows={[<Row icon="auto_awesome" label="AI reply length & language" value="By rating" onClick={() => setReplyOpen(true)} />]} />
       {replyOpen && (
@@ -415,7 +415,7 @@ function PreferencesPanel() {
 function PlanPanel() {
   const sub = useSubscription();
   if (sub.data === undefined) {
-    return <Card className="flat"><div className="muted" style={{ fontSize: 14 }}>{sub.error ? "Couldn't load your plan. Check your connection." : 'Loading your plan…'}</div></Card>;
+    return <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{sub.error ? "Couldn't load your plan. Check your connection." : 'Loading your plan…'}</div></Card>;
   }
   const v = planView(sub.data, new Date());
   const tone = { ok: ['var(--success-soft)', 'var(--success)'], warn: ['var(--amber-soft)', 'var(--amber-ink)'], bad: ['var(--danger-soft)', 'var(--danger)'], neutral: ['var(--violet50)', 'var(--violet700)'] }[v.tone];
@@ -423,11 +423,11 @@ function PlanPanel() {
     <Card>
       <div className="row" style={{ gap: 12 }}>
         <span className="kit-fill-icon"><Icon name="stars" size={22} /></span>
-        <div className="grow" style={{ fontWeight: 800, fontSize: 17 }}>{v.name}</div>
+        <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{v.name}</div>
         <StatusPill label={v.pill} bg={tone[0]} fg={tone[1]} />
       </div>
       <Gap h={10} />
-      {v.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 14.5, marginTop: 2 }}>{l}</div>)}
+      {v.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{l}</div>)}
       {v.manageUrl && (
         <>
           <Gap h={12} />
@@ -445,9 +445,9 @@ function DeleteInfo() {
   const gone = ['Your RevYne account and profile photo', 'Your business, review page and QR link (the QR stops working)', 'Review page visits and private messages from customers', 'Review requests, scheduled posts, reply templates and notifications', 'Photos stored in RevYne', "RevYne's access to your Google profile"];
   return (
     <Card className="flat">
-      <div style={{ fontWeight: 800, fontSize: 15 }}>Deleting your account removes</div>
+      <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Deleting your account removes</div>
       <ul className="delete-list">{gone.map((g) => <li key={g}>{g}</li>)}</ul>
-      <div className="muted" style={{ fontSize: 14 }}>Reviews, posts and photos already on Google stay on Google; RevYne can't remove them. Deletion can't be undone.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Reviews, posts and photos already on Google stay on Google; RevYne can't remove them. Deletion can't be undone.</div>
     </Card>
   );
 }

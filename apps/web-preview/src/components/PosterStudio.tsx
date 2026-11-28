@@ -78,7 +78,7 @@ export default function PosterStudio({ initialHeadline = '', onUse, onClose }: {
     <Sheet label="Make an image" onClose={onClose}>
       <div>
           <h2 className="h-medium" style={{ margin: 0 }}>Make an image</h2>
-          <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>
             For your Google post. For the Photos tab, use real photos of your place instead; Google asks for photos you took yourself, without added text.
           </div>
           <Gap h={12} />
@@ -91,7 +91,7 @@ export default function PosterStudio({ initialHeadline = '', onUse, onClose }: {
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             {TEMPLATES.map((t) => <SelectChip key={t.id} label={t.label} selected={tpl === t.id} onClick={() => setTpl(t.id)} />)}
           </div>
-          {needsPhoto && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Add a photo below to use the full-photo look (without one it shows a plain violet background).</div>}
+          {needsPhoto && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>Add a photo below to use the full-photo look (without one it shows a plain violet background).</div>}
           <Gap h={12} />
           <input className="input" value={headline} maxLength={120} onChange={(e) => setHeadline(e.target.value)} placeholder="Headline (optional), in your own words" />
           <div className="counter">{headline.length}/120</div>

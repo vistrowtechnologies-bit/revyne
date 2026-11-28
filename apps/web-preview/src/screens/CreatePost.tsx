@@ -107,7 +107,7 @@ export default function CreatePostScreen() {
         <div className="row" style={{ gap: 8 }}>
           {api.POST_TYPES.map((x) => <SelectChip key={x.api} label={x.label} selected={t === x.api} onClick={() => set({ type: x.api })} />)}
         </div>
-        <div className="muted" style={{ fontSize: 14, marginTop: 6 }}>{HINT[t]}</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{HINT[t]}</div>
         {t !== 'STANDARD' && (
           <>
             <Gap h={16} />
@@ -153,7 +153,7 @@ export default function CreatePostScreen() {
         {sug?.imageHint && (
           <div className="row" style={{ gap: 8, marginBottom: 10, alignItems: 'flex-start' }}>
             <Icon name="photo_camera" size={18} color="var(--violet)" />
-            <span style={{ fontSize: 14, fontWeight: 600 }}>Photo idea: {sug.imageHint}</span>
+            <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>Photo idea: {sug.imageHint}</span>
           </div>
         )}
         {!photo ? (

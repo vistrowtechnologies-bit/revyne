@@ -40,14 +40,14 @@ export default function ReplySettingsSheet({ onClose }: { onClose: () => void })
   return (
     <Sheet label="Reply settings" onClose={() => !busy && onClose()}>
       <h2 className="h-small">Reply settings</h2>
-      <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>How AI drafts your replies. You still check and edit every reply before it is posted.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>How AI drafts your replies. You still check and edit every reply before it is posted.</div>
       <Gap h={16} />
       <FilterChips label="Review group" options={GROUP_OPTIONS} value={group} onChange={setGroup} />
-      <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>{GROUP_NOTE[group]}</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>{GROUP_NOTE[group]}</div>
       <Gap h={16} />
       <div className="rs-label">Example of the style</div>
       <div className="rs-sample" aria-live="polite">{sampleReply(group, cur, b.name)}</div>
-      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 4 }}>
         Fixed example text. Real drafts answer what each review says{cur.language === 'same' ? ', in the language of the review' : ''}.
       </div>
       <Gap h={16} />
@@ -57,7 +57,7 @@ export default function ReplySettingsSheet({ onClose }: { onClose: () => void })
       <div className="rs-label">Reply language</div>
       <FilterChips label="Reply language" options={LANGUAGE_OPTIONS} value={cur.language} onChange={(language) => set({ language })} />
       <Gap h={20} />
-      {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 14, marginBottom: 8 }}>{error}</div>}
+      {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 'var(--fs-body)', marginBottom: 8 }}>{error}</div>}
       <GradientButton label="Save settings" icon="check" busy={busy} onClick={save} />
       <div style={{ textAlign: 'center', marginTop: 8 }}>
         <button className="tbtn" onClick={onClose} disabled={busy}>Cancel</button>

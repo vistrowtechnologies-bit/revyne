@@ -56,7 +56,7 @@ export function Preferences(p: {
       <Gap h={8} />
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {p.products.map((x) => (
-          <span key={x} className="row" style={{ gap: 4, padding: '6px 8px 6px 14px', borderRadius: 999, background: 'var(--violet50)', fontWeight: 600, fontSize: 14 }}>
+          <span key={x} className="row" style={{ gap: 4, padding: '6px 8px 6px 14px', borderRadius: 999, background: 'var(--violet50)', fontWeight: 600, fontSize: 'var(--fs-body)' }}>
             {x}
             <button className="ibtn" style={{ width: 24, height: 24 }} aria-label={`Remove ${x}`} onClick={() => p.setProducts(p.products.filter((y) => y !== x))}><Icon name="close" size={16} /></button>
           </span>
@@ -77,7 +77,7 @@ export function Preferences(p: {
                 <Icon name={p.tone === v ? 'radio_button_checked' : 'radio_button_unchecked'} color="var(--violet)" />
                 <div>
                   <div style={{ fontWeight: 700 }}>{l}</div>
-                  <div className="muted" style={{ fontSize: 13 }}>"{ex}"</div>
+                  <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>"{ex}"</div>
                 </div>
               </div>
             </Card>
@@ -86,7 +86,7 @@ export function Preferences(p: {
       )}
       <Gap h={p.compact ? 24 : 16} />
       <SectionHeader title="Review languages for customers" />
-      {!p.compact && <div className="muted" style={{ fontSize: 13 }}>{p.languages.length} selected (up to {MAX_REVIEW_LANGUAGES})</div>}
+      {!p.compact && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{p.languages.length} selected (up to {MAX_REVIEW_LANGUAGES})</div>}
       <Gap h={8} />
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {REVIEW_LANGUAGES.map(([c, l]) => <SelectChip key={c} label={l} selected={p.languages.includes(c)} onClick={() => toggle(c)} />)}

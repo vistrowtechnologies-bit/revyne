@@ -19,7 +19,7 @@ export default function GetReviewsScreen() {
   return (
     <div className="page">
       <h1 className="h-medium">Get Reviews</h1>
-      <div className="muted" style={{ fontSize: 15, marginTop: 6 }}>
+      <div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>
         Ask every customer — happy or not — to share their experience. They post it on Google themselves.
       </div>
       <Gap h={24} />
@@ -65,16 +65,16 @@ function PosterCard() {
       {/* Poster preview — mirrors the printed PDF. */}
       <div style={{ padding: 14, background: 'var(--gradient)', borderRadius: 18 }}>
         <div style={{ padding: '22px 20px', background: '#fff', borderRadius: 14, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ fontSize: 19, fontWeight: 800 }}>{b.name}</div>
-          {b.city && <div className="muted" style={{ fontSize: 13 }}>{b.city}</div>}
+          <div style={{ fontSize: 'var(--fs-section)', fontWeight: 800 }}>{b.name}</div>
+          {b.city && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{b.city}</div>}
           <Gap h={14} />
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--violet)', lineHeight: 1.25 }}>Share your experience<br />on Google</div>
+          <div style={{ fontSize: 'var(--fs-section)', fontWeight: 800, color: 'var(--violet)', lineHeight: 1.25 }}>Share your experience<br />on Google</div>
           <Gap h={14} />
           <div style={{ padding: 10, border: '1.5px solid var(--line)', borderRadius: 16 }}>
             <QRCodeSVG value={link} size={150} level="M" />
           </div>
           <Gap h={10} />
-          <div style={{ fontWeight: 700, fontSize: 13.5 }}>Scan with your phone camera</div>
+          <div style={{ fontWeight: 700, fontSize: 'var(--fs-chip)' }}>Scan with your phone camera</div>
           <Gap h={10} />
           <BrandMark size={18} />
         </div>
@@ -134,7 +134,7 @@ function WhatsAppForm() {
         </button>
         <input className="input" inputMode="tel" aria-label="Customer's WhatsApp number" placeholder="WhatsApp number" value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
-      {phone.trim() && !valid && <div style={{ color: 'var(--danger)', fontSize: 13, marginTop: 6 }}>Enter a {c.min === c.max ? c.min : `${c.min}–${c.max}`}-digit {c.name} number.</div>}
+      {phone.trim() && !valid && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-chip)', marginTop: 6 }}>Enter a {c.min === c.max ? c.min : `${c.min}–${c.max}`}-digit {c.name} number.</div>}
       {picking && (
         <SearchPicker
           title="Country code"
@@ -147,8 +147,8 @@ function WhatsAppForm() {
       )}
       <Gap h={16} />
       <div style={{ padding: 14, background: 'var(--violet50)', borderRadius: 14 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--violet700)', letterSpacing: 0.8 }}>MESSAGE PREVIEW</div>
-        <div style={{ marginTop: 6, fontSize: 14.5, lineHeight: 1.45, wordBreak: 'break-word' }}>{message}</div>
+        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 800, color: 'var(--violet700)', letterSpacing: 0.8 }}>MESSAGE PREVIEW</div>
+        <div style={{ marginTop: 6, fontSize: 'var(--fs-body)', lineHeight: 1.45, wordBreak: 'break-word' }}>{message}</div>
       </div>
       <Gap h={16} />
       <GradientButton
@@ -169,7 +169,7 @@ function WhatsAppForm() {
         }
       />
       <Gap h={8} />
-      <div className="muted" style={{ fontSize: 12.5, textAlign: 'center' }}>You press send in your own WhatsApp. Only message customers who visited you.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', textAlign: 'center' }}>You press send in your own WhatsApp. Only message customers who visited you.</div>
     </Card>
   );
 }
@@ -184,8 +184,8 @@ function LinkCard() {
       <div className="row" style={{ gap: 12 }}>
         <IconTile icon="link" size={40} />
         <div className="grow" style={{ minWidth: 0 }}>
-          <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14.5 }} title={link}>{link}</div>
-          <div className="muted" style={{ fontSize: 12.5 }}>Every rating gets the option to post on Google.</div>
+          <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }} title={link}>{link}</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Every rating gets the option to post on Google.</div>
         </div>
         <button className="ibtn" title="Copy link" onClick={() => { navigator.clipboard?.writeText(link); toast('Review link copied'); }}>
           <Icon name="content_copy" color="var(--violet)" />
@@ -210,8 +210,8 @@ function ReviewPageCard() {
         <div className="row" style={{ gap: 12 }}>
           <IconTile icon="tune" size={40} />
           <div className="grow">
-            <div style={{ fontWeight: 800, fontSize: 15 }}>Products, tone & languages</div>
-            <div className="muted" style={{ fontSize: 12.5 }}>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Products, tone & languages</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
               {products} product{products === 1 ? '' : 's'} · {langs} language{langs === 1 ? '' : 's'} · what customers see when they write a review
             </div>
           </div>
@@ -232,7 +232,7 @@ function LinkVisits() {
   return (
     <Card pad={16} onClick={() => s.go('reviews', 'tab=visits')}>
       {!d ? (
-        <div className="muted" style={{ fontSize: 14 }}>{q.error ? "Couldn't load visits." : 'Loading visits…'}</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{q.error ? "Couldn't load visits." : 'Loading visits…'}</div>
       ) : (
         <>
           <div className="visit-stats">
@@ -240,7 +240,7 @@ function LinkVisits() {
             <div><b>{d.google7d}</b><span>went on to Google</span></div>
             <div><b>{d.visitsTotal}</b><span>visits in total</span></div>
           </div>
-          <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>QR scans and link opens are counted together. Tap to see each visit.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>QR scans and link opens are counted together. Tap to see each visit.</div>
         </>
       )}
     </Card>
@@ -265,17 +265,17 @@ function RecentRequests() {
       <Gap h={8} />
       <Card pad={q.data && q.data.length ? '6px 0' : 16}>
         {q.error ? (
-          <div className="muted" style={{ fontSize: 14 }}>Couldn't load your requests. <button className="tbtn" onClick={q.reload}>Try again</button></div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Couldn't load your requests. <button className="tbtn" onClick={q.reload}>Try again</button></div>
         ) : !q.data ? (
-          <div className="muted" style={{ fontSize: 14 }}>Loading…</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Loading…</div>
         ) : q.data.length === 0 ? (
-          <div className="muted" style={{ fontSize: 14 }}>Requests you open in WhatsApp show here, so you can see who you asked.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Requests you open in WhatsApp show here, so you can see who you asked.</div>
         ) : (
           shown.map((r) => (
             <div key={r.id} className="row req-row">
               <div className="grow" style={{ minWidth: 0 }}>
-                <div className="ellipsis" style={{ fontWeight: 700, fontSize: 14.5 }}>{r.name || 'Customer'}</div>
-                <div className="muted" style={{ fontSize: 12.5 }}>{pretty(r.phone, r.country)} · {timeAgo(r.createdAt)}</div>
+                <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }}>{r.name || 'Customer'}</div>
+                <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{pretty(r.phone, r.country)} · {timeAgo(r.createdAt)}</div>
               </div>
               <button className="tbtn" onClick={() => openWhatsApp(reviewRequestMessage(b.name, link, r.name ?? ''), r.phone, { international: true })}>Ask again</button>
               <button className="ibtn" title="Delete from list" aria-label={`Delete ${r.name || 'this request'} from the list`} onClick={() => setDel(r.id)}>
@@ -285,7 +285,7 @@ function RecentRequests() {
           ))
         )}
       </Card>
-      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Only you can see this list. Entries are deleted after 90 days.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>Only you can see this list. Entries are deleted after 90 days.</div>
       {del && (
         <ConfirmDialog
           title="Delete this request from your list?"

@@ -53,7 +53,7 @@ function ReviewDemo() {
         <div className="row" style={{ gap: 10 }}>
           <span className="demo-avatar">AK</span>
           <div className="grow">
-            <div style={{ fontWeight: 800, fontSize: 14 }}>Ananya K.</div>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-body)' }}>Ananya K.</div>
             <div className="demo-stars">★★★★★ <span>just now</span></div>
           </div>
           <span className="demo-pill">New Google review</span>
@@ -121,17 +121,17 @@ export default function SignInScreen() {
         <div className="auth-panel-inner">
           <div className="hide-wide-auth"><BrandMark size={34} /></div>
           <h2 className="auth-h2">Sign in to RevYne</h2>
-          <p className="muted" style={{ margin: '6px 0 24px', fontSize: 15 }}>Use the Google account you want for RevYne. New here? Your account is set up when you first sign in.</p>
+          <p className="muted" style={{ margin: '6px 0 24px', fontSize: 'var(--fs-card-title)' }}>Use the Google account you want for RevYne. New here? Your account is set up when you first sign in.</p>
           <button className="google-btn" onClick={signIn} disabled={busy}>
             {busy ? <span className="spinner" style={{ color: 'var(--violet)' }} /> : <GoogleG />}
             <span>{busy ? 'Opening Google…' : 'Continue with Google'}</span>
           </button>
-          <div className="muted" style={{ textAlign: 'center', fontSize: 13, fontWeight: 600, marginTop: 12 }}>Free to start. No sales calls, ever.</div>
+          <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', fontWeight: 600, marginTop: 12 }}>Free to start. No sales calls, ever.</div>
           <div className="auth-points">
             {POINTS.map(([icon, text]) => (
               <div key={icon} className="row" style={{ gap: 12 }}>
                 <span className="auth-point-icon"><Icon name={icon} size={18} /></span>
-                <span style={{ fontSize: 14.5, fontWeight: 600 }}>{text}</span>
+                <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>{text}</span>
               </div>
             ))}
           </div>

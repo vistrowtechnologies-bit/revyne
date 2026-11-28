@@ -87,7 +87,7 @@ export default function PhotosScreen() {
     <div className="page photos-page">
       <PageHead
         title="Photos"
-        subtitle={<div className="muted" style={{ fontSize: 15, marginTop: 6 }}>Real photos of your place, work and team. Each one is checked before it goes to Google.</div>}
+        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>Real photos of your place, work and team. Each one is checked before it goes to Google.</div>}
         action={b.isVerified ? addButton : undefined}
       />
       <Gap h={20} />
@@ -102,7 +102,7 @@ export default function PhotosScreen() {
           <Card pad="12px 16px">
             <div className="photo-explainer">
               <Icon name="info" color="var(--violet)" />
-              <div className="grow" style={{ fontSize: 14.5 }}>
+              <div className="grow" style={{ fontSize: 'var(--fs-body)' }}>
                 These photos go to your Google profile. Google checks them first, so they can take 24 to 48 hours to appear. Google suggests at least 3 photos each for outside, inside, products, at work and team.
               </div>
               <button className="tbtn" onClick={() => setGuide(true)}>What to upload?</button>
@@ -117,15 +117,15 @@ export default function PhotosScreen() {
             <div className="photo-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="photo-tile sk" />)}</div>
           ) : shown.length === 0 ? (
             <Card pad={20}>
-              <div style={{ fontWeight: 800, fontSize: 16 }}>{cat === ALL ? 'No photos yet' : `No ${label.toLowerCase()} photos yet`}</div>
-              <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>{cat === ALL ? 'Add photos of your shop, work and team. Profiles with photos get more calls.' : HINTS[cat]}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{cat === ALL ? 'No photos yet' : `No ${label.toLowerCase()} photos yet`}</div>
+              <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{cat === ALL ? 'Add photos of your shop, work and team. Profiles with photos get more calls.' : HINTS[cat]}</div>
               <Gap h={12} />
               <button className="tbtn" onClick={() => setAdding(true)}><Icon name="add_a_photo" />Add a photo</button>
             </Card>
           ) : (
             <Card pad={14}>
               <PhotoGrid photos={shown} onOpen={setView} onDelete={setDel} />
-              <div className="muted" style={{ fontSize: 12.5, paddingTop: 8 }}>{loading ? 'Loading more photos… ' : ''}Tap a photo to see it full size.</div>
+              <div className="muted" style={{ fontSize: 'var(--fs-chip)', paddingTop: 8 }}>{loading ? 'Loading more photos… ' : ''}Tap a photo to see it full size.</div>
             </Card>
           )}
         </>
@@ -142,7 +142,7 @@ export default function PhotosScreen() {
             {hasCamera && <button className="menu-item" onClick={() => { setAdding(false); camera.current?.click(); }}><Icon name="photo_camera" /><span className="grow">Take a photo</span><Icon name="chevron_right" color="var(--outline)" /></button>}
           </div>
           <Gap h={8} />
-          <div className="muted" style={{ fontSize: 13 }}>JPG or PNG, 10 KB to 5 MB, at least 250 × 250 px. You pick the type before it is sent.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>JPG or PNG, 10 KB to 5 MB, at least 250 × 250 px. You pick the type before it is sent.</div>
         </Sheet>
       )}
       {guide && <PhotoGuide onClose={() => setGuide(false)} />}
@@ -280,7 +280,7 @@ function PhotoAdder({ inputRef, cameraRef }: { inputRef: React.RefObject<HTMLInp
             {api.PHOTO_CATEGORIES.map((c) => <SelectChip key={c.api} label={c.label} selected={chosen === c.api} onClick={() => !busy && setChosen(c.api)} />)}
           </div>
           <Gap h={8} />
-          <div className="muted" style={{ fontSize: 13.5 }}>{busy ? 'Uploading…' : 'Pick the type, then confirm. Nothing goes to Google before that.'}</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{busy ? 'Uploading…' : 'Pick the type, then confirm. Nothing goes to Google before that.'}</div>
           {chosen && (
             <ConfirmDialog
               title="Add this photo to Google?"

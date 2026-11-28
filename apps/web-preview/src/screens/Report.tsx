@@ -27,8 +27,8 @@ export default function ReportScreen() {
           <div className="row">
             <button className="ibtn" title="Previous month" disabled={month <= oldest} onClick={() => shift(-1)}><Icon name="chevron_left" /></button>
             <div className="grow" style={{ textAlign: 'center' }}>
-              <div style={{ fontWeight: 800, fontSize: 17 }}>{monthLabel(month)}</div>
-              {isThis && <div className="muted" style={{ fontSize: 12.5 }}>So far this month</div>}
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{monthLabel(month)}</div>
+              {isThis && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>So far this month</div>}
             </div>
             <button className="ibtn" title="Next month" disabled={month >= thisMonth} onClick={() => shift(1)}><Icon name="chevron_right" /></button>
           </div>
@@ -48,16 +48,16 @@ function Content({ r }: { r: MonthlyReport }) {
 
   const stat = (label: string, value: string, n?: number, before?: number | null) => (
     <div key={label} className="row" style={{ padding: '6px 0', gap: 8 }}>
-      <span className="grow muted" style={{ fontSize: 14.5, fontWeight: 600 }}>{label}</span>
+      <span className="grow muted" style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>{label}</span>
       {n != null && before != null && <ChangeBadge now={n} before={before} />}
-      <span style={{ fontWeight: 800, fontSize: 16 }}>{value}</span>
+      <span style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{value}</span>
     </div>
   );
   const card = (title: string, icon: string, rows: ReactNode[]) => (
     <Card key={title} pad="14px 16px 10px">
       <div className="row" style={{ gap: 8 }}>
         <Icon name={icon} fill={icon === 'star'} size={20} color="var(--violet)" />
-        <span style={{ fontWeight: 800, fontSize: 16 }}>{title}</span>
+        <span style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{title}</span>
       </div>
       <Gap h={6} />
       {rows}
@@ -90,15 +90,15 @@ function Content({ r }: { r: MonthlyReport }) {
             <Gap h={4} />
             <div className="row" style={{ alignItems: 'flex-end', gap: 8 }}>
               <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}>{g.views.toLocaleString('en-IN')}</span>
-              <span style={{ fontWeight: 700, fontSize: 15, paddingBottom: 4 }}>people saw your profile</span>
+              <span style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', paddingBottom: 4 }}>people saw your profile</span>
             </div>
             {pg && <><Gap h={4} /><ChangeBadge now={g.views} before={pg.views} onDark /></>}
             <Gap h={16} />
             <div className="row">
               {([['Calls', g.calls], ['Directions', g.directions], ['Website', g.websiteClicks]] as [string, number][]).map(([l, n]) => (
                 <div key={l} className="grow">
-                  <div style={{ fontSize: 20, fontWeight: 800 }}>{n}</div>
-                  <div style={{ color: '#fff', fontSize: 13 }}>{l}</div>
+                  <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{n}</div>
+                  <div style={{ color: '#fff', fontSize: 'var(--fs-chip)' }}>{l}</div>
                 </div>
               ))}
             </div>
@@ -112,7 +112,7 @@ function Content({ r }: { r: MonthlyReport }) {
       </div>
       {nothing && <EmptyState icon="insert_chart" title="Nothing to report yet" body="Activity for this month will show here." />}
       <Gap h={8} />
-      <div className="muted" style={{ fontSize: 12.5 }}>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
         {r.statsThrough
           ? `Google figures up to ${r.statsThrough.getDate()} ${MONTHS[r.statsThrough.getMonth()]}.${r.complete ? '' : ' Search terms appear once the month ends.'}`
           : "Google stats for this month aren't available yet — they run 2–3 days behind."}

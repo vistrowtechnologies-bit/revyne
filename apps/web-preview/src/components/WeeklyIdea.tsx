@@ -35,8 +35,8 @@ export default function WeeklyIdea() {
           <div className="row" style={{ gap: 14 }}>
             <IconTile icon="cloud_off" bg="var(--amber-soft)" fg="var(--amber-ink)" />
             <div className="grow" style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 800, fontSize: 16 }}>This week's idea isn't ready</div>
-              <div className="muted" style={{ fontSize: 14 }}>{(q.error as Error)?.message || "Couldn't load this week's idea. Please try again."}</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>This week's idea isn't ready</div>
+              <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{(q.error as Error)?.message || "Couldn't load this week's idea. Please try again."}</div>
             </div>
             <button className="tbtn" onClick={q.reload}><Icon name="refresh" />Retry</button>
           </div>
@@ -82,20 +82,20 @@ export default function WeeklyIdea() {
                 <StatusPill label={sug.festival ? `Festival · ${sug.festival}` : 'Festival'} bg="var(--amber-soft)" fg="var(--amber-ink)" />
               </div>
             )}
-            <div style={{ fontWeight: 800, fontSize: 16 }}>{sug.topic}</div>
-            <div className="muted clamp" style={{ WebkitLineClamp: 4, fontSize: 14.5, marginTop: 4, whiteSpace: 'pre-line' }}>{sug.summary}</div>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{sug.topic}</div>
+            <div className="muted clamp" style={{ WebkitLineClamp: 4, fontSize: 'var(--fs-body)', marginTop: 4, whiteSpace: 'pre-line' }}>{sug.summary}</div>
             {sug.imageHint && (
               <div className="row" style={{ gap: 6, marginTop: 10, alignItems: 'flex-start' }}>
                 <Icon name="photo_camera" size={18} color="var(--muted)" />
-                <span className="muted" style={{ fontSize: 13.5 }}>Photo idea: {sug.imageHint}</span>
+                <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Photo idea: {sug.imageHint}</span>
               </div>
             )}
           </div>
         </div>
-        <div className="muted" style={{ fontSize: 13, marginTop: 12 }}>
+        <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 12 }}>
           An AI draft for you to edit. Nothing is posted until you review it and confirm.
         </div>
-        {note && <div role="status" style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--amber-ink)', marginTop: 8 }}>{note}</div>}
+        {note && <div role="status" style={{ fontSize: 'var(--fs-chip)', fontWeight: 700, color: 'var(--amber-ink)', marginTop: 8 }}>{note}</div>}
         <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 180px' }}>
             <GradientButton label="Review & post" icon="edit" disabled={busy !== null} onClick={() => s.go('new-post', `suggestion=${encodeURIComponent(sug.id)}`)} />

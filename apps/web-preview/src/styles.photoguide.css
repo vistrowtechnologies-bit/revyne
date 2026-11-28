@@ -1,14 +1,14 @@
 /* Photo guide and pre-upload check messages. Uses tokens from styles.css only. */
-.pg-lead { font-size: 14.5px; color: var(--muted); margin: 4px 0 0; }
+.pg-lead { font-size: var(--fs-body); color: var(--muted); margin: 4px 0 0; }
 .pg-list { display: grid; gap: var(--gutter); margin: 0; padding: 0; list-style: none; }
 .pg-item { border: 1px solid var(--line); border-radius: var(--r-input); padding: 12px 14px; background: #fff; }
 .pg-item-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sm); font-weight: 800; color: var(--ink); }
-.pg-min { font-size: 12.5px; font-weight: 700; color: var(--violet700); background: var(--violet50); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
-.pg-tip { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.pg-min { font-size: var(--fs-chip); font-weight: 700; color: var(--violet700); background: var(--violet50); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.pg-tip { margin: 6px 0 0; font-size: var(--fs-body); color: var(--muted); }
 .pg-avoid { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sm); }
-.pg-avoid li { display: flex; gap: var(--sm); align-items: flex-start; font-size: 14px; color: var(--ink); }
+.pg-avoid li { display: flex; gap: var(--sm); align-items: flex-start; font-size: var(--fs-body); color: var(--ink); }
 .pg-avoid .ms { font-size: 18px; color: var(--danger); flex: none; margin-top: 1px; }
-.pg-note { border-radius: var(--r-input); padding: 12px 14px; font-size: 13.5px; background: var(--amber-soft); color: var(--amber-ink); }
-.pg-msg { border-radius: var(--r-input); padding: 10px 12px; font-size: 13.5px; display: grid; gap: 4px; }
+.pg-note { border-radius: var(--r-input); padding: 12px 14px; font-size: var(--fs-chip); background: var(--amber-soft); color: var(--amber-ink); }
+.pg-msg { border-radius: var(--r-input); padding: 10px 12px; font-size: var(--fs-chip); display: grid; gap: 4px; }
 .pg-msg.err { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
 .pg-msg.warn { background: var(--amber-soft); color: var(--amber-ink); }

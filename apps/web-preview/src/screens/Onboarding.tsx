@@ -120,7 +120,7 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
                     <Icon name="storefront" fill color="var(--violet)" />
                     <div className="grow">
                       <div style={{ fontWeight: 600 }}>{l.title || 'Unnamed business'}</div>
-                      <div className="muted" style={{ fontSize: 14 }}>{l.takenByOther ? 'Already connected to another RevYne account' : l.city ?? ''}</div>
+                      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{l.takenByOther ? 'Already connected to another RevYne account' : l.city ?? ''}</div>
                     </div>
                     {claiming === l.location ? <span className="spinner" style={{ color: 'var(--violet)' }} /> : <Icon name="chevron_right" />}
                   </div>
@@ -196,7 +196,7 @@ function ConnectStep({ busy, status, error, onConnect, onRetry }: { busy: boolea
             <span>{text}</span>
           </div>
         ))}
-        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Nothing is changed on Google without your approval. You can disconnect anytime.</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 4 }}>Nothing is changed on Google without your approval. You can disconnect anytime.</div>
       </Card>
       {notice && (
         <>
@@ -206,7 +206,7 @@ function ConnectStep({ busy, status, error, onConnect, onRetry }: { busy: boolea
               <Icon name={notice[0]} />
               <div>
                 <div style={{ fontWeight: 700 }}>{notice[1]}</div>
-                <div style={{ fontSize: 13, marginTop: 2 }}>{notice[2]}</div>
+                <div style={{ fontSize: 'var(--fs-chip)', marginTop: 2 }}>{notice[2]}</div>
               </div>
             </div>
           </Card>
@@ -232,7 +232,7 @@ function ReviewLinkCard({ business }: { business: api.Business }) {
   return (
     <Card style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'center' }}><QRCodeSVG value={link} size={200} /></div>
-      <div className="muted" style={{ fontSize: 13, marginTop: 8, userSelect: 'all' }}>{link}</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8, userSelect: 'all' }}>{link}</div>
       <Gap h={16} />
       <div className="row" style={{ gap: 12 }}>
         <button className="obtn" style={{ flex: 1 }} onClick={() => { navigator.clipboard?.writeText(link); toast('Link copied'); }}><Icon name="content_copy" />Copy</button>
