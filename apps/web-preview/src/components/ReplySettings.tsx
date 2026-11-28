@@ -58,9 +58,11 @@ export default function ReplySettingsSheet({ onClose }: { onClose: () => void })
       <FilterChips label="Reply language" options={LANGUAGE_OPTIONS} value={cur.language} onChange={(language) => set({ language })} />
       <Gap h={20} />
       {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 'var(--fs-body)', marginBottom: 8 }}>{error}</div>}
-      <GradientButton label="Save settings" icon="check" busy={busy} onClick={save} />
-      <div style={{ textAlign: 'center', marginTop: 8 }}>
-        <button className="tbtn" onClick={onClose} disabled={busy}>Cancel</button>
+      <div className="sticky-actions">
+        <GradientButton label="Save settings" icon="check" busy={busy} onClick={save} />
+        <div style={{ textAlign: 'center', marginTop: 8 }}>
+          <button className="tbtn" onClick={onClose} disabled={busy}>Cancel</button>
+        </div>
       </div>
     </Sheet>
   );

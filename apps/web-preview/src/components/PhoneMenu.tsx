@@ -26,7 +26,7 @@ export function PhoneHeader() {
   const s = useStore();
   return (
     <header className="phone-header">
-      <button className="ibtn" aria-label="Open menu" aria-haspopup="dialog" onClick={() => s.setMenuOpen(true)}><Icon name="list" /></button>{/* the hamburger icon is not in the icon font yet (adding it needs a font download), so a list icon stands in */}
+      <button className="ibtn" aria-label="Open menu" aria-haspopup="dialog" onClick={() => s.setMenuOpen(true)}><Icon name="menu" size={26} /></button>
       <BrandMark />
       <div className="grow" />
       <NotificationBell />

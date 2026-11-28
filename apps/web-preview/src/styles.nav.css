@@ -61,6 +61,10 @@
 .photo-explainer .grow { flex: 1 1 220px; }
 @media (max-width: 899px) {
   .photo-explainer .tbtn { margin-left: 32px; padding-left: 0; }
-  .page.posts-page, .page.photos-page { padding-bottom: 180px; } /* floating pill: 100 px up + 44 px tall + gap */
+  .page.posts-page, .page.photos-page, .page.reviews-page { padding-bottom: 180px; } /* floating pill: 100 px up + 44 px tall + gap */
 }
 @media (min-width: 900px) { .photo-explainer { flex-wrap: nowrap; align-items: center; } }
+
+/* Small, true trust lines under key facts (SCREEN_BRIEF Blinkit and Zepto 4) */
+.trust { margin-top: 10px; font-size: var(--fs-caption); color: var(--outline-text); }
+.trust.on-dark { color: #fff; margin-top: 12px; opacity: .95; }

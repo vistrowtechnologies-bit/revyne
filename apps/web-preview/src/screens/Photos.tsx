@@ -120,7 +120,7 @@ export default function PhotosScreen() {
               <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{cat === ALL ? 'No photos yet' : `No ${label.toLowerCase()} photos yet`}</div>
               <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{cat === ALL ? 'Add photos of your shop, work and team. Profiles with photos get more calls.' : HINTS[cat]}</div>
               <Gap h={12} />
-              <button className="tbtn" onClick={() => setAdding(true)}><Icon name="add_a_photo" />Add a photo</button>
+              <button className="btn-card" onClick={() => setAdding(true)}><Icon name="add_a_photo" />Add a photo</button>
             </Card>
           ) : (
             <Card pad={14}>

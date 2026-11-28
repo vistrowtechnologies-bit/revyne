@@ -112,3 +112,20 @@
 
 /* a met goal's tick turns white on a selected chip (green on violet is hard to read) */
 .kit-chip[data-selected] .ms { color: #fff !important; }
+
+/* Visual polish (SCREEN_BRIEF Blinkit and Zepto, 28 Nov): one strong action per card.
+   In-card primary: outlined in the brand colour, bold, 40 px tall, a heavier bottom edge so it reads as pressable.
+   Full-width screen actions stay the 48 px gradient button (.gbtn / .btn-primary). */
+.btn-card { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; min-width: 64px; padding: 0 18px; border-radius: 12px; border: 1.5px solid var(--violet); border-bottom-width: 3px; letter-spacing: .3px; background: #fff; color: var(--violet); font-size: var(--fs-card-title); font-weight: 800; white-space: nowrap; cursor: pointer; transition: background var(--t-fast), transform var(--t-fast), border-bottom-width var(--t-fast); }
+.btn-card .ms { font-size: 18px; }
+.btn-card:hover:not(:disabled) { background: var(--violet50); }
+.btn-card:active:not(:disabled) { border-bottom-width: 1.5px; transform: translateY(2px); }
+.btn-card:disabled { opacity: .55; cursor: default; }
+.btn-card:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+span.btn-card { cursor: inherit; }
+@media (prefers-reduced-motion: reduce) { .btn-card { transition: none; } }
+
+/* Sticky confirm bars: the main action of a long sheet or page stays reachable */
+.sticky-actions { position: sticky; bottom: 0; z-index: 3; margin: 16px -4px 0; padding: 12px 4px 4px; background: linear-gradient(to top, #fff 75%, rgba(255,255,255,0)); }
+.sticky-actions.on-page { margin: 24px 0 0; background: linear-gradient(to top, var(--bg) 75%, rgba(247,246,252,0)); }
+@media (max-width: 899px) { .sticky-actions.on-page { bottom: 106px; } } /* 12 px above the raised Get Reviews button (its top is 94 px up) */

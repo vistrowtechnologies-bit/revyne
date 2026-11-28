@@ -49,8 +49,11 @@ export default function HomeScreen() {
         <div className="grow" style={{ minWidth: 0 }}>
           <h1 className="h-medium">{name ? `${greeting()}, ${name}` : greeting()}</h1>
           <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-            <Icon name="storefront" size={18} color="var(--muted)" />
-            <span className="muted ellipsis" style={{ fontSize: 'var(--fs-card-title)' }}>{[b.name, b.category, b.city].filter(Boolean).join(' · ')}</span>
+            {/* Icon and text stay together; a long line wraps inside its own box instead of leaving the icon alone. */}
+            <span className="row" style={{ gap: 6, minWidth: 0, alignItems: 'flex-start', flex: '0 1 auto' }}>
+              <Icon name="storefront" size={18} color="var(--muted)" style={{ marginTop: 2 }} />
+              <span className="muted" style={{ fontSize: 'var(--fs-card-title)', minWidth: 0, lineHeight: 1.35 }}>{[b.name, b.category, b.city].filter(Boolean).join(' · ')}</span>
+            </span>
             {b.isVerified ? <StatusPill label="On Google" bg="var(--success-soft)" fg="var(--success)" dot /> : <StatusPill label="Not connected" bg="var(--amber-soft)" fg="var(--amber-ink)" dot />}
           </div>
         </div>
@@ -85,6 +88,7 @@ function Dashboard({ stats: d, verified }: { stats: DashboardStats; verified: bo
     <>
       {verified ? <GoogleKpis /> : <PageKpis d={d} />}
       <Gap h={20} />
+      <WeekStrip stats={d} verified={verified} />
       <div className="home-grid">
         <div className="span-7 col" style={{ gap: 20 }}>
           {/* One-column layouts (phones, and up to 1150 px): the to-do comes first. */}
@@ -144,12 +148,11 @@ function Section({ title, action, onAction, children }: { title: string; action?
 function Kpi({ icon, label, value, sub, onClick, badge }: { icon: string; label: string; value: ReactNode; sub?: ReactNode; onClick?: () => void; badge?: ReactNode }) {
   return (
     <Card pad={16} onClick={onClick} className="kpi">
-      <div className="row" style={{ gap: 8 }}>
-        <IconTile icon={icon} size={36} fill={icon === 'star'} />
-        <div className="grow" />
+      <IconTile icon={icon} size={36} fill={icon === 'star'} />
+      <div className="kpi-num" style={{ marginTop: 14 }}>
+        <span style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>{value}</span>
         {badge}
       </div>
-      <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1, marginTop: 14 }}>{value}</div>
       <div className="muted" style={{ fontSize: 'var(--fs-chip)', fontWeight: 600, marginTop: 4 }}>{label}</div>
       {sub && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 2 }}>{sub}</div>}
     </Card>
@@ -310,6 +313,7 @@ function GooglePerformance() {
               <span><b>{v.totals.directions}</b> direction{v.totals.directions === 1 ? '' : 's'}</span>
               <span><b>{v.totals.websiteClicks}</b> website click{v.totals.websiteClicks === 1 ? '' : 's'}</span>
             </div>
+            <div className="trust">From your Google profile. Numbers run 2 to 3 days behind.</div>
           </>
         )}
       </Card>
@@ -364,8 +368,8 @@ function NextPost() {
 }
 
 /** D2 "This week": a short checklist from data Home already loads (no extra Google calls). */
-function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boolean }) {
-  const s = useStore();
+/** This week's to-do tasks and progress, from data Home already loads (shared by the card and the strip). */
+function useWeek(d: DashboardStats, verified: boolean) {
   const gr = useGoogleReviews();
   const act = useActivity();
   const tasks = weeklyTasks({
@@ -376,7 +380,40 @@ function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boo
     visits7d: d.visits7d,
     activity: act.data ? act.data.map((a) => ({ kind: a.kind, at: a.at })) : act.error ? [] : null,
   });
-  const p = weeklyProgress(tasks);
+  return { tasks, p: weeklyProgress(tasks) };
+}
+
+/** Calm progress strip above the tab bar (phones, SCREEN_BRIEF Blinkit and Zepto 6): "3 of 5 done this week".
+ *  Tapping scrolls to the to-do; the cross hides it for the rest of the week. No pressure, no countdown. */
+function WeekStrip({ stats, verified }: { stats: DashboardStats; verified: boolean }) {
+  const { p } = useWeek(stats, verified);
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+  const key = `${monday.getFullYear()}-${monday.getMonth() + 1}-${monday.getDate()}`;
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem('weekStripHidden') === key; } catch { return false; }
+  });
+  if (hidden || p.loading || p.done >= p.total) return null;
+  const hide = () => {
+    setHidden(true);
+    try { localStorage.setItem('weekStripHidden', key); } catch { /* the strip just comes back next visit */ }
+  };
+  const go = () => document.querySelector('.week-early')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); // not-an-icon
+  return (
+    <div className="week-strip" role="region" aria-label="This week's progress">
+      <button className="ws-main" onClick={go}>
+        <span className="ws-line"><b>{p.done} of {p.total} done this week</b><span className="ws-more">See what's left</span></span>
+        <span className="ws-bar" aria-hidden><span style={{ width: `${(p.done / p.total) * 100}%` }} /></span>
+      </button>
+      <button className="ibtn" aria-label="Hide for this week" onClick={hide}><Icon name="close" size={18} /></button>
+    </div>
+  );
+}
+
+function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boolean }) {
+  const s = useStore();
+  const { tasks, p } = useWeek(d, verified);
+  const firstOpen = tasks.find((t) => t.done === false)?.key; // one strong action per card: only the first open task
   return (
     <Section title="Weekly to-do">
       <Card pad="14px 0 6px">
@@ -397,7 +434,7 @@ function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boo
               <div className="muted ellipsis" style={{ fontSize: 'var(--fs-chip)' }}>{t.detail}</div>
             </div>
             {!t.done && (
-              <button className="tbtn week-go" onClick={() => s.go(t.action.route, t.action.query)}>
+              <button className={`${t.key === firstOpen ? 'btn-card' : 'tbtn'} week-go`} onClick={() => s.go(t.action.route, t.action.query)}>
                 {t.action.label}
               </button>
             )}
@@ -625,7 +662,7 @@ function CompleteProfile({ verified }: { verified: boolean }) {
       </div>
       <div className="row" style={{ gap: 12, marginTop: 10 }}>
         <div className="grow muted" style={{ fontSize: 'var(--fs-body)' }}>Next: {next.label}</div>
-        <button className="tbtn" onClick={() => s.go(next.route, next.query)}>Do it<Icon name="chevron_right" /></button>
+        <button className="btn-card" onClick={() => s.go(next.route, next.query)}>Do it</button>
       </div>
     </Card>
   );

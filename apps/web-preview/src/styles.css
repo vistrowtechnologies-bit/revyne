@@ -47,7 +47,7 @@
   --amber-soft: #FFF4E0;
   --amber-ink: #8A5A00;
 
-  --r-card: 20px;
+  --r-card: 16px;
   --r-input: 14px;
   --xs: 4px; --sm: 8px; --gutter: 12px; --md: 16px; --lg: 24px; --xl: 32px;
 
@@ -107,9 +107,10 @@ button:disabled { cursor: default; }
 
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; z-index: 20; pointer-events: none; }
 .bottom-nav .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 20px rgba(43, 17, 116, 0.059); display: flex; pointer-events: auto; }
-.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: var(--fs-tab); font-weight: 700; }
+.nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: var(--fs-tab); font-weight: 600; }
 .nav-item .ms { font-size: 24px; color: var(--outline); }
 .nav-item.on, .nav-item.on .ms { color: var(--violet); }
+.nav-item.on { font-weight: 800; } /* selected tab: filled icon (in App.tsx) and bold label */
 .nav-item.center { justify-content: flex-end; padding-bottom: 14px; }
 .fab { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); width: 60px; height: 60px; border-radius: 50%; background: var(--gradient); border: 4px solid #fff; box-shadow: var(--shadow-glow); color: #fff; display: grid; place-items: center; pointer-events: auto; transition: transform .15s; }
 .fab:active { transform: translateX(-50%) scale(.95); }

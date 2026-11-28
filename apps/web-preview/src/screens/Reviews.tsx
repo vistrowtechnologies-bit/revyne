@@ -61,6 +61,7 @@ export default function ReviewsScreen() {
   return (
     <div className={`page narrow reviews-page${split ? ' split' : ''}`}>
       <PageHead title="Reviews" action={<button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button>} />
+      <div className="float-pill hide-wide"><button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button></div>
       <Gap h={16} />
       {/* React Aria tabs: arrow keys move between them, screen readers hear "tab, 1 of 3". */}
       <Tabs selectedKey={tab} onSelectionChange={(k) => setPicked(k as ReviewTab)}>
@@ -188,6 +189,7 @@ function GoogleInbox({ split }: { split: boolean }) {
                 </Suspense>
               </div>
             )}
+            <div className="trust on-dark">Read live from your Google profile</div>
           </GradientCard>
           <Gap h={16} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -246,8 +248,7 @@ function GoogleInbox({ split }: { split: boolean }) {
               <div className="row">
                 <StatusPill label="Needs reply" bg="var(--violet50)" fg="var(--violet700)" dot />
                 <div className="grow" />
-                <Icon name="auto_awesome" fill size={18} color="var(--violet)" />
-                <span style={{ marginLeft: 4, color: 'var(--violet)', fontWeight: 800 }}>Reply</span>
+                <span className="btn-card" aria-hidden><Icon name="auto_awesome" fill />Reply</span>
               </div>
             ) : (
               <div style={{ padding: 12, background: 'var(--violet50)', borderRadius: 14 }}>

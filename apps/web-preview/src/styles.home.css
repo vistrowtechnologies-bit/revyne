@@ -22,3 +22,17 @@
 .complete-bar { display: flex; gap: 4px; margin-top: 12px; }
 .complete-bar span { flex: 1; height: 8px; border-radius: 4px; background: var(--violet100); }
 .complete-bar span.on { background: var(--violet); }
+
+/* KPI: the figure first and biggest, its change (green up, red down) right beside it, label small and grey */
+.kpi-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+
+/* Weekly progress strip: calm, above the tab bar on phones; hidden on desktop (the to-do card is in view) */
+.week-strip { position: fixed; left: 16px; right: 16px; bottom: 106px; z-index: 17; display: flex; align-items: center; gap: 4px; max-width: 728px; margin: 0 auto; padding: 4px 4px 4px 14px; background: #fff; border: 1px solid var(--violet200); border-radius: 12px; box-shadow: var(--shadow-card); }
+.ws-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; min-height: 40px; text-align: left; font-size: var(--fs-chip); color: var(--ink); }
+.ws-line { display: flex; align-items: center; gap: 10px; }
+.ws-line b { font-weight: 800; white-space: nowrap; }
+.ws-more { margin-left: auto; color: var(--violet); font-weight: 700; white-space: nowrap; }
+.ws-bar { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--violet100); overflow: hidden; }
+.ws-bar span { display: block; height: 100%; background: var(--violet); border-radius: 2px; }
+@media (min-width: 900px) { .week-strip { display: none; } }
+@media (max-width: 899px) { .page.home { padding-bottom: 196px; } } /* room under the last card for the progress strip */

@@ -220,13 +220,14 @@ export default function CreatePostScreen() {
             <button className="tbtn" onClick={() => setPicking(false)}>Done</button>
           </div>
         )}
-        <Gap h={24} />
-        <GradientButton
-          label={scheduleAt ? 'Schedule post' : 'Post on Google'}
-          icon={scheduleAt ? 'schedule_send' : 'send'}
-          busy={posting}
-          onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
-        />
+        <div className="sticky-actions on-page">
+          <GradientButton
+            label={scheduleAt ? 'Schedule post' : 'Post on Google'}
+            icon={scheduleAt ? 'schedule_send' : 'send'}
+            busy={posting}
+            onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
+          />
+        </div>
       </div>
       {studio && <PosterStudio onClose={() => setStudio(false)} onUse={(img) => { setPhoto(img); setStudio(false); }} />}
       {confirm && (

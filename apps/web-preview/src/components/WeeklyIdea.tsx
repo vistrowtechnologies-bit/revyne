@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useStore, useSuggestion } from '../store';
 import { anotherSuggestion, dismissSuggestion } from '../lib/api';
 import { invalidate } from '../lib/query';
-import { Card, GradientButton, Icon, IconTile, StatusPill } from '../ui';
+import { Card, Icon, IconTile, StatusPill } from '../ui';
 import { ListSkeleton } from '../widgets';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -97,9 +97,8 @@ export default function WeeklyIdea() {
         </div>
         {note && <div role="status" style={{ fontSize: 'var(--fs-chip)', fontWeight: 700, color: 'var(--amber-ink)', marginTop: 8 }}>{note}</div>}
         <div className="row" style={{ gap: 8, marginTop: 14, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 180px' }}>
-            <GradientButton label="Review & post" icon="edit" disabled={busy !== null} onClick={() => s.go('new-post', `suggestion=${encodeURIComponent(sug.id)}`)} />
-          </div>
+          <button className="btn-card" disabled={busy !== null} onClick={() => s.go('new-post', `suggestion=${encodeURIComponent(sug.id)}`)}>Review &amp; post</button>
+          <div className="grow" />
           <button className="tbtn" onClick={another} disabled={busy !== null}>
             {busy === 'another' ? <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <Icon name="refresh" />}Another idea
           </button>
