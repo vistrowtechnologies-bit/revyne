@@ -20,8 +20,35 @@ Global rules on every screen
 - **Header (all tabs):** menu, RevYne mark, bell, profile photo. **Tabs:** Home, Reviews, Get Reviews (raised),
   Posts, Photos. **Drawer:** see CLONE_SPEC 4.1.
 - Desktop (900 px and up): same content, laid out per CLONE_SPEC section 8 (sidebar, two columns, right rail).
+- **Web is desktop only (owner, 28 Nov 2026):** phones opening the web app get a "use the Android app" page. Phone
+  layouts in this brief are for the Android app; on web they only matter for narrow desktop windows.
 
 ---
+
+## Visual polish from Blinkit and Zepto (owner, 28 Nov 2026)
+
+Source: `/Volumes/Samsung SSD/BRANDS/Revyen-tools/ui-study/BLINKIT_ZEPTO_NOTES.md` (APK's browse-only study; sizes in dp).
+Apply on every screen, web and Android, on top of the rules above. Sizes stay on the type scale (CLONE_SPEC 2.2 to 2.4).
+
+1. **One strong action per card.** Each card has exactly one primary button in the brand colour (Reply, Review & post,
+   Ask on WhatsApp, Add photo, Do it); everything else is a text link or icon. Primary in-card button: outlined,
+   bold label, ~40 dp tall, a slightly heavier bottom edge so it reads as pressable (Zepto's ADD). Full-width screen
+   actions stay the 48 dp gradient button.
+2. **The number is the loudest thing.** On KPI, rating, score and report cards, the figure is the biggest, boldest
+   text; the change ("+11%") sits next to it in green (up) or red (down); the label is small and grey.
+3. **Image first where there is one.** Post cards, photo tiles and the weekly idea lead with the picture (or the
+   poster preview), then the text. Category chips on Photos may use a small thumbnail of the latest photo.
+4. **Small trust lines** under key facts, short and true: "From your Google profile", "Updated today", "Google checks
+   photos: 24 to 48 hours". Never invented claims.
+5. **Pinned main action.** On long lists (Reviews, Posts, Photos) the main action stays reachable: the floating pill on
+   phones, the header button on desktop. Sheets and detail pages keep their confirm button in a sticky bottom bar.
+6. **Progress strip** (Zepto's "unlock free delivery"): a thin strip above the tab bar on Home showing this week's
+   to-do progress ("3 of 5 done this week"), tapping opens the to-do. Calm wording, no pressure, dismissible.
+7. **Generous radius and white space:** cards 12 to 16 dp radius, 16 dp side margins, 12 to 16 dp gutters, light tint
+   behind images, very little chrome.
+8. **Tab bar:** keep the tint pill behind the selected tab (matches Zepto); selected icon filled, label bold.
+
+Do not copy: ads inside lists, urgency or pressure copy, fake-looking discounts, anything that hides real numbers.
 
 ## Tab 1: Home  (Dhanda refs: 01_home, 24_dd_tracker_week, 26_growth_action_sheet, 07_complete_profile)
 Top to bottom:

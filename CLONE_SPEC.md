@@ -197,7 +197,8 @@ RevYne mapping (keep RevYne's tabs; place Dhanda's patterns inside them):
 | 4 | Posts | `edit_note` | weekly idea, pending, scheduled, posted (Google posts), create post, poster studio |
 | 5 | Photos | `photo_library` | photo guide, upload checks, Google photos (cover, logo, categories) |
 
-**Side drawer** (menu icon in the header, every tab): Manage Google Profile (description, hours, phone, website,
+**Side drawer** (menu icon in the header, every tab): Google Profile (menu label, owner 28 Nov; the page title stays
+"Manage Google Profile"; description, hours, phone, website,
 categories, "Google changed your profile"), Reports (monthly PDF), Google stats, Keywords, My plan, Preferences,
 Reply templates, Activity log, Account (profile photo, theme, help, legal, delete), Sign out.
 
