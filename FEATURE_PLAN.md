@@ -39,6 +39,11 @@ editable draft; no review gating and never ask for 5 stars; no sales calls or bu
 | A23 | Notifications | Bell, empty list | Bell with new reviews, messages, post results + push | existing | Live |
 | A24 | Help | Only "Talk to Sales" | In-app support ticket + WhatsApp help, no sales line | 1.4 | Built on both: in-app Help sheet, email form, quick answers, no sales line (web verified 28 Nov). WhatsApp button hidden until the owner gives a support number |
 | A25 | Desktop browser app | None | Full desktop web app: white sidebar, two-pane pages from 1100 px | Spec 8 | Web is desktop only since 28 Nov (phones get a "use the Android app" page). 13-item list verified; committed 6e65555, PR #2 open (not merged). Motion (step 8) not started |
+| A26 | Per-screen how-to videos | Floating Hindi video bubble on each page | Short how-to video per screen, owner-recorded, mute and close | - | Not built: owner to record videos; player buildable once videos exist |
+| A27 | Several businesses per account | Change Profile shows a business count; RevmeAI franchise plan (+2 businesses) | Switch between businesses in one account | - | Not built: needs a backend contract and a pricing decision |
+| A28 | Owner alerts on WhatsApp | Sends the owner WhatsApp messages after login | Optional WhatsApp alerts for new reviews (never sales) | - | Not built: needs WhatsApp Business API and owner OK |
+| A29 | Voice assistant | Mic button (did not connect on the free plan) | Not planned unless the owner asks | - | Owner decision |
+| A30 | Facebook and Instagram posting | Shows FB/IG "not posted yet" next to Google | Out of scope for now (ROADMAP) | - | Owner decision |
 
 **Deploy status (resolved 27 Nov, from APK's report).** On revyne-dev, deployed by APK on 27 Nov at about 14:00 IST
 through the Supabase Management API: `gbp-keywords` v1, `gbp-suggestions` v1, `account-delete` v5, `gbp-reviews` v9
