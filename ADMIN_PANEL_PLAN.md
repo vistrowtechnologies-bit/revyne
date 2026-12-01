@@ -2620,7 +2620,7 @@ each before the phase that relies on it.
 
 ---
 
-## 11. Gaps found on review (added 1 Dec 2026)
+## 11. Gaps found on review (1 Dec)
 
 After adding areas 4.12 to 4.23, I re-read the whole plan as the admin team of an Indian
 multi-tenant SaaS and looked for what's still missing. These are the gaps I found. Each is
