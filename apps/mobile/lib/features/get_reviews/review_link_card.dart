@@ -19,6 +19,33 @@ String reviewRequestMessage(Business business, {String? customerName}) {
 /// The wa.me link. [digits] is the full international number (dial code included), or empty.
 Uri whatsAppUri(String text, String digits) => Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(text)}');
 
+/// wa.me share link with no recipient: the owner picks the chat in WhatsApp.
+/// Same friendly line as the request message, plus the review link. No star-asking.
+Uri shareReviewLinkUri(Business business) =>
+    Uri.https('wa.me', '/', {'text': reviewRequestMessage(business)});
+
+/// Shares the review link through WhatsApp. If WhatsApp cannot be opened, the link is
+/// copied instead and a SnackBar says so. Returns true when WhatsApp opened.
+Future<bool> shareReviewLink(
+  BuildContext context,
+  Business business, {
+  Future<bool> Function(Uri uri)? launch,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  var ok = false;
+  try {
+    final uri = shareReviewLinkUri(business);
+    ok = launch != null ? await launch(uri) : await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    ok = false;
+  }
+  if (!ok) {
+    await Clipboard.setData(ClipboardData(text: Env.reviewLink(business.publicSlug)));
+    messenger.showSnackBar(const SnackBar(content: Text('Could not open WhatsApp. Link copied instead.')));
+  }
+  return ok;
+}
+
 /// Opens WhatsApp with [text]. [phone] is an Indian mobile number (91 is added to 10 digits)
 /// unless [international] is true, when it is already the full number with its dial code.
 Future<bool> openWhatsApp(String text, {String? phone, bool international = false}) {
@@ -42,7 +69,7 @@ class ReviewLinkCard extends StatelessWidget {
         children: [
           QrImageView(data: link, size: 200, backgroundColor: Colors.white),
           const SizedBox(height: AppSpacing.sm),
-          SelectableText(link, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+          SelectableText(link, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.onSurfaceVariant)),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [

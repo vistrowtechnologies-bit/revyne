@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/supabase/supabase_providers.dart';
@@ -129,7 +130,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
               Text(widget.existing == null ? 'New reply template' : 'Edit template', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 4),
               const Text('Use {name} for the reviewer\'s first name and {business} for your business name.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                  style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
               const SizedBox(height: AppSpacing.md),
               TextField(controller: _title, maxLength: 60, onChanged: (_) => setState(() {}), decoration: const InputDecoration(hintText: 'Name, e.g. Thank you')),
               TextField(
@@ -161,7 +162,7 @@ class ReplyTemplatesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(replyTemplatesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Reply templates')),
+      appBar: AppBar(title: const Text('Reply templates'), actions: const [MenuAction()]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showTemplateEditor(context),
         backgroundColor: AppColors.violet,
@@ -181,7 +182,7 @@ class ReplyTemplatesScreen extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(4, 0, 4, AppSpacing.md),
               child: Text('Quick replies you can drop into any review reply, then edit before posting.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                  style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             ),
             if (items.isEmpty) ...[
               const EmptyState(icon: Icons.bookmarks_outlined, title: 'No templates yet', body: 'Start with a few ready-made ones, or write your own.'),
@@ -200,7 +201,7 @@ class ReplyTemplatesScreen extends ConsumerWidget {
                   onTap: () => showTemplateEditor(context, existing: t),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Expanded(child: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                      Expanded(child: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                       IconButton(
                         tooltip: 'Delete',
                         onPressed: () async {
@@ -224,7 +225,7 @@ class ReplyTemplatesScreen extends ConsumerWidget {
                         icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted),
                       ),
                     ]),
-                    Text(t.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                    Text(t.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                   ]),
                 ),
               ),

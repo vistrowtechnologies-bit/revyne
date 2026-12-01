@@ -30,7 +30,7 @@ class PlanCard extends StatelessWidget {
             children: [
               Icon(Icons.stars_rounded, color: AppColors.violet, size: 22),
               const SizedBox(width: 12),
-              Expanded(child: Text(view.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+              Expanded(child: Text(view.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section))),
               StatusPill(label: view.pill, background: bg, foreground: fg),
             ],
           ),
@@ -38,7 +38,7 @@ class PlanCard extends StatelessWidget {
           for (final l in view.lines)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(l, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+              child: Text(l, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             ),
           if (view.manageUrl != null) ...[
             const SizedBox(height: 8),
@@ -65,10 +65,10 @@ class PlanPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       child: onRetry == null
-          ? const Text('Loading your plan…', style: TextStyle(color: AppColors.muted, fontSize: 14))
+          ? const Text('Loading your plan…', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))
           : Row(
               children: [
-                const Expanded(child: Text("Couldn't load your plan.", style: TextStyle(color: AppColors.muted, fontSize: 14))),
+                const Expanded(child: Text("Couldn't load your plan.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
                 TextButton(onPressed: onRetry, child: const Text('Try again')),
               ],
             ),
@@ -97,7 +97,7 @@ class DeleteInfo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(deleteIntro, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const Text(deleteIntro, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
           const SizedBox(height: 6),
           for (final g in deleteItems)
             Padding(
@@ -105,13 +105,13 @@ class DeleteInfo extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('•  ', style: TextStyle(color: AppColors.muted, fontSize: 14.5)),
-                  Expanded(child: Text(g, style: const TextStyle(color: AppColors.ink, fontSize: 14.5))),
+                  const Text('•  ', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+                  Expanded(child: Text(g, style: const TextStyle(color: AppColors.ink, fontSize: AppFont.body))),
                 ],
               ),
             ),
           const SizedBox(height: 10),
-          const Text(deleteGoogleNote, style: TextStyle(color: AppColors.muted, fontSize: 14)),
+          const Text(deleteGoogleNote, style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
         ],
       ),
     );
@@ -134,7 +134,7 @@ class FillRows extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(flex: 4, child: Text(i.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.ink))),
+                Expanded(flex: 4, child: Text(i.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body, color: AppColors.ink))),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 5,
@@ -143,7 +143,7 @@ class FillRows extends StatelessWidget {
                     textAlign: TextAlign.right,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 14, color: i.filled ? AppColors.muted : AppColors.warningText, fontWeight: i.filled ? FontWeight.w400 : FontWeight.w700),
+                    style: TextStyle(fontSize: AppFont.body, color: i.filled ? AppColors.muted : AppColors.warningText, fontWeight: i.filled ? FontWeight.w400 : FontWeight.w700),
                   ),
                 ),
               ],

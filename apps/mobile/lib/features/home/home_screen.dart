@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'home_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,9 +8,7 @@ import '../../core/format.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
-import '../notifications/notifications_screen.dart';
 import '../notifications/push_prompt.dart';
-import '../profile/user_avatar.dart';
 import '../reports/report_repository.dart';
 import '../reports/report_screen.dart';
 import '../business/business_repository.dart';
@@ -20,20 +19,71 @@ import '../google_profile/profile_repository.dart';
 import '../google_reviews/google_reviews_repository.dart';
 import '../insights/insights_repository.dart';
 import 'dashboard.dart';
+import 'google_reconnect_banner.dart';
 import 'home_sections.dart';
+import 'profile_completion_card.dart';
 import 'weekly_card.dart';
+import 'weekly.dart';
+import 'weekly_sheet.dart';
+import 'progress_strip.dart';
 import 'performance_card.dart';
 import 'next_post_card.dart';
+import 'weekly_idea_card.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/skeleton.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final _scroll = ScrollController();
+
+  /// Monday of the week the owner closed the progress strip in; null = not closed
+  /// (or storage unavailable). Never shown before it has been read.
+  String? _stripHiddenWeek;
+  bool _stripLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProgressStripHiddenWeek().then((w) {
+      if (!mounted) return;
+      setState(() {
+        _stripHiddenWeek = w;
+        _stripLoaded = true;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _openTodo(bool verified, int unread) => showWeeklyTodoSheet(context, verified: verified, unread: unread);
+
+  void _closeStrip() {
+    final week = mondayOf(DateTime.now());
+    setState(() => _stripHiddenWeek = week);
+    saveProgressStripHiddenWeek(week);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final business = ref.watch(myBusinessProvider).value;
     final stats = ref.watch(dashboardStatsProvider);
+    final verified = business?.isVerified ?? false;
+    final isPhone = MediaQuery.sizeOf(context).width < 600;
+    WeeklyProgress? progress;
+    if (isPhone && _stripLoaded && stats.value != null) {
+      progress = weeklyProgress(weeklyTasksFor(ref, verified: verified));
+      if (!progressStripVisible(progress, hiddenWeek: _stripHiddenWeek, now: DateTime.now())) progress = null;
+    }
     final user = ref.watch(supabaseProvider).auth.currentUser;
     final name = firstName(user?.userMetadata?['full_name'] as String?);
 
@@ -53,24 +103,18 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
+        child: Stack(children: [
+          Positioned.fill(
+            child: RefreshIndicator(
           onRefresh: refresh,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 120),
-            children: [
-              Row(
-                children: [
-                  const BrandMark(),
-                  const Spacer(),
-                  const NotificationBell(),
-                  const SizedBox(width: 4),
-                  GestureDetector(
-                    onTap: () => context.go(Routes.account),
-                    child: const UserAvatar(size: 40),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.lg),
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPersistentHeader(pinned: true, delegate: HomeHeaderDelegate(controller: _scroll, businessName: business?.name)),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, 120 + (progress == null ? 0 : progressStripListPadding + (progressStripBottom - 12))),
+                sliver: SliverList.list(children: [
               Text(
                 name == null ? greeting(DateTime.now()) : '${greeting(DateTime.now())}, $name',
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -78,31 +122,44 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 6),
               if (business != null)
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.storefront_outlined, size: 18, color: AppColors.muted),
+                    const Padding(padding: EdgeInsets.only(top: 2), child: Icon(Icons.storefront_outlined, size: 18, color: AppColors.muted)),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        [business.name, business.city].whereType<String>().join(', '),
+                        [business.name, business.category, business.city].whereType<String>().where((x) => x.trim().isNotEmpty).join(' · '),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.muted, fontSize: 15),
+                        style: const TextStyle(color: AppColors.muted, fontSize: AppFont.cardTitle),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     business.isVerified
                         ? const StatusPill(label: 'On Google', background: AppColors.successSoft, foreground: AppColors.success, dot: true)
-                        : const StatusPill(label: 'Not connected', background: AppColors.amberSoft, foreground: Color(0xFF8A5A00), dot: true),
+                        : const StatusPill(label: 'Not connected', background: AppColors.amberSoft, foreground: AppColors.warningText, dot: true),
                   ],
                 ),
               const SizedBox(height: AppSpacing.lg),
               stats.when(
                 loading: () => const HomeSkeleton(),
                 error: (_, _) => const EmptyState(icon: Icons.cloud_off_rounded, title: "Couldn't load your numbers", body: 'Pull down to try again.'),
-                data: (s) => _Dashboard(stats: s, verified: business?.isVerified ?? false),
+                data: (s) => _Dashboard(stats: s, verified: verified),
+              ),
+                ]),
               ),
             ],
           ),
         ),
+          ),
+          if (progress != null)
+            Positioned(
+              left: AppSpacing.md,
+              right: AppSpacing.md,
+              bottom: progressStripBottom,
+              child: ProgressStrip(progress: progress, onOpen: () => _openTodo(verified, stats.value?.unreadFeedback ?? 0), onClose: _closeStrip),
+            ),
+        ]),
       ),
     );
   }
@@ -120,12 +177,14 @@ class _Dashboard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (verified) const GoogleReconnectBanner(),
         verified ? const GoogleKpis() : PageKpis(stats: s),
         const SizedBox(height: AppSpacing.lg),
         _WeekHero(stats: s),
-        WeeklyTodoCard(stats: s, verified: verified),
+        WeeklyTodoCard(unread: s.unreadFeedback, verified: verified),
+        if (verified) const ProfileCompletionCard(),
         const PushPromptCard(),
-        if (verified) ...[const NeedsReply(), const GooglePerformanceCard(), const NextPostCard(), const ScorePeek()],
+        if (verified) ...[const NeedsReply(), const WeeklyIdeaCard(), const GooglePerformanceCard(), const NextPostCard(), const ScorePeek()],
         PrivateMessagesPeek(unread: s.unreadFeedback),
         const SizedBox(height: AppSpacing.lg),
         const SectionHeader(title: 'Customer actions'),
@@ -148,7 +207,7 @@ class _Dashboard extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         AppCard(
           padding: const EdgeInsets.all(18),
-          onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
           child: Row(
             children: [
               const IconTile(Icons.description_outlined),
@@ -158,9 +217,9 @@ class _Dashboard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('${monthLabel(DateTime(DateTime.now().year, DateTime.now().month - 1))} report',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
                     const SizedBox(height: 2),
-                    const Text('Views, calls, reviews and more — share as PDF', style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                    const Text('Views, calls, reviews and more — share as PDF', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                   ],
                 ),
               ),
@@ -178,13 +237,13 @@ class _Dashboard extends StatelessWidget {
                   children: [
                     IconTile(Icons.lock_outline_rounded),
                     SizedBox(width: AppSpacing.gutter),
-                    Expanded(child: Text('Google reviews & insights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+                    Expanded(child: Text('Google reviews & insights', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section))),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.gutter),
                 const Text(
                   'Unlock your Google reviews, AI replies you approve, and calls, directions and search insights by connecting your Google Business Profile.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 15),
+                  style: TextStyle(color: AppColors.muted, fontSize: AppFont.cardTitle),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 GradientButton(label: 'Connect Google Profile', icon: Icons.link_rounded, onPressed: () => context.go(Routes.google)),
@@ -219,7 +278,7 @@ class _WeekHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('THIS WEEK', style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontWeight: FontWeight.w800, fontSize: 12.5, letterSpacing: 1)),
+              Text('THIS WEEK', style: TextStyle(color: Colors.white.withValues(alpha: 0.82), fontWeight: FontWeight.w800, fontSize: AppFont.chip, letterSpacing: 1)),
               const Spacer(),
               if (s.google7d > 0 || s.googlePrev7d > 0)
                 Container(
@@ -230,7 +289,7 @@ class _WeekHero extends StatelessWidget {
                     children: [
                       Icon(delta >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: Colors.white, size: 16),
                       const SizedBox(width: 4),
-                      Text(weekDelta(s.google7d, s.googlePrev7d), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                      Text(weekDelta(s.google7d, s.googlePrev7d), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
                     ],
                   ),
                 ),
@@ -244,7 +303,7 @@ class _WeekHero extends StatelessWidget {
               const SizedBox(width: 10),
               const Padding(
                 padding: EdgeInsets.only(bottom: 6),
-                child: Text('went to Google', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Text('went to Google', style: TextStyle(color: Colors.white, fontSize: AppFont.section, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -307,7 +366,7 @@ class _QuickAction extends StatelessWidget {
           children: [
             IconTile(icon, size: 48),
             const SizedBox(height: 10),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.25)),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body, height: 1.25)),
           ],
         ),
       ),

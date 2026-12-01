@@ -43,7 +43,7 @@ class _ThemePicker extends StatelessWidget {
             const SizedBox(height: AppSpacing.md),
             Text('App colour', style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 2),
-            const Text('Choose the look of your RevYne. Only changes this phone.', style: TextStyle(color: AppColors.muted, fontSize: 14.5)),
+            const Text('Choose the look of your RevYne. Only changes this phone.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             const SizedBox(height: AppSpacing.md),
             for (final p in BrandPalette.all)
               Padding(
@@ -73,7 +73,7 @@ class _ThemePicker extends StatelessWidget {
                           child: Container(width: 26, height: 8, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
                         ),
                         const SizedBox(width: AppSpacing.md),
-                        Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                        Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                         for (final c in [p.shade100, p.primary, p.shade700])
                           Container(
                             width: 14,

@@ -48,6 +48,46 @@ extension ReplySettingsRepository on BusinessRepository {
   }
 }
 
+/// Saves the account-synced settings. Each PATCHes only its own column and
+/// throws if the write fails (including "column does not exist" before the
+/// migration is applied). Callers that treat the account as a bonus catch it.
+extension AccountSettingsRepository on BusinessRepository {
+  Future<void> updateWeeklyTargets(String businessId, Map<String, int> targets) async {
+    try {
+      await _client.from('businesses').update({'weekly_targets': targets}).eq('id', businessId);
+    } catch (e) {
+      throw Exception('Could not save weekly targets to the account: $e');
+    }
+  }
+
+  Future<void> updatePostingTime(String businessId, String postingTime) async {
+    if (!Business.postingTimeValues.contains(postingTime)) {
+      throw ArgumentError.value(postingTime, 'postingTime', 'must be none, morning, afternoon or evening');
+    }
+    try {
+      await _client.from('businesses').update({'posting_time': postingTime}).eq('id', businessId);
+    } catch (e) {
+      throw Exception('Could not save posting time to the account: $e');
+    }
+  }
+}
+
+/// What the weekly targets and posting time need from the account. One seam so
+/// tests can fake it. [mine] reads the business row fresh (select('*'), so the
+/// new columns simply appear once the migration is applied and are absent
+/// before it); the writes throw on failure.
+class AccountSettingsGateway {
+  const AccountSettingsGateway(this._repo);
+
+  final BusinessRepository _repo;
+
+  Future<Business?> mine() => _repo.fetchMine();
+  Future<void> setWeeklyTargets(String businessId, Map<String, int> targets) => _repo.updateWeeklyTargets(businessId, targets);
+  Future<void> setPostingTime(String businessId, String postingTime) => _repo.updatePostingTime(businessId, postingTime);
+}
+
+final accountSettingsGatewayProvider = Provider<AccountSettingsGateway>((ref) => AccountSettingsGateway(ref.read(businessRepositoryProvider)));
+
 final businessRepositoryProvider = Provider<BusinessRepository>((ref) => BusinessRepository(ref.watch(supabaseProvider)));
 
 /// Server-side truth for "has this user onboarded?". Refetches when the user changes.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revyne_app/features/google_reviews/reply_samples.dart';
 import 'package:revyne_app/features/google_reviews/reply_settings.dart';
 import 'package:revyne_app/features/google_reviews/reply_settings_sheet.dart';
 
@@ -25,6 +26,15 @@ Future<void> open(WidgetTester tester, Future<void> Function(ReplySettings) onSa
   await tester.pumpAndSettle();
 }
 
+String sample(ReplyGroup g, {ReplyLength len = ReplyLength.auto}) => categorySampleReply(category: null, group: g, businessName: 'Acme', length: len);
+
+/// Moves the length slider to stop [i] (0 = Ultra short .. 3 = Long).
+Future<void> setStop(WidgetTester tester, int i) async {
+  await tester.ensureVisible(find.byType(Slider));
+  tester.widget<Slider>(find.byType(Slider)).onChanged!(i.toDouble());
+  await tester.pumpAndSettle();
+}
+
 Future<void> tapText(WidgetTester tester, String t) async {
   await tester.ensureVisible(find.text(t));
   await tester.pumpAndSettle();
@@ -33,40 +43,68 @@ Future<void> tapText(WidgetTester tester, String t) async {
 }
 
 void main() {
-  testWidgets('shows all chips and the default example', (tester) async {
+  testWidgets('shows groups, Automatic, slider stops, language chips and the default sample', (tester) async {
     await open(tester, (_) async {});
-    for (final t in ['3–5 stars', '1–2 stars', 'Automatic', 'Very short', 'Short', 'Medium', 'Long', "Review's language", 'English', 'Hindi', 'Hinglish', 'Save settings', 'Cancel']) {
+    for (final t in ['3–5 stars', '1–2 stars', 'Automatic', "Review's language", 'English', 'Hindi', 'More languages', 'Save settings', 'Cancel', 'SAMPLE REPLY']) {
       expect(find.text(t), findsOneWidget, reason: t);
     }
-    expect(find.text(sampleReply(ReplyGroup.high, const GroupSettings(), 'Acme')), findsOneWidget);
+    for (final t in ['Ultra short', 'Short', 'Medium', 'Long']) {
+      expect(find.text(t), findsOneWidget, reason: t);
+    }
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    expect(find.text(sample(ReplyGroup.high)), findsOneWidget);
   });
 
-  testWidgets('example follows length and language', (tester) async {
+  testWidgets('sample follows the slider and language', (tester) async {
     await open(tester, (_) async {});
-    await tapText(tester, 'Very short');
+    await tapText(tester, 'Automatic');
+    await setStop(tester, 0);
+    expect(find.text(sample(ReplyGroup.high, len: ReplyLength.ultraShort)), findsOneWidget);
+    await setStop(tester, 3);
+    expect(find.textContaining('We look forward to working with you again.'), findsOneWidget);
+    await tapText(tester, 'More languages');
     await tapText(tester, 'Hinglish');
-    expect(find.text('Aapke pyaare words ke liye bahut thank you!'), findsOneWidget);
-    await tapText(tester, 'Long');
-    await tapText(tester, 'English');
-    expect(find.textContaining('We look forward to welcoming you again soon.'), findsOneWidget);
+    expect(find.text('Hinglish'), findsOneWidget);
+    expect(find.textContaining('Jaldi phir milte hain!'), findsOneWidget);
   });
 
-  testWidgets('switching groups keeps unsaved edits per group', (tester) async {
+  testWidgets('switching groups keeps unsaved edits per group and swaps the sample', (tester) async {
     await open(tester, (_) async {});
-    await tapText(tester, 'Short');
+    await tapText(tester, 'Automatic');
+    await setStop(tester, 1);
     await tapText(tester, '1–2 stars');
-    expect(find.textContaining('We are sorry to hear about your experience.'), findsOneWidget);
+    expect(find.text(sample(ReplyGroup.low)), findsOneWidget);
     await tapText(tester, 'Hindi');
     await tapText(tester, '3–5 stars');
-    expect(find.text(sampleReply(ReplyGroup.high, const GroupSettings(length: ReplyLength.short), 'Acme')), findsOneWidget);
+    expect(find.text(sample(ReplyGroup.high, len: ReplyLength.short)), findsOneWidget);
     await tapText(tester, '1–2 stars');
     expect(find.text(sampleReply(ReplyGroup.low, const GroupSettings(language: ReplyLanguage.hi), 'Acme')), findsOneWidget);
+  });
+
+  testWidgets('Automatic disables the slider and turning it off restores Medium', (tester) async {
+    await open(tester, (_) async {}, initial: const ReplySettings(high: GroupSettings(length: ReplyLength.long)));
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNotNull);
+    await tapText(tester, 'Automatic');
+    expect(tester.widget<Slider>(find.byType(Slider)).onChanged, isNull);
+    await tapText(tester, 'Automatic');
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 2);
+  });
+
+  testWidgets('slider stops save the exact stored values', (tester) async {
+    const wires = ['ultra_short', 'short', 'medium', 'long'];
+    for (var i = 0; i < 4; i++) {
+      ReplySettings? saved;
+      await open(tester, (s) async => saved = s, initial: const ReplySettings(high: GroupSettings(length: ReplyLength.long)));
+      await setStop(tester, i);
+      await tapText(tester, 'Save settings');
+      expect(saved!.toJson(), {'high': {'length': wires[i]}}, reason: 'stop $i');
+    }
   });
 
   testWidgets('Save passes the settings, which serialise to only non-default values, and closes', (tester) async {
     ReplySettings? saved;
     await open(tester, (s) async => saved = s);
-    await tapText(tester, 'Medium');
+    await tapText(tester, 'Automatic');
     await tapText(tester, '1–2 stars');
     await tapText(tester, 'Hindi');
     await tapText(tester, 'Save settings');
@@ -77,6 +115,8 @@ void main() {
   testWidgets('starts from the stored settings', (tester) async {
     await open(tester, (_) async {}, initial: const ReplySettings(high: GroupSettings(length: ReplyLength.long, language: ReplyLanguage.hinglish)));
     expect(find.text(sampleReply(ReplyGroup.high, const GroupSettings(length: ReplyLength.long, language: ReplyLanguage.hinglish), 'Acme')), findsOneWidget);
+    expect(find.text('Hinglish'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).value, 3);
   });
 
   testWidgets('failed save keeps the sheet open with the exact message and no crash', (tester) async {
@@ -85,7 +125,7 @@ void main() {
       calls++;
       throw Exception('column reply_settings does not exist');
     });
-    await tapText(tester, 'Short');
+    await tapText(tester, 'Automatic');
     await tapText(tester, 'Save settings');
     expect(calls, 1);
     expect(find.text('Could not save. Check your connection and try again.'), findsOneWidget);
@@ -110,7 +150,7 @@ void main() {
   testWidgets('Cancel discards without saving', (tester) async {
     var calls = 0;
     await open(tester, (_) async => calls++);
-    await tapText(tester, 'Long');
+    await tapText(tester, 'Automatic');
     await tapText(tester, 'Cancel');
     expect(calls, 0);
     expect(find.text('Save settings'), findsNothing);

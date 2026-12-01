@@ -5,17 +5,29 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
+import 'language_picker_sheet.dart';
+import 'reply_samples.dart';
 import 'reply_settings.dart';
 
-const replySettingsSaveError = 'Could not save. Check your connection and try again.';
+const replySettingsSaveError =
+    'Could not save. Check your connection and try again.';
 
 /// Per-rating AI reply settings. Changes only how AI drafts are written; the
 /// owner still edits and confirms every reply before it is posted.
 class ReplySettingsSheet extends StatefulWidget {
-  const ReplySettingsSheet({super.key, required this.initial, required this.businessName, required this.onSave});
+  const ReplySettingsSheet({
+    super.key,
+    required this.initial,
+    required this.businessName,
+    required this.onSave,
+    this.category,
+  });
 
   final ReplySettings initial;
   final String businessName;
+
+  /// Business.category, used only to pick the sample reply text.
+  final String? category;
 
   /// Saves the settings; throw to report failure (the sheet stays open).
   final Future<void> Function(ReplySettings settings) onSave;
@@ -39,13 +51,20 @@ class ReplySettingsSheet extends StatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.dialog))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.dialog),
+        ),
+      ),
       builder: (_) => ReplySettingsSheet(
         initial: b?.replySettings ?? ReplySettings.none,
         businessName: b?.name ?? 'our business',
+        category: b?.category,
         onSave: (s) async {
           if (b == null) throw StateError('No business loaded');
-          await ref.read(businessRepositoryProvider).updateReplySettings(b.id, s);
+          await ref
+              .read(businessRepositoryProvider)
+              .updateReplySettings(b.id, s);
           ref.invalidate(myBusinessProvider);
         },
       ),
@@ -84,91 +103,321 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
     }
   }
 
+  static const _stops = [
+    ReplyLength.ultraShort,
+    ReplyLength.short,
+    ReplyLength.medium,
+    ReplyLength.long,
+  ];
+  static const _stopNames = ['Ultra short', 'Short', 'Medium', 'Long'];
+
+  static const _quickLanguages = [
+    ReplyLanguage.same,
+    ReplyLanguage.en,
+    ReplyLanguage.hi,
+  ];
+
+  String _sample() {
+    final lang = _cur.language;
+    if (lang == ReplyLanguage.hi || lang == ReplyLanguage.hinglish) {
+      return sampleReply(_group, _cur, widget.businessName);
+    }
+    return categorySampleReply(
+      category: widget.category,
+      group: _group,
+      businessName: widget.businessName,
+      length: _cur.length,
+    );
+  }
+
+  Widget _lengthControl() {
+    final auto = _cur.length == ReplyLength.auto;
+    final idx = auto ? 2 : _stops.indexOf(_cur.length);
+    final name = auto ? 'AI chooses the length' : _stopNames[idx];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: AppFont.cardTitle,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+            FilterChips<bool>(
+              label: 'Automatic length',
+              value: auto,
+              onChanged: (_) => _set(
+                _cur.copyWith(
+                  length: auto ? ReplyLength.medium : ReplyLength.auto,
+                ),
+              ),
+              options: const [KitOption(true, 'Automatic')],
+            ),
+          ],
+        ),
+        Semantics(
+          label: 'Reply length',
+          value: auto ? 'Automatic' : _stopNames[idx],
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 6,
+              activeTrackColor: AppColors.primary,
+              inactiveTrackColor: AppColors.line,
+              thumbColor: AppColors.primary,
+              disabledActiveTrackColor: AppColors.line,
+              disabledThumbColor: AppColors.muted,
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 24),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
+              tickMarkShape: const RoundSliderTickMarkShape(tickMarkRadius: 3),
+              activeTickMarkColor: Colors.white,
+              inactiveTickMarkColor: AppColors.muted,
+            ),
+            child: SizedBox(
+              height: 48,
+              child: Slider(
+                value: idx.toDouble(),
+                min: 0,
+                max: 3,
+                divisions: 3,
+                label: _stopNames[idx],
+                semanticFormatterCallback: (v) => _stopNames[v.round()],
+                onChanged: auto
+                    ? null
+                    : (v) => _set(_cur.copyWith(length: _stops[v.round()])),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++)
+                Expanded(
+                  child: Align(
+                    alignment: i == 0
+                        ? Alignment.centerLeft
+                        : i == 3
+                        ? Alignment.centerRight
+                        : Alignment.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _stopNames[i],
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: AppFont.chip,
+                          fontWeight: !auto && i == idx
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                          color: !auto && i == idx
+                              ? AppColors.ink
+                              : AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _label(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6, color: AppColors.muted)),
-      );
+    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+    child: Text(
+      t,
+      style: TextStyle(
+        fontSize: AppFont.chip,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 0.6,
+        color: AppColors.muted,
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(fontSize: 13, color: AppColors.muted);
+    final muted = TextStyle(fontSize: AppFont.chip, color: AppColors.muted);
     return PopScope(
       canPop: !_busy,
       child: Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(header: true, child: const Text('Reply settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink))),
-              const SizedBox(height: AppSpacing.xs),
-              Text('How AI drafts your replies. You still check and edit every reply before it is posted.', style: muted),
-              const SizedBox(height: AppSpacing.md),
-              FilterChips<ReplyGroup>(
-                label: 'Review group',
-                value: _group,
-                onChanged: (g) => setState(() => _group = g),
-                options: [for (final g in ReplyGroup.values) KitOption(g, g.label)],
-              ),
-              Text(_group.note, style: muted),
-              const SizedBox(height: AppSpacing.md),
-              _label('EXAMPLE OF THE STYLE'),
-              Semantics(
-                liveRegion: true,
-                label: 'Example of the style',
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.gutter),
-                  decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(AppRadius.input)),
-                  child: Text(sampleReply(_group, _cur, widget.businessName), style: const TextStyle(fontSize: 15, height: 1.4, color: AppColors.ink)),
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: const Text(
+                        'Reply settings',
+                        style: TextStyle(
+                          fontSize: AppFont.page,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'How AI drafts your replies. You still check and edit every reply before it is posted.',
+                      style: muted,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    FilterChips<ReplyGroup>(
+                      label: 'Review group',
+                      value: _group,
+                      onChanged: (g) => setState(() => _group = g),
+                      options: [
+                        for (final g in ReplyGroup.values)
+                          KitOption(g, g.label),
+                      ],
+                    ),
+                    Text(_group.note, style: muted),
+                    const SizedBox(height: AppSpacing.md),
+                    _label('SAMPLE REPLY'),
+                    Semantics(
+                      liveRegion: true,
+                      label: 'Sample reply',
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(AppSpacing.gutter),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(AppRadius.input),
+                        ),
+                        child: Text(
+                          _sample(),
+                          style: const TextStyle(
+                            fontSize: AppFont.cardTitle,
+                            height: 1.4,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      'Illustrative text only, never sent. Real drafts answer what each review says${_cur.language == ReplyLanguage.same ? ', in the language of the review' : ''}.',
+                      style: const TextStyle(
+                        fontSize: AppFont.chip,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _label('REPLY LENGTH'),
+                    _lengthControl(),
+                    const SizedBox(height: AppSpacing.sm),
+                    _label('REPLY LANGUAGE'),
+                    FilterChips<ReplyLanguage?>(
+                      wrap: true,
+                      label: 'Reply language',
+                      value: _cur.language,
+                      onChanged: (v) async {
+                        if (v != null) {
+                          _set(_cur.copyWith(language: v));
+                          return;
+                        }
+                        final picked = await showLanguagePicker(
+                          context,
+                          selected: _cur.language,
+                        );
+                        if (picked != null && mounted) {
+                          _set(_cur.copyWith(language: picked));
+                        }
+                      },
+                      options: [
+                        for (final o in [
+                          ..._quickLanguages,
+                          if (!_quickLanguages.contains(_cur.language))
+                            _cur.language,
+                        ])
+                          KitOption<ReplyLanguage?>(o, o.label),
+                        const KitOption<ReplyLanguage?>(null, 'More languages'),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Center(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(96, 48),
+                        ),
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Fixed example text. Real drafts answer what each review says${_cur.language == ReplyLanguage.same ? ', in the language of the review' : ''}.',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.sm,
               ),
-              const SizedBox(height: AppSpacing.md),
-              _label('REPLY LENGTH'),
-              FilterChips<ReplyLength>(
-                label: 'Reply length',
-                value: _cur.length,
-                onChanged: (v) => _set(_cur.copyWith(length: v)),
-                options: [for (final o in ReplyLength.values) KitOption(o, o.label)],
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(top: BorderSide(color: AppColors.line)),
               ),
-              const SizedBox(height: AppSpacing.sm),
-              _label('REPLY LANGUAGE'),
-              FilterChips<ReplyLanguage>(
-                label: 'Reply language',
-                value: _cur.language,
-                onChanged: (v) => _set(_cur.copyWith(language: v)),
-                options: [for (final o in ReplyLanguage.values) KitOption(o, o.label)],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(
+                            fontSize: AppFont.body,
+                            color: AppColors.danger,
+                          ),
+                        ),
+                      ),
+                    ),
+                  Semantics(
+                    button: true,
+                    label: 'Save reply settings',
+                    excludeSemantics: true,
+                    onTap: _busy ? null : _save,
+                    child: GradientButton(
+                      label: 'Save settings',
+                      icon: Icons.check_rounded,
+                      busy: _busy,
+                      onPressed: _busy ? null : _save,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.lg),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: Semantics(liveRegion: true, child: Text(_error!, style: const TextStyle(fontSize: 14, color: AppColors.danger))),
-                ),
-              Semantics(
-                button: true,
-                label: 'Save reply settings',
-                excludeSemantics: true,
-                onTap: _busy ? null : _save,
-                child: GradientButton(label: 'Save settings', icon: Icons.check_rounded, busy: _busy, onPressed: _busy ? null : _save),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Center(
-                child: TextButton(
-                  style: TextButton.styleFrom(minimumSize: const Size(96, 48)),
-                  onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-                  child: const Text('Cancel'),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:revyne_app/core/supabase/supabase_providers.dart';
 import 'package:revyne_app/features/account/account_logic.dart';
 import 'package:revyne_app/features/account/account_screen.dart';
+import 'package:revyne_app/features/account/preferences_screen.dart';
 import 'package:revyne_app/features/account/subscription_provider.dart';
 import 'package:revyne_app/features/auth/auth_repository.dart';
 import 'package:revyne_app/features/business/business.dart';
@@ -211,55 +212,25 @@ void main() {
     });
   });
 
-  group('preferences', () {
-    testWidgets('review page counter from real data: 3/3', (tester) async {
+  group('preferences row', () {
+    testWidgets('one Preferences row with a count from real data; the old inline group is gone', (tester) async {
       await pump(tester);
-      expect(find.text('3/3 filled'), findsOneWidget);
+      expect(find.text('Preferences'), findsOneWidget);
+      expect(find.text('3 of 4 filled'), findsOneWidget);
+      expect(find.text('Review page'), findsNothing);
+      expect(find.text('AI reply length & language'), findsNothing);
     });
 
-    testWidgets('review page counter from real data: 1/3', (tester) async {
-      await pump(tester, biz: business(products: const [], tone: ''));
-      expect(find.text('1/3 filled'), findsOneWidget);
-    });
-
-    testWidgets('missing review page items show Not added yet', (tester) async {
-      await pump(tester, biz: business(products: const []));
-      await open(tester, 'Review page');
-      expect(find.text('Not added yet'), findsOneWidget);
-      expect(find.text('Products or services'), findsOneWidget);
-      expect(find.text('Friendly'), findsOneWidget);
-      expect(find.text('English'), findsOneWidget);
-      expect(find.text('Edit products, tone & languages'), findsOneWidget);
-    });
-
-    testWidgets('Google basics hidden when Google is not linked', (tester) async {
-      await pump(tester);
-      expect(find.text('Google profile basics'), findsNothing);
-      expect(find.text('Loading your Google profile…'), findsNothing);
-    });
-
-    testWidgets('Google basics counted from the real profile, missing rows say Not added yet', (tester) async {
-      await pump(tester, biz: business(verified: true), profile: () async => gbp(description: '', website: '', hours: false, category: null));
-      expect(find.text('1/5 filled'), findsOneWidget);
-      await open(tester, 'Google profile basics');
-      expect(find.text('Not added yet'), findsNWidgets(4));
-      expect(find.text('+91 1'), findsOneWidget);
-      expect(find.text('Edit on the Google profile page'), findsOneWidget);
-    });
-
-    testWidgets('Google basics complete is 5/5', (tester) async {
+    testWidgets('count includes the five Google basics once the profile loads', (tester) async {
       await pump(tester, biz: business(verified: true));
-      expect(find.text('5/5 filled'), findsOneWidget);
+      expect(find.text('8 of 9 filled'), findsOneWidget);
     });
 
-    testWidgets('Google profile load error is reported', (tester) async {
-      await pump(tester, biz: business(verified: true), profile: () async => throw Exception('x'));
-      expect(find.text("Couldn't load your Google profile."), findsOneWidget);
-    });
-
-    testWidgets('AI reply length & language row is there', (tester) async {
+    testWidgets('tapping the row opens the Preferences page', (tester) async {
       await pump(tester);
-      expect(find.text('AI reply length & language'), findsOneWidget);
+      await tester.tap(find.text('Preferences'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PreferencesScreen), findsOneWidget);
     });
   });
 

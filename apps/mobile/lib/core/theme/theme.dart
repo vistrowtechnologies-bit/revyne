@@ -22,17 +22,17 @@ class RevyneTheme {
 
     final textTheme = base.copyWith(
       displayMedium: w(base.displayMedium, 34, FontWeight.w800, height: 1.15, spacing: -0.6),
-      headlineMedium: w(base.headlineMedium, 26, FontWeight.w800, height: 1.2, spacing: -0.4),
-      headlineSmall: w(base.headlineSmall, 21, FontWeight.w800, height: 1.25, spacing: -0.2),
-      titleMedium: w(base.titleMedium, 16, FontWeight.w700, height: 1.4),
+      headlineMedium: w(base.headlineMedium, AppFont.page, FontWeight.w800, height: 1.2, spacing: -0.4),
+      headlineSmall: w(base.headlineSmall, AppFont.section, FontWeight.w800, height: 1.25, spacing: -0.2),
+      titleMedium: w(base.titleMedium, AppFont.cardTitle, FontWeight.w700, height: 1.4),
       bodyLarge: w(base.bodyLarge, 16, FontWeight.w500, height: 1.5),
-      bodyMedium: w(base.bodyMedium, 15, FontWeight.w500, height: 1.45),
+      bodyMedium: w(base.bodyMedium, AppFont.body, FontWeight.w500, height: 1.45),
       labelLarge: w(base.labelLarge, 15, FontWeight.w700),
-      labelSmall: w(base.labelSmall, 12, FontWeight.w600),
+      labelSmall: w(base.labelSmall, AppFont.caption, FontWeight.w600),
     );
 
     final pill = RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button));
-    const buttonText = TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w700);
+    const buttonText = TextStyle(fontFamily: font, fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700);
 
     return ThemeData(
       colorScheme: scheme,
@@ -53,7 +53,7 @@ class RevyneTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.violet,
           foregroundColor: Colors.white,
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
           shape: pill,
           textStyle: buttonText,
         ),
@@ -62,7 +62,7 @@ class RevyneTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.violet,
           side: BorderSide(color: AppColors.violet200, width: 1.5),
-          minimumSize: const Size.fromHeight(54),
+          minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
           shape: pill,
           textStyle: buttonText,
         ),

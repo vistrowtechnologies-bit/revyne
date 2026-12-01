@@ -52,7 +52,7 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSizes.screenMargin, AppSpacing.md, AppSpacing.sm, AppSpacing.sm),
             child: Row(children: [
-              Expanded(child: Semantics(header: true, child: Text(widget.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.ink)))),
+              Expanded(child: Semantics(header: true, child: Text(widget.title, style: const TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800, color: AppColors.ink)))),
               IconButton(
                 tooltip: 'Close',
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -99,8 +99,8 @@ class _SearchPickerSheetState<T> extends State<_SearchPickerSheet<T>> {
                             padding: const EdgeInsets.symmetric(horizontal: AppSizes.screenMargin),
                             child: Row(children: [
                               if (o.icon != null) ...[Icon(o.icon, size: 20, color: AppColors.muted), const SizedBox(width: AppSpacing.gutter)],
-                              Expanded(child: Text(o.label, style: TextStyle(fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: AppColors.ink))),
-                              if (o.hint != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(o.hint!, style: const TextStyle(fontSize: 13, color: AppColors.muted))),
+                              Expanded(child: Text(o.label, style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: on ? FontWeight.w700 : FontWeight.w500, color: AppColors.ink))),
+                              if (o.hint != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(o.hint!, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted))),
                               if (on) Padding(padding: const EdgeInsets.only(left: 8), child: Icon(Icons.check, size: 20, color: AppColors.primary)),
                             ]),
                           ),

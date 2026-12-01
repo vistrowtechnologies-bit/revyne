@@ -79,7 +79,7 @@ class _GoogleChangesSheetState extends ConsumerState<GoogleChangesSheet> {
           const SizedBox(height: 4),
           const Text(
             'Google sometimes updates your profile itself, often from suggestions by the public. Check each one and keep the right version.',
-            style: TextStyle(color: AppColors.muted, fontSize: 14.5),
+            style: TextStyle(color: AppColors.muted, fontSize: AppFont.body),
           ),
           const SizedBox(height: AppSpacing.md),
           ...async.when(
@@ -126,7 +126,7 @@ class _ChangeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(c.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(c.label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
           if (c.mine.isNotEmpty || c.google.isNotEmpty) ...[
             const SizedBox(height: 10),
             _Version(tag: 'Yours', value: c.mine, pin: pin, google: false),
@@ -151,7 +151,7 @@ class _ChangeCard extends StatelessWidget {
           else
             Text.rich(
               TextSpan(
-                style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
+                style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
                 children: [
                   TextSpan(text: pin ? '${pinNote(c)} ' : "This can't be changed from RevYne yet. "),
                   TextSpan(
@@ -185,9 +185,9 @@ class _Version extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(tag.toUpperCase(), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.6)),
+            Text(tag.toUpperCase(), style: const TextStyle(fontSize: AppFont.caption, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.6)),
             const SizedBox(height: 4),
-            Text(value.isEmpty ? 'Not set' : value, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+            Text(value.isEmpty ? 'Not set' : value, style: const TextStyle(fontSize: AppFont.body, fontWeight: FontWeight.w600, color: AppColors.ink)),
             if (pin && value.isNotEmpty && value != 'Not set') ...[
               const SizedBox(height: 8),
               PinMap(query: value),

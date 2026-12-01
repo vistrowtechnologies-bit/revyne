@@ -6,15 +6,29 @@ import 'kit_option.dart';
 /// One row of single-choice chips (filters, tabs inside a page). The selected
 /// chip is filled with the primary colour. Scrolls sideways when it overflows.
 class FilterChips<T> extends StatelessWidget {
-  const FilterChips({super.key, required this.label, required this.options, required this.value, required this.onChanged});
+  const FilterChips({super.key, required this.label, required this.options, required this.value, required this.onChanged, this.wrap = false});
 
   final String label;
   final List<KitOption<T>> options;
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// Wrap onto more lines instead of scrolling sideways, so no option sits hidden off the edge
+  /// (use for short lists where every choice must be visible, e.g. languages).
+  final bool wrap;
+
   @override
   Widget build(BuildContext context) {
+    if (wrap) {
+      return Semantics(
+        container: true,
+        label: label,
+        child: Wrap(
+          spacing: AppSpacing.sm,
+          children: [for (final o in options) _Chip(option: o, selected: o.value == value, onTap: () => onChanged(o.value))],
+        ),
+      );
+    }
     return Semantics(
       container: true,
       label: label,
@@ -73,7 +87,7 @@ class _Chip<T> extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (option.icon != null) ...[Icon(option.icon, size: 18, color: fg), const SizedBox(width: 6)],
-                    Text(option.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
+                    Flexible(child: Text(option.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppFont.body, fontWeight: FontWeight.w700, color: fg))),
                   ]),
                 ),
               ),

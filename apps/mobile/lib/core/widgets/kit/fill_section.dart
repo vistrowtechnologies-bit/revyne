@@ -63,9 +63,9 @@ class _FillSectionState extends State<FillSection> {
                   const SizedBox(width: AppSpacing.gutter),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                      Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700, color: AppColors.ink)),
                       if (widget.description != null)
-                        Text(widget.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        Text(widget.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted)),
                     ]),
                   ),
                   const SizedBox(width: AppSpacing.sm),

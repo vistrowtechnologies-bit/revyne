@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +11,7 @@ import '../business/business_repository.dart';
 import '../google_profile/profile_repository.dart';
 import 'content_repository.dart';
 import 'create_post_screen.dart';
+import 'photo_guide_sheet.dart';
 import 'photo_screens.dart';
 import '../../core/widgets/skeleton.dart';
 
@@ -31,9 +34,9 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ac
     false;
 
 /// Opens the create-post screen; refreshes posts and score after posting.
-Future<void> startNewPost(BuildContext context, WidgetRef ref) async {
+Future<void> startNewPost(BuildContext context, WidgetRef ref, {String? initialBrief, String? initialText, Future<void> Function()? afterSent, ({Uint8List bytes, bool png})? initialPhoto}) async {
   final messenger = ScaffoldMessenger.of(context);
-  final result = await CreatePostScreen.open(context);
+  final result = await CreatePostScreen.open(context, initialBrief: initialBrief, initialText: initialText, afterSent: afterSent, initialPhoto: initialPhoto);
   if (result == 'posted') {
     ref.invalidate(gbpProfileProvider);
     messenger.showSnackBar(const SnackBar(content: Text('Posted. Google checks posts first — usually a few minutes.')));
@@ -47,6 +50,7 @@ Future<void> startAddPhoto(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final photo = await pickPhoto(context);
   if (photo == null || !context.mounted) return;
+  if (!await confirmPhotoRules(context, photo.bytes, png: photo.png) || !context.mounted) return;
   final category = await showModalBottomSheet<PhotoCategory>(
     context: context,
     useRootNavigator: true,
@@ -64,12 +68,15 @@ Future<void> startAddPhoto(BuildContext context, WidgetRef ref) async {
             for (final c in PhotoCategory.values) SelectChip(label: c.label, selected: false, onTap: () => Navigator.pop(context, c)),
           ]),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Tapping a type adds the photo to your Google profile.', style: TextStyle(color: AppColors.muted, fontSize: 13.5)),
+          const Text("Pick what it shows. You'll confirm before it goes to Google.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
         ]),
       ),
     ),
   );
   if (category == null) return;
+  if (!context.mounted) return;
+  // The photo goes to the public Google profile, so the owner confirms first.
+  if (!await _confirm(context, 'Add this photo to Google?', 'It will be added to your Google profile as ${category.label}. Google checks photos first, so it can take 24 to 48 hours to appear.', 'Add photo')) return;
   messenger.showSnackBar(const SnackBar(content: Text('Uploading photo…')));
   try {
     final repo = ref.read(contentRepositoryProvider);
@@ -173,15 +180,15 @@ class _ScheduledCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text('${item.type.label} · ${_scheduledLabel(item.publishAt)}',
-                    overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
               ),
               if (onCancel != null) IconButton(tooltip: 'Cancel', onPressed: onCancel, icon: const Icon(Icons.close_rounded, color: AppColors.muted)),
             ]),
-            if (item.title != null) Text(item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            Text(item.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+            if (item.title != null) Text(item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+            Text(item.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
             if (failed && item.error != null) ...[
               const SizedBox(height: 6),
-              Text(item.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13.5)),
+              Text(item.error!, style: const TextStyle(color: AppColors.danger, fontSize: AppFont.chip)),
             ],
           ],
         ),
@@ -201,7 +208,7 @@ class _PostCard extends StatelessWidget {
     final (label, bg, fg) = switch (p.state) {
       'LIVE' => ('Live', AppColors.successSoft, AppColors.success),
       'REJECTED' => ('Rejected by Google', AppColors.dangerSoft, AppColors.danger),
-      _ => ('Google is checking', AppColors.amberSoft, const Color(0xFF8A5A00)),
+      _ => ('Google is checking', AppColors.amberSoft, AppColors.warningText),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.gutter),
@@ -224,12 +231,11 @@ class _PostCard extends StatelessWidget {
                   Row(children: [
                     StatusPill(label: label, background: bg, foreground: fg, dot: true),
                     const SizedBox(width: AppSpacing.sm),
-                    Text('${p.type.label} · ${timeAgo(p.createdAt)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                    const Spacer(),
+                    Expanded(child: Text('${p.type.label} · ${timeAgo(p.createdAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
                     IconButton(tooltip: 'Delete', onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted)),
                   ]),
-                  if (p.title != null) Text(p.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  Text(p.summary, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+                  if (p.title != null) Text(p.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                  Text(p.summary, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
                 ],
               ),
             ),
@@ -256,12 +262,21 @@ class PhotosSection extends ConsumerWidget {
             Expanded(
               child: Text(
                 page.value == null ? 'Photos' : '$total photo${total == 1 ? '' : 's'} on Google',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
               ),
             ),
             TextButton.icon(onPressed: () => startAddPhoto(context, ref), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: const Text('Add')),
           ]),
-          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showPhotoGuide(context),
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact),
+              icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+              label: const Text('What to upload'),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
           page.when(
             loading: () => const _PhotosSkeleton(),
             error: (e, _) => Text(e is ContentException ? e.message : "Couldn't load photos.", style: const TextStyle(color: AppColors.muted)),
@@ -273,10 +288,10 @@ class PhotosSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
-                const Expanded(child: Text('Tap a photo to see it full size.', style: TextStyle(color: AppColors.muted, fontSize: 12.5))),
+                const Expanded(child: Text('Tap a photo to see it full size.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
                 if (total > 9)
                   TextButton(
-                    onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const AllPhotosScreen())),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllPhotosScreen())),
                     child: Text('See all $total'),
                   ),
               ]),

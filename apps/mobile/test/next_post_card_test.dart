@@ -34,8 +34,8 @@ Widget host({Future<List<ScheduledPost>> Function()? load}) {
         ),
       ),
       GoRoute(
-        path: '/google',
-        builder: (_, _) => const Scaffold(body: Text('went to google')),
+        path: '/posts',
+        builder: (_, _) => const Scaffold(body: Text('went to posts')),
       ),
     ],
   );
@@ -164,7 +164,7 @@ void main() {
     },
   );
 
-  testWidgets('failed line: singular, plural, and it goes to the Google tab', (
+  testWidgets('failed line: singular, plural, and it goes to the Posts tab', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -177,7 +177,7 @@ void main() {
     );
     await tester.tap(find.textContaining("couldn't be published"));
     await tester.pumpAndSettle();
-    expect(find.text('went to google'), findsOneWidget);
+    expect(find.text('went to posts'), findsOneWidget);
 
     await tester.pumpWidget(
       host(
@@ -224,11 +224,11 @@ void main() {
     },
   );
 
-  testWidgets('All posts goes to the Google tab', (tester) async {
+  testWidgets('All posts goes to the Posts tab', (tester) async {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
     await tester.tap(find.text('All posts'));
     await tester.pumpAndSettle();
-    expect(find.text('went to google'), findsOneWidget);
+    expect(find.text('went to posts'), findsOneWidget);
   });
 }

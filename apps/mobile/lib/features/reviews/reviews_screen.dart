@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
@@ -65,13 +67,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
               children: [
                 Icon(icon, size: 17, color: selected ? AppColors.violet : AppColors.muted),
                 const SizedBox(width: 6),
-                Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: selected ? AppColors.violet : AppColors.muted)),
+                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body, color: selected ? AppColors.violet : AppColors.muted))),
                 if (badge != null && badge > 0) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                     decoration: BoxDecoration(color: AppColors.violet, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                    child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: AppFont.caption, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ],
@@ -82,11 +84,22 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     }
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 190),
+        child: IntrinsicWidth(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: GradientButton(label: 'Ask for reviews', icon: Icons.share_rounded, onPressed: () => context.go(Routes.getReviews)),
+          ),
+        ),
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Padding(padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0), child: AppHeader()),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.md),
               child: Text('Reviews', style: Theme.of(context).textTheme.headlineMedium),
@@ -138,7 +151,7 @@ class _FeedbackList extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(4, 4, 4, AppSpacing.gutter),
               child: Text(
                 'Messages customers chose to send only to you from your review page.',
-                style: TextStyle(color: AppColors.muted, fontSize: 14),
+                style: TextStyle(color: AppColors.muted, fontSize: AppFont.body),
               ),
             ),
             if (items.isEmpty)
@@ -219,8 +232,8 @@ class _FeedbackCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(f.contactName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(f.contactName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                      Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                     ],
                   ),
                 ),
@@ -242,7 +255,7 @@ class _FeedbackCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.gutter),
-            Text('"${f.message}"', style: const TextStyle(fontSize: 15.5, height: 1.5)),
+            Text('"${f.message}"', style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
             if (isPhone) ...[
               const SizedBox(height: AppSpacing.md),
               Row(
@@ -258,7 +271,7 @@ class _FeedbackCard extends ConsumerWidget {
               ),
             ] else if (f.contact != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(f.contact!, style: const TextStyle(color: AppColors.muted, fontSize: 13.5)),
+              Text(f.contact!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             ],
           ],
         ),
@@ -328,7 +341,7 @@ class _VisitList extends ConsumerWidget {
                         children: [
                           if (v.rating != null) Stars(v.rating!, size: 18) else const Text('No rating', style: TextStyle(color: AppColors.muted)),
                           const Spacer(),
-                          Text(timeAgo(v.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                          Text(timeAgo(v.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                         ],
                       ),
                       if (v.highlights.isNotEmpty) ...[
@@ -341,14 +354,14 @@ class _VisitList extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: AppColors.violet50, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                                child: Text(h, style: TextStyle(color: AppColors.violet700, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                child: Text(h, style: TextStyle(color: AppColors.violet700, fontSize: AppFont.chip, fontWeight: FontWeight.w700)),
                               ),
                           ],
                         ),
                       ],
                       if (v.text != null && v.text!.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.gutter),
-                        Text('"${v.text}"', maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.5)),
+                        Text('"${v.text}"', maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
                       ],
                       const SizedBox(height: AppSpacing.gutter),
                       v.openedGoogle

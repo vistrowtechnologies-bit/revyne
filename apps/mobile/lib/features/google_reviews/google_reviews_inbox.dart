@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/charts.dart';
 import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
 import 'google_reviews_repository.dart';
 import 'reply_settings_sheet.dart';
 import 'reply_sheet.dart';
+import 'review_carousel.dart';
 import 'review_trend.dart';
 import '../../core/widgets/skeleton.dart';
 
@@ -163,92 +163,9 @@ class _GoogleReviewsInboxState extends ConsumerState<GoogleReviewsInbox> {
   }
 }
 
-/// Average rating, total count and how many reviews wait for a reply.
-class GoogleRatingSummary extends StatelessWidget {
-  const GoogleRatingSummary({super.key, required this.page, required this.waiting, this.weeks = const []});
-
-  final GoogleReviewsPage page;
-  final int waiting;
-
-  /// Reviews per week from the loaded reviews; the bar strip needs two or more.
-  final List<WeekCount> weeks;
-
-  @override
-  Widget build(BuildContext context) {
-    final avg = page.averageRating;
-    return GradientCard(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                avg == null ? '–' : avg.toStringAsFixed(1),
-                style: const TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, height: 1),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        for (var i = 1; i <= 5; i++)
-                          Icon(avg != null && i <= avg.round() ? Icons.star_rounded : Icons.star_outline_rounded, color: AppColors.star, size: 20),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${page.totalCount} Google review${page.totalCount == 1 ? '' : 's'}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
-                    ),
-                  ],
-                ),
-              ),
-              if (waiting > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
-                  child: Column(
-                    children: [
-                      Text(
-                        '$waiting',
-                        style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
-                      ),
-                      const Text(
-                        'to reply',
-                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          if (weeks.length >= 2) ...[
-            const SizedBox(height: 14),
-            Text(
-              'Reviews per week${weeks.length < 8 ? ' (last ${weeks.length} weeks loaded)' : ' (last 8 weeks)'}',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 12.5, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Semantics(
-              container: true,
-              excludeSemantics: true,
-              label: 'Google reviews per week, oldest first: ${weeks.map((w) => '${w.title} ${w.count}').join(', ')}',
-              child: HeroBars(
-                height: 90,
-                points: [
-                  for (final w in weeks) ChartPoint(value: w.count, title: w.title, lines: ['${w.count} review${w.count == 1 ? '' : 's'}']),
-                ],
-                labels: [for (final w in weeks) w.label],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
+/// Rating summary: the two-page carousel (reviews per week, Google rating).
+class GoogleRatingSummary extends ReviewCarousel {
+  const GoogleRatingSummary({super.key, required super.page, required super.waiting, super.weeks});
 }
 
 class GoogleReviewCard extends StatelessWidget {
@@ -281,9 +198,9 @@ class GoogleReviewCard extends StatelessWidget {
                         r.reviewer ?? 'Google user',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
                       ),
-                      Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                     ],
                   ),
                 ),
@@ -292,20 +209,15 @@ class GoogleReviewCard extends StatelessWidget {
             ),
             if (r.displayComment.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.gutter),
-              Text(r.displayComment, maxLines: 5, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, height: 1.5)),
+              Text(r.displayComment, maxLines: 5, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
             ],
             const SizedBox(height: AppSpacing.gutter),
             if (r.needsReply)
               Row(
                 children: [
                   StatusPill(label: 'Needs reply', background: AppColors.violet50, foreground: AppColors.violet700, dot: true),
-                  Spacer(),
-                  Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.violet),
-                  SizedBox(width: 4),
-                  Text(
-                    'Reply',
-                    style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800),
-                  ),
+                  const Spacer(),
+                  CardActionButton(label: 'Reply', icon: Icons.auto_awesome_rounded, small: true, onPressed: onTap),
                 ],
               )
             else
@@ -318,14 +230,14 @@ class GoogleReviewCard extends StatelessWidget {
                   children: [
                     Text(
                       'YOUR REPLY',
-                      style: TextStyle(color: AppColors.violet700, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 0.6),
+                      style: TextStyle(color: AppColors.violet700, fontSize: AppFont.caption, fontWeight: FontWeight.w800, letterSpacing: 0.6),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       r.reply!,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
+                      style: const TextStyle(fontSize: AppFont.body, color: AppColors.ink),
                     ),
                   ],
                 ),

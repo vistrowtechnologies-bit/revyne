@@ -42,7 +42,7 @@ class DateFilter<T> extends StatelessWidget {
             label: title,
             header: true,
             excludeSemantics: true,
-            child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
+            child: Text(title, style: const TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
           ),
         ),
         for (final o in options)
@@ -54,7 +54,7 @@ class DateFilter<T> extends StatelessWidget {
               checked: o.value == value,
               selected: o.value == value,
               child: Row(children: [
-                Expanded(child: Text(o.label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink))),
+                Expanded(child: Text(o.label, style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink))),
                 Icon(o.value == value ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: o.value == value ? AppColors.primary : AppColors.outline),
               ]),
             ),
@@ -75,7 +75,7 @@ class DateFilter<T> extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 18, color: AppColors.primary),
                 const SizedBox(width: 6),
-                Text(_current, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                Text(_current, style: const TextStyle(fontSize: AppFont.body, fontWeight: FontWeight.w700, color: AppColors.ink)),
                 const SizedBox(width: 2),
                 const Icon(Icons.expand_more, size: 18, color: AppColors.muted),
               ]),

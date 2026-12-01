@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/tokens.dart';
@@ -7,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/widgets/ui.dart';
 import '../reports/report_screen.dart';
 import 'insights_repository.dart';
+import 'keyword_advice.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/skeleton.dart';
 
@@ -27,7 +31,7 @@ class ChangeBadge extends StatelessWidget {
     if (pct == null) return const SizedBox.shrink();
     final up = pct >= 0;
     final color = onDark ? Colors.white : (up ? AppColors.success : AppColors.danger);
-    return Text('${up ? '▲' : '▼'} ${pct.abs()}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12.5));
+    return Text('${up ? '▲' : '▼'} ${pct.abs()}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: AppFont.chip));
   }
 }
 
@@ -41,7 +45,7 @@ class InsightsCard extends ConsumerWidget {
     final v = async.value;
     return AppCard(
       padding: const EdgeInsets.all(18),
-      onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const InsightsScreen())),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InsightsScreen())),
       child: Row(
         children: [
           const IconTile(Icons.insights_rounded),
@@ -54,14 +58,14 @@ class InsightsCard extends ConsumerWidget {
                   v == null
                       ? (async.hasError ? 'Calls, directions & searches' : 'Loading stats…')
                       : '${v.totals.views} views · ${v.totals.actions} actions',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   v == null
                       ? (async.hasError ? (async.error is InsightsException ? (async.error as InsightsException).message : 'Tap to try again') : 'Last 28 days on Google')
                       : 'Last 28 days · ${count(v.totals.calls, 'call')}, ${count(v.totals.directions, 'direction')}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                  style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
                 ),
               ],
             ),
@@ -115,6 +119,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       appBar: AppBar(
         title: const Text('Google stats'),
         actions: [
+          const MenuAction(),
           TextButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
             icon: const Icon(Icons.description_outlined, size: 20),
@@ -132,11 +137,9 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
           children: [
-            Row(children: [
-              for (final d in const [7, 28, 90]) ...[
+            Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              for (final d in const [7, 28, 90])
                 SelectChip(label: '$d days', selected: !_custom && _range.days == d, onTap: () => setState(() => _range = (days: d, start: null, end: null))),
-                const SizedBox(width: AppSpacing.sm),
-              ],
               Tooltip(
                 message: 'Pick dates',
                 child: Material(
@@ -187,9 +190,11 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${t.views}', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1)),
               const SizedBox(width: 8),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Text('people saw your profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+              const Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: 4),
+                  child: Text('people saw your profile', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                ),
               ),
             ]),
             const SizedBox(height: 4),
@@ -220,7 +225,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: AppSpacing.gutter,
         crossAxisSpacing: AppSpacing.gutter,
-        childAspectRatio: 1.55,
+        // Taller tiles when the phone's text size is turned up, so numbers and labels are never cut.
+        childAspectRatio: 1.55 / math.max(1.0, MediaQuery.textScalerOf(context).scale(10) / 10),
         children: [
           for (final (icon, label, now, before) in tiles)
             AppCard(
@@ -231,7 +237,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                 children: [
                   Row(children: [Icon(icon, size: 20, color: AppColors.violet), const Spacer(), ChangeBadge(now: now, before: before)]),
                   Text('$now', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1)),
-                  Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(label, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
@@ -241,8 +247,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       AppCard(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Actions per day', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
-          const Text('Calls, directions, website & chats', style: TextStyle(color: AppColors.muted, fontSize: 13)),
+          const Text('Actions per day', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+          const Text('Calls, directions, website & chats', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
           const SizedBox(height: 16),
           if (v.daily.isNotEmpty)
             TrendArea(
@@ -271,7 +277,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.search_rounded, color: AppColors.muted, size: 20),
-                    title: Text(k.keyword, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    title: Text(k.keyword, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
                     trailing: Text(k.label, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.violet700)),
                   ),
                 ],
@@ -280,8 +286,10 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
       const SizedBox(height: AppSpacing.sm),
       const Text(
         'From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "< N".',
-        style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+        style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
       ),
+      const SizedBox(height: AppSpacing.lg),
+      const KeywordAdviceSection(),
     ];
   }
 }
@@ -293,7 +301,7 @@ class _Split extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('$value', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
+        Text('$value', style: const TextStyle(color: Colors.white, fontSize: AppFont.page, fontWeight: FontWeight.w800)),
+        Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: AppFont.chip)),
       ]);
 }

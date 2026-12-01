@@ -56,7 +56,7 @@ class _Tooltip extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: const Color(0xFF1B1530),
+            color: AppColors.ink,
             borderRadius: BorderRadius.circular(10),
             boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 4))],
           ),
@@ -64,8 +64,8 @@ class _Tooltip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(point.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
-              for (final l in point.lines) Text(l, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
+              Text(point.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
+              for (final l in point.lines) Text(l, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: AppFont.chip)),
             ],
           ),
         ),
@@ -138,7 +138,7 @@ class _HeroBarsState extends State<HeroBars> with _Touch {
                   const SizedBox(height: 6),
                   Row(children: [
                     for (final l in widget.labels!)
-                      Expanded(child: Text(l, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12, fontWeight: FontWeight.w700))),
+                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l, maxLines: 1, textAlign: TextAlign.center, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: AppFont.caption, fontWeight: FontWeight.w700)))),
                   ]),
                 ],
               ]),
@@ -193,9 +193,9 @@ class _TrendAreaState extends State<TrendArea> with _Touch {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Row(children: [
-              Text(widget.firstLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+              Text(widget.firstLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
               const Spacer(),
-              Text(widget.lastLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+              Text(widget.lastLabel ?? '', style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             ]),
           ),
       ]),

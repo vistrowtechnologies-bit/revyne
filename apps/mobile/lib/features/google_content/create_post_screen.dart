@@ -7,7 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pickers.dart';
 import '../../core/widgets/ui.dart';
+import '../account/posting_time.dart';
 import '../business/business_repository.dart';
+import '../poster/poster_studio_screen.dart';
 import 'content_repository.dart';
 
 /// Picks a photo from camera or gallery, sized for Google (≤2048px, JPEG).
@@ -35,11 +37,26 @@ Future<({Uint8List bytes, bool png})?> pickPhoto(BuildContext context) async {
 }
 
 class CreatePostScreen extends ConsumerStatefulWidget {
-  const CreatePostScreen({super.key});
+  const CreatePostScreen({super.key, this.initialBrief, this.initialText, this.afterSent, this.initialPhoto});
+
+  /// An image already made (e.g. in the poster studio from an idea). Shown as the chosen photo;
+  /// the owner can still remove or replace it. Nothing is sent until they confirm.
+  final ({Uint8List bytes, bool png})? initialPhoto;
+
+  /// Prefills the "what to share" line only (e.g. a keyword). Never fills the post text.
+  final String? initialBrief;
+
+  /// Prefills the post text (e.g. this week's idea). The owner still edits and confirms it.
+  final String? initialText;
+
+  /// Runs after a post or schedule went through. Best effort: a failure here never fails the post.
+  final Future<void> Function()? afterSent;
 
   /// Resolves to 'posted', 'scheduled', or null when closed without sending.
-  static Future<String?> open(BuildContext context) =>
-      Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(builder: (_) => const CreatePostScreen()));
+  static Future<String?> open(BuildContext context, {String? initialBrief, String? initialText, Future<void> Function()? afterSent, ({Uint8List bytes, bool png})? initialPhoto}) =>
+      Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => CreatePostScreen(initialBrief: initialBrief, initialText: initialText, afterSent: afterSent, initialPhoto: initialPhoto),
+      ));
 
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -58,11 +75,24 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   bool _posting = false;
   DateTime? _scheduleAt; // null → post now
 
+  @override
+  void initState() {
+    super.initState();
+    _photo = widget.initialPhoto;
+    final brief = widget.initialBrief;
+    if (brief != null) _brief.text = brief.length > 600 ? brief.substring(0, 600) : brief;
+    final text = widget.initialText;
+    if (text != null) _text.text = text;
+  }
+
   Future<void> _pickSchedule() async {
     final now = DateTime.now();
-    final date = await pickDate(context, first: now, last: now.add(const Duration(days: 90)), initial: _scheduleAt ?? now, title: 'Publish on');
+    // The owner's preferred posting time (Preferences) is the suggestion, never forced.
+    final slot = ref.read(postingTimeSlotProvider);
+    final suggested = slot == null ? null : defaultScheduleTime(slot, now);
+    final date = await pickDate(context, first: now, last: now.add(const Duration(days: 90)), initial: _scheduleAt ?? suggested ?? now, title: 'Publish on');
     if (date == null || !mounted) return;
-    final time = await pickTime(context, initial: TimeOfDay.fromDateTime(_scheduleAt ?? now.add(const Duration(hours: 1))), title: 'Publish at');
+    final time = await pickTime(context, initial: TimeOfDay.fromDateTime(_scheduleAt ?? suggested ?? now.add(const Duration(hours: 1))), title: 'Publish at');
     if (time == null) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
     if (at.isBefore(DateTime.now().add(const Duration(minutes: 10)))) return _toast('Pick a time at least 10 minutes from now.');
@@ -159,6 +189,11 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         await repo.schedulePost(_form, at, mediaPath: path);
         ref.invalidate(scheduledPostsProvider);
       }
+      try {
+        await widget.afterSent?.call();
+      } catch (_) {
+        // The post already went through; never fail it over a follow-up.
+      }
       if (!mounted) return;
       Navigator.of(context).pop(at == null ? 'posted' : 'scheduled');
     } on ContentException catch (e) {
@@ -178,7 +213,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('New Google post')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl + AppSpacing.lg),
         children: [
           Wrap(spacing: AppSpacing.sm, children: [
             for (final type in PostType.values) SelectChip(label: type.label, selected: t == type, onTap: () => setState(() => _form.type = type)),
@@ -190,7 +225,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               PostType.offer => 'A discount or deal, with dates. Only offer what you will honour.',
               PostType.event => 'Something happening on set dates.',
             },
-            style: const TextStyle(color: AppColors.muted, fontSize: 14),
+            style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
           ),
           if (t != PostType.update) ...[
             const SizedBox(height: AppSpacing.md),
@@ -256,6 +291,17 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 ),
               ),
             ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () async {
+                final p = await PosterStudioScreen.open(context);
+                if (p != null && mounted) setState(() => _photo = p);
+              },
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              label: const Text('Make a poster'),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           if (t == PostType.offer) ...[
             const SectionHeader(title: 'Offer details (optional)'),
@@ -280,14 +326,26 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             SelectChip(label: 'Post now', selected: _scheduleAt == null, onTap: () => setState(() => _scheduleAt = null)),
             SelectChip(label: _scheduleAt == null ? 'Schedule' : _when(_scheduleAt!), selected: _scheduleAt != null, onTap: _pickSchedule),
           ]),
-          const SizedBox(height: AppSpacing.lg),
-          GradientButton(
-            label: _scheduleAt == null ? 'Post on Google' : 'Schedule post',
-            icon: _scheduleAt == null ? Icons.send_rounded : Icons.schedule_send_rounded,
-            busy: _posting,
-            onPressed: _posting ? null : _post,
-          ),
         ],
+      ),
+      bottomNavigationBar: DecoratedBox(
+        key: const ValueKey('create-post-bar'),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: AppColors.outline)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.sm),
+            child: GradientButton(
+              label: _scheduleAt == null ? 'Post on Google' : 'Schedule post',
+              icon: _scheduleAt == null ? Icons.send_rounded : Icons.schedule_send_rounded,
+              busy: _posting,
+              onPressed: _posting ? null : _post,
+            ),
+          ),
+        ),
       ),
     );
   }

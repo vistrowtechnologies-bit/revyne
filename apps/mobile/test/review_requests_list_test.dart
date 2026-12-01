@@ -123,7 +123,8 @@ void main() {
   testWidgets('empty state', (tester) async {
     repo = FakeRepo([]);
     await pumpList(tester);
-    expect(find.textContaining('Requests you open in WhatsApp show here'), findsOneWidget);
+    expect(find.text('Start collecting reviews'), findsOneWidget);
+    expect(find.text('Send your first request on WhatsApp above.'), findsOneWidget);
     expect(find.text('Only you can see this list. Entries are deleted after 90 days.'), findsOneWidget);
   });
 
@@ -156,7 +157,7 @@ void main() {
         ),
       ));
       await tester.enterText(find.widgetWithText(TextField, 'Customer name (optional)'), '  Test Customer ');
-      await tester.enterText(find.widgetWithText(TextField, 'WhatsApp number'), '9000000001');
+      await tester.enterText(find.widgetWithText(TextField, 'Phone number'), '9000000001');
       await tester.pump();
       await tester.tap(find.text('Open in WhatsApp'));
       await tester.pumpAndSettle();
@@ -185,7 +186,7 @@ void main() {
       expect(l, hasLength(1));
       expect(find.text("WhatsApp opened, but this request couldn't be added to your list."), findsOneWidget);
       // The form was cleared: the open is not undone.
-      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'WhatsApp number')).controller!.text, isEmpty);
+      expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Phone number')).controller!.text, isEmpty);
     });
 
     testWidgets('no insert when WhatsApp is not installed', (tester) async {
@@ -201,7 +202,7 @@ void main() {
           ),
         ),
       ));
-      await tester.enterText(find.widgetWithText(TextField, 'WhatsApp number'), '9000000001');
+      await tester.enterText(find.widgetWithText(TextField, 'Phone number'), '9000000001');
       await tester.pump();
       await tester.tap(find.text('Open in WhatsApp'));
       await tester.pumpAndSettle();

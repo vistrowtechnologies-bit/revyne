@@ -1,14 +1,11 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'package:go_router/go_router.dart';
-
-import '../../app/router.dart';
 import '../../core/supabase/supabase_providers.dart';
-import '../../core/widgets/kit/fill_section.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../../core/theme/palettes.dart';
@@ -21,21 +18,122 @@ import '../notifications/push_service.dart';
 import '../reports/report_screen.dart';
 import '../auth/auth_repository.dart';
 import '../business/business_repository.dart';
-import '../business/business.dart';
 import '../google_profile/profile_repository.dart';
-import '../google_reviews/reply_settings_sheet.dart';
-import '../onboarding/options.dart';
 import 'account_logic.dart';
 import 'account_sections.dart';
-import 'business_settings_sheet.dart';
+import 'help_screen.dart';
+import 'plan_screen.dart';
+import 'posting_time.dart';
+import 'preferences_screen.dart';
 import 'subscription_provider.dart';
 
-class AccountScreen extends ConsumerWidget {
-  const AccountScreen({super.key});
+/// Section names the Account route accepts as `?section=`.
+const accountSectionPlan = 'plan';
+const accountSectionPreferences = 'preferences';
+
+class AccountScreen extends ConsumerStatefulWidget {
+  const AccountScreen({super.key, this.section});
+
+  /// Optional section to scroll to the top of the page ('plan' or
+  /// 'preferences'). Unknown or null leaves the page at the top.
+  final String? section;
+
+  @override
+  ConsumerState<AccountScreen> createState() => _AccountScreenState();
+}
+
+class _AccountScreenState extends ConsumerState<AccountScreen> {
+  final _planKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleScroll();
+    _maybeOpenPreferences();
+  }
+
+  @override
+  void didUpdateWidget(AccountScreen old) {
+    super.didUpdateWidget(old);
+    if (old.section != widget.section) {
+      _scheduleScroll();
+      _maybeOpenPreferences();
+    }
+  }
+
+  /// section=preferences opens the Preferences page (inside the tab).
+  void _maybeOpenPreferences() {
+    if (widget.section != accountSectionPreferences) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PreferencesScreen()));
+    });
+  }
+
+  GlobalKey? get _targetKey => switch (widget.section) {
+        accountSectionPlan => _planKey,
+        _ => null,
+      };
+
+  // Content above the target (business, Google profile, plan) loads after the
+  // first frame and moves it. For a few seconds, until the owner scrolls by
+  // hand, keep the section pinned to the top when the page size changes.
+  DateTime? _pinUntil;
+  bool _userScrolled = false;
+
+  void _scheduleScroll() {
+    if (_targetKey == null) {
+      _pinUntil = null;
+      return;
+    }
+    _userScrolled = false;
+    _pinUntil = DateTime.now().add(const Duration(seconds: 4));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTarget(animate: true));
+  }
+
+  void _scrollToTarget({required bool animate}) {
+    final ctx = _targetKey?.currentContext;
+    if (!mounted || ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      alignment: 0,
+      duration: animate ? const Duration(milliseconds: 300) : Duration.zero,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  bool _onSizeChanged(SizeChangedLayoutNotification _) {
+    final until = _pinUntil;
+    if (until != null && !_userScrolled && DateTime.now().isBefore(until)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToTarget(animate: false));
+    }
+    return false;
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n is ScrollStartNotification && n.dragDetails != null) _userScrolled = true;
+    return false;
+  }
 
   static final _privacyUrl = Uri.parse('https://vistrow.com/privacy-policy');
   static final _termsUrl = Uri.parse('https://vistrow.com/terms');
   static final _supportEmail = Uri.parse('mailto:hello@vistrow.com?subject=RevYne%20help');
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Sign out of RevYne?'),
+            content: const Text('Your business and reviews stay safe. You can sign back in any time.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+            ],
+          ),
+        ) ??
+        false;
+    if (ok) await ref.read(authRepositoryProvider).signOut();
+  }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -79,83 +177,20 @@ class AccountScreen extends ConsumerWidget {
     }
   }
 
-  static String _toneLabel(String v) => [for (final (id, label, _) in replyToneOptions) if (id == v) label].firstOrNull ?? v;
-  static String _langLabel(String c) => [for (final (id, label) in reviewLanguageOptions) if (id == c) label].firstOrNull ?? c;
-
-  /// Accordions with "x/y filled" counters, counted from real data only.
-  Widget _preferences(
-    BuildContext context,
-    WidgetRef ref,
-    Business? business,
-    Widget Function(IconData, String, {String? value, VoidCallback? onTap, Color? color}) row,
-    Widget Function(List<Widget>) group,
-  ) {
-    final review = business == null
-        ? null
-        : reviewPageItems(
-            products: business.products,
-            reviewLanguages: business.reviewLanguages,
-            replyTone: business.replyTone,
-            toneLabel: _toneLabel,
-            langLabel: _langLabel,
-          );
-    Widget editButton(String label, VoidCallback? onPressed) => Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(onPressed: onPressed, icon: const Icon(Icons.edit_outlined, size: 18), label: Text(label)),
-        );
-    final profile = ref.watch(gbpProfileProvider);
-    Widget google() {
-      if (profile.hasValue) {
-        final p = profile.requireValue.profile;
-        final items = googleItems(description: p.description, phone: p.phone, website: p.website, hoursCount: p.hours.length, primaryCategory: p.primaryCategory);
-        return FillSection(
-          icon: Icons.storefront_outlined,
-          title: 'Google profile basics',
-          description: 'What customers see first on Google',
-          done: filledCount(items),
-          total: items.length,
-          child: Column(children: [
-            FillRows(items: items),
-            editButton('Edit on the Google profile page', () => context.go(Routes.google)),
-          ]),
-        );
-      }
-      return AppCard(
-        child: Text(
-          profile.hasError ? "Couldn't load your Google profile." : 'Loading your Google profile…',
-          style: const TextStyle(color: AppColors.muted, fontSize: 14),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (review != null)
-          FillSection(
-            icon: Icons.qr_code_2_rounded,
-            title: 'Review page',
-            description: 'Products, languages and reply tone',
-            done: filledCount(review),
-            total: review.length,
-            child: Column(children: [
-              FillRows(items: review),
-              editButton('Edit products, tone & languages', () => BusinessSettingsSheet.show(context, business!)),
-            ]),
-          ),
-        if (business != null && business.isVerified) ...[const SizedBox(height: AppSpacing.md), google()],
-        const SizedBox(height: AppSpacing.md),
-        group([row(Icons.auto_awesome_rounded, 'AI reply length & language', value: 'By rating', onTap: () => ReplySettingsSheet.show(context, ref))]),
-      ],
-    );
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final user = ref.watch(supabaseProvider).auth.currentUser;
     final business = ref.watch(myBusinessProvider).value;
     final name = user?.userMetadata?['full_name'] as String?;
     final planAsync = ref.watch(subscriptionProvider);
+    // Counted from real data; unknown while the Google profile is still loading.
+    final gbp = business != null && business.isVerified ? ref.watch(gbpProfileProvider) : null;
+    final (prefsDone, prefsTotal) = preferencesProgress(
+      business: business,
+      google: gbp?.value?.profile,
+      slot: ref.watch(postingTimeSlotProvider),
+    );
+    final String? prefsValue = business == null || (gbp != null && !gbp.hasValue) ? null : '$prefsDone of $prefsTotal filled';
 
     Widget row(IconData icon, String label, {String? value, VoidCallback? onTap, Color? color}) => InkWell(
           onTap: onTap,
@@ -165,7 +200,7 @@ class AccountScreen extends ConsumerWidget {
               children: [
                 Icon(icon, color: color ?? AppColors.violet, size: 22),
                 const SizedBox(width: 14),
-                Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, color: color ?? AppColors.ink))),
+                Expanded(child: Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle, color: color ?? AppColors.ink))),
                 if (value != null) Text(value, style: const TextStyle(color: AppColors.muted)),
                 if (onTap != null) ...[const SizedBox(width: 6), const Icon(Icons.chevron_right_rounded, color: AppColors.outline)],
               ],
@@ -186,12 +221,20 @@ class AccountScreen extends ConsumerWidget {
         );
 
     return Scaffold(
+      appBar: AppBar(title: const Text('Account'), actions: const [MenuAction()]),
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: NotificationListener<SizeChangedLayoutNotification>(
+          onNotification: _onSizeChanged,
+          child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md,
+              // A requested section needs room below it to reach the top of the page.
+              widget.section == accountSectionPlan ? MediaQuery.sizeOf(context).height * 0.8 : 120),
+          child: SizeChangedLayoutNotifier(child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Account', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: AppSpacing.lg),
             AppCard(
               child: Row(
@@ -222,8 +265,16 @@ class AccountScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name ?? 'Your account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                        Text(user?.email ?? '', style: const TextStyle(color: AppColors.muted)),
+                        Text(name ?? 'Your account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
+                        // One line, never broken inside the address.
+                        Text(
+                          user?.email ?? '',
+                          key: const Key('account-email'),
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
                         const SizedBox(height: 6),
                         // The real plan; nothing while loading or after a failed load.
                         if (planAsync.hasValue)
@@ -242,12 +293,12 @@ class AccountScreen extends ConsumerWidget {
               row(
                 Icons.description_outlined,
                 'Monthly reports',
-                onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
               ),
               row(
                 Icons.bookmarks_outlined,
                 'Reply templates',
-                onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const ReplyTemplatesScreen())),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReplyTemplatesScreen())),
               ),
               row(
                 Icons.palette_outlined,
@@ -258,7 +309,7 @@ class AccountScreen extends ConsumerWidget {
               row(
                 Icons.history_rounded,
                 'Activity log',
-                onTap: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const ActivityScreen())),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivityScreen())),
               ),
               if (PushService.available)
                 row(
@@ -273,21 +324,31 @@ class AccountScreen extends ConsumerWidget {
                 ),
             ]),
             const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Preferences'),
-            const SizedBox(height: AppSpacing.sm),
-            _preferences(context, ref, business, row, group),
+            group([
+              row(
+                Icons.tune_rounded,
+                'Preferences',
+                value: prefsValue,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PreferencesScreen())),
+              ),
+            ]),
             const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Plan & billing'),
+            SectionHeader(key: _planKey, title: 'Plan & billing'),
             const SizedBox(height: AppSpacing.sm),
             planAsync.when(
               data: (sub) => PlanCard(view: planView(sub, DateTime.now())),
               loading: () => const PlanPlaceholder(),
               error: (_, _) => PlanPlaceholder(onRetry: () => ref.invalidate(subscriptionProvider)),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            group([
+              row(Icons.receipt_long_outlined, 'My plan', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanScreen()))),
+            ]),
             const SizedBox(height: AppSpacing.lg),
             const SectionHeader(title: 'Help & legal'),
             const SizedBox(height: AppSpacing.sm),
             group([
+              row(Icons.help_outline_rounded, 'Help', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen()))),
               row(Icons.support_agent_rounded, 'Contact support', onTap: () => launchUrl(_supportEmail)),
               row(Icons.privacy_tip_outlined, 'Privacy policy', onTap: () => launchUrl(_privacyUrl, mode: LaunchMode.externalApplication)),
               row(Icons.description_outlined, 'Terms of service', onTap: () => launchUrl(_termsUrl, mode: LaunchMode.externalApplication)),
@@ -296,14 +357,17 @@ class AccountScreen extends ConsumerWidget {
             const DeleteInfo(),
             const SizedBox(height: AppSpacing.md),
             group([
-              row(Icons.logout_rounded, 'Sign out', onTap: () => ref.read(authRepositoryProvider).signOut()),
+              row(Icons.logout_rounded, 'Sign out', onTap: () => _confirmSignOut(context, ref)),
               row(Icons.delete_outline_rounded, 'Delete account', color: AppColors.danger, onTap: () => _confirmDelete(context, ref)),
             ]),
             const SizedBox(height: AppSpacing.lg),
             const Center(child: BrandMark(size: 22)),
             const SizedBox(height: 6),
-            const Center(child: Text('Made by Vistrow Technologies', style: TextStyle(color: AppColors.muted, fontSize: 12.5))),
+            const Center(child: Text('Made by Vistrow Technologies', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
           ],
+          )),
+        ),
+        ),
         ),
       ),
     );

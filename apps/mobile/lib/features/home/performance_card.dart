@@ -78,7 +78,7 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Profile views', style: TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      const Text('Profile views', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.end,
@@ -91,7 +91,7 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
                               excludeSemantics: true,
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
-                                child: Text(change, style: TextStyle(color: up ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w800, fontSize: 13)),
+                                child: Text(change, style: TextStyle(color: up ? AppColors.success : AppColors.danger, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
                               ),
                             ),
                         ],
@@ -104,6 +104,11 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
             ),
             const SizedBox(height: AppSpacing.sm),
             if (v != null) ..._data(v) else if (async.hasError) _error(range) else _loading(),
+            const SizedBox(height: AppSpacing.sm),
+            const Text(
+              'From your Google profile. Numbers run 2 to 3 days behind.',
+              style: TextStyle(color: AppColors.muted, fontSize: AppFont.caption),
+            ),
           ],
         ),
       ),
@@ -116,7 +121,7 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            const Expanded(child: Text("Couldn't load Google stats.", style: TextStyle(color: AppColors.muted, fontSize: 14))),
+            const Expanded(child: Text("Couldn't load Google stats.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
               child: TextButton(onPressed: () => ref.invalidate(insightsProvider(range)), child: const Text('Try again')),
@@ -140,7 +145,7 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
           ],
         )
       else
-        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No daily numbers for this range yet.', style: TextStyle(color: AppColors.muted, fontSize: 14))),
+        const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('No daily numbers for this range yet.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
       const SizedBox(height: AppSpacing.gutter),
       Semantics(
         container: true,
@@ -163,6 +168,6 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
           TextSpan(text: groupIndian(n), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
           TextSpan(text: ' ${n == 1 ? singular : '${singular}s'}'),
         ]),
-        style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
+        style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
       );
 }

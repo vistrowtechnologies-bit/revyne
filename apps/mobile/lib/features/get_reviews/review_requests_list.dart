@@ -71,10 +71,10 @@ class ReviewRequestsList extends ConsumerWidget {
     // While reloading after a delete or a new request, keep showing the last list.
     final Widget body = async.when(
       skipLoadingOnReload: true,
-      loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.sm), child: Text('Loading…', style: TextStyle(color: AppColors.muted, fontSize: 14))),
+      loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.sm), child: Text('Loading…', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
       error: (_, _) => Row(
         children: [
-          const Expanded(child: Text("Couldn't load your list.", style: TextStyle(color: AppColors.muted, fontSize: 14))),
+          const Expanded(child: Text("Couldn't load your list.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => ref.invalidate(reviewRequestsProvider),
@@ -83,10 +83,7 @@ class ReviewRequestsList extends ConsumerWidget {
         ],
       ),
       data: (rows) => rows.isEmpty
-          ? const Padding(
-              padding: EdgeInsets.all(AppSpacing.sm),
-              child: Text('Requests you open in WhatsApp show here, so you can see who you asked.', style: TextStyle(color: AppColors.muted, fontSize: 14)),
-            )
+          ? const _EmptyLog()
           : Column(children: [for (final r in rows) _RequestRow(request: r, now: now, onAskAgain: () => _askAgain(context, r), onDelete: () => _delete(context, ref, r))]),
     );
 
@@ -97,9 +94,30 @@ class ReviewRequestsList extends ConsumerWidget {
         const SizedBox(height: 6),
         const Text(
           'Only you can see this list. Entries are deleted after 90 days.',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
+          style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted),
         ),
       ],
+    );
+  }
+}
+
+/// Empty request log: icon, bold line and a hint pointing at the form above.
+class _EmptyLog extends StatelessWidget {
+  const _EmptyLog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Column(
+        children: [
+          Icon(Icons.forum_outlined, size: 40, color: AppColors.violet),
+          const SizedBox(height: AppSpacing.sm),
+          const Text('Start collecting reviews', textAlign: TextAlign.center, style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          const SizedBox(height: 4),
+          const Text('Send your first request on WhatsApp above.', textAlign: TextAlign.center, style: TextStyle(fontSize: AppFont.body, color: AppColors.muted)),
+        ],
+      ),
     );
   }
 }
@@ -124,9 +142,9 @@ class _RequestRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body)),
                 Text('${formatRequestPhone(r.phone, r.country)} · ${timeAgo(r.createdAt, now: now)}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
+                    style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted)),
               ],
             ),
           ),

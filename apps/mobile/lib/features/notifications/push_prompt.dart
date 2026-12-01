@@ -47,10 +47,10 @@ class PushPromptCard extends ConsumerWidget {
               const SizedBox(width: AppSpacing.md),
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Get alerts for new reviews', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text('Get alerts for new reviews', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
                   SizedBox(height: 2),
                   Text('Know the moment a customer reviews you on Google or messages you — reply while it\'s fresh.',
-                      style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                      style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                 ]),
               ),
               IconButton(

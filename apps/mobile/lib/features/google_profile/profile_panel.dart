@@ -9,6 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
 import '../google_content/content_sections.dart';
+import 'business_logo.dart';
 import 'hours.dart';
 import 'google_changes_sheet.dart';
 import 'profile_editors.dart';
@@ -71,13 +72,13 @@ class _ScoreCardState extends ConsumerState<ScoreCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Google Score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                    const Text('Google Score', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
                     const SizedBox(height: 2),
-                    Text(verdict, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                    Text(verdict, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                     if (tasks.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text('${tasks.length} way${tasks.length == 1 ? '' : 's'} to improve',
-                          style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w700, fontSize: 14)),
+                          style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w700, fontSize: AppFont.body)),
                     ],
                   ],
                 ),
@@ -99,7 +100,7 @@ class _ScoreCardState extends ConsumerState<ScoreCard> {
           const SizedBox(height: 4),
           const Text(
             'RevYne\'s score, based on what Google rewards. Google\'s own "profile strength" isn\'t shared with apps.',
-            style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+            style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
           ),
         ],
       ),
@@ -124,15 +125,15 @@ class _TaskRow extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(color: AppColors.successSoft, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                child: Text('+${task.max - task.earned}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                child: Text('+${task.max - task.earned}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
               ),
               const SizedBox(width: AppSpacing.gutter),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(task.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    if (task.tip != null) Text(task.tip!, style: const TextStyle(color: AppColors.muted, fontSize: 13.5)),
+                    Text(task.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                    if (task.tip != null) Text(task.tip!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                   ],
                 ),
               ),
@@ -201,7 +202,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.line, width: 2),
                       ),
-                      child: Icon(Icons.storefront_rounded, color: AppColors.violet, size: 30),
+                      child: BusinessLogo(name: name, size: 52, radius: 14),
                     ),
                   ),
                   // The name has the full width and wraps; the pill and link sit below it, never over it.
@@ -210,7 +211,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, key: const Key('profile-name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 21, height: 1.25)),
+                        Text(name, key: const Key('profile-name'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.page, height: 1.25)),
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: AppSpacing.sm,
@@ -228,17 +229,17 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                               ),
                           ],
                         ),
-                        if (sub.isNotEmpty) Text(sub, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                        if (sub.isNotEmpty) Text(sub, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                       ],
                     ),
                   ),
                   const SizedBox(height: AppSpacing.gutter),
                   if (desc.isEmpty)
                     const Text('No description yet. Customers read it on Google before they call or visit.',
-                        style: TextStyle(color: AppColors.danger, fontSize: 14.5))
+                        style: TextStyle(color: AppColors.danger, fontSize: AppFont.body))
                   else ...[
                     Text(desc, key: const Key('profile-description'), maxLines: _more ? null : 4, overflow: _more ? TextOverflow.visible : TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, height: 1.5)),
+                        style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
                     if (desc.length > 240)
                       TextButton(
                         style: TextButton.styleFrom(minimumSize: const Size(48, 48), alignment: Alignment.centerLeft),
@@ -266,7 +267,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(_descriptionNote, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                  const Text(_descriptionNote, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                 ],
               ),
             ),
@@ -325,13 +326,13 @@ class OpeningHoursCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.chip),
                   border: status.state == OpenState.unknown ? Border.all(color: AppColors.line) : null,
                 ),
-                child: Text(status.text, style: TextStyle(color: colors.foreground, fontWeight: FontWeight.w800, fontSize: 13.5)),
+                child: Text(status.text, style: TextStyle(color: colors.foreground, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
               ),
             ),
           ),
           if (p.hours.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(_hoursSummary(), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+            Text(_hoursSummary(), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             const SizedBox(height: 6),
             for (final (i, d) in weekRows(p.hours).indexed)
               Semantics(
@@ -348,11 +349,11 @@ class OpeningHoursCard extends StatelessWidget {
                       SizedBox(
                         width: 56,
                         child: Text(d.short,
-                            style: TextStyle(fontSize: 14.5, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
+                            style: TextStyle(fontSize: AppFont.body, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
                       ),
                       Expanded(
                         child: Text(d.text,
-                            style: TextStyle(fontSize: 14.5, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
+                            style: TextStyle(fontSize: AppFont.body, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
                       ),
                     ],
                   ),
@@ -374,9 +375,9 @@ class OpeningHoursCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('Holiday hours', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                          const Text('Holiday hours', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
                           Text(p.specialHours.isEmpty ? 'None coming up' : '${count(p.specialHours.length, 'date')} set',
-                              style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                              style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                         ],
                       ),
                     ),
@@ -401,8 +402,8 @@ class ProfileDetails extends ConsumerWidget {
 
   Widget _editable(BuildContext context, IconData icon, String label, String value, bool missing, Widget editor) => ListTile(
         leading: Icon(icon, color: AppColors.violet),
-        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-        subtitle: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: missing ? AppColors.danger : AppColors.muted, fontSize: 14)),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+        subtitle: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: missing ? AppColors.danger : AppColors.muted, fontSize: AppFont.body)),
         trailing: const Icon(Icons.edit_outlined, size: 20, color: AppColors.muted),
         onTap: () => showProfileEditor(context, editor),
       );
@@ -421,9 +422,9 @@ class ProfileDetails extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text(value, style: TextStyle(color: missing ? AppColors.danger : AppColors.muted, fontSize: 14)),
-                    if (note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(note, style: const TextStyle(color: AppColors.muted, fontSize: 12.5))),
+                    Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                    Text(value, style: TextStyle(color: missing ? AppColors.danger : AppColors.muted, fontSize: AppFont.body)),
+                    if (note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(note, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
                   ],
                 ),
               ),
@@ -445,9 +446,9 @@ class ProfileDetails extends ConsumerWidget {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.amberSoft, borderRadius: BorderRadius.circular(14)),
             child: const Row(children: [
-              Icon(Icons.hourglass_top_rounded, size: 18, color: Color(0xFF8A5A00)),
+              Icon(Icons.hourglass_top_rounded, size: 18, color: AppColors.warningText),
               SizedBox(width: 8),
-              Expanded(child: Text('Google is reviewing a recent change. It shows once approved.', style: TextStyle(fontSize: 13.5, color: Color(0xFF5C3D00)))),
+              Expanded(child: Text('Google is reviewing a recent change. It shows once approved.', style: TextStyle(fontSize: AppFont.chip, color: Color(0xFF5C3D00)))),
             ]),
           ),
         if (p.googleUpdated)
@@ -460,7 +461,7 @@ class ProfileDetails extends ConsumerWidget {
               const SizedBox(width: 8),
               const Expanded(
                 child: Text('Google changed some of your details (often from public suggestions). Check they\'re right.',
-                    style: TextStyle(fontSize: 13.5, color: AppColors.ink)),
+                    style: TextStyle(fontSize: AppFont.chip, color: AppColors.ink)),
               ),
               TextButton(onPressed: () => showGoogleChanges(context), child: const Text('Check')),
             ]),
@@ -498,7 +499,12 @@ class ProfileDetails extends ConsumerWidget {
 
 /// Score + details for the linked business, with loading and blocked states.
 class GoogleProfilePanel extends ConsumerWidget {
-  const GoogleProfilePanel({super.key});
+  const GoogleProfilePanel({super.key, this.onReconnect, this.reconnecting = false});
+
+  /// Called by the 'Reconnect Google Profile' button shown when Google access has lapsed
+  /// (the business is still linked, but its Google permission expired or was removed).
+  final VoidCallback? onReconnect;
+  final bool reconnecting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -506,10 +512,19 @@ class GoogleProfilePanel extends ConsumerWidget {
     final business = ref.watch(myBusinessProvider).value;
     return async.when(
       loading: () => const Column(children: [CardSkeleton(lines: 3, label: 'Loading your profile'), SizedBox(height: AppSpacing.lg), ListSkeleton(rows: 3, avatar: false)]),
-      error: (e, _) => EmptyState(
-        icon: Icons.cloud_off_rounded,
-        title: "Couldn't load your profile",
-        body: e is ProfileException ? e.message : 'Pull down to try again.',
+      error: (e, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          EmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: "Couldn't load your profile",
+            body: e is ProfileException ? e.message : 'Pull down to try again.',
+          ),
+          if (e is ProfileException && e.blocked && onReconnect != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            GradientButton(key: const Key('reconnect-google'), label: 'Reconnect Google Profile', icon: Icons.link_rounded, busy: reconnecting, onPressed: reconnecting ? null : onReconnect),
+          ],
+        ],
       ),
       data: (v) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -63,3 +63,16 @@ String waNumber(Country c, String typed) =>
 /// Validation text, as on the web: "Enter a 10-digit India number." or "8–9-digit".
 String invalidNumberText(Country c) =>
     'Enter a ${c.min == c.max ? '${c.min}' : '${c.min}–${c.max}'}-digit ${c.name} number.';
+
+/// Country codes pinned to the top of the picker, in this order.
+const popularCountryCodes = ['IN', 'US', 'GB', 'AE', 'AU'];
+
+/// The five popular countries, in the pinned order.
+List<Country> get popularCountries => [for (final code in popularCountryCodes) countries.firstWhere((c) => c.code == code)];
+
+/// Every other country, A to Z by name.
+List<Country> get otherCountries =>
+    countries.where((c) => !popularCountryCodes.contains(c.code)).toList()..sort((a, b) => a.name.compareTo(b.name));
+
+/// Picker order: the pinned five first, then the rest A to Z. No duplicates.
+List<Country> get pickerCountries => [...popularCountries, ...otherCountries];

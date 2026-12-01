@@ -77,7 +77,7 @@ class ConnectStep extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xs),
               const Text(
                 'Nothing is changed on Google without your approval. You can disconnect anytime.',
-                style: TextStyle(fontSize: 12, color: AppColors.onSurfaceVariant),
+                style: TextStyle(fontSize: AppFont.chip, color: AppColors.onSurfaceVariant),
               ),
             ],
           ),
@@ -98,7 +98,7 @@ class ConnectStep extends ConsumerWidget {
                     children: [
                       Text(notice.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
-                      Text(notice.$3, style: const TextStyle(fontSize: 13)),
+                      Text(notice.$3, style: const TextStyle(fontSize: AppFont.chip)),
                     ],
                   ),
                 ),

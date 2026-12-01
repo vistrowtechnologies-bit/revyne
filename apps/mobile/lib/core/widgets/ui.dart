@@ -81,7 +81,7 @@ class GradientButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.button),
             onTap: enabled ? onPressed : null,
             child: SizedBox(
-              height: 54,
+              height: AppSizes.buttonHeight,
               child: Center(
                 child: busy
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
@@ -89,7 +89,7 @@ class GradientButton extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],
-                          Text(label, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+                          Flexible(child: Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700))),
                         ],
                       ),
               ),
@@ -166,7 +166,7 @@ class StatusPill extends StatelessWidget {
             Container(width: 7, height: 7, decoration: BoxDecoration(color: foreground, shape: BoxShape.circle)),
             const SizedBox(width: 6),
           ],
-          Text(label, style: TextStyle(color: foreground, fontSize: 12.5, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: foreground, fontSize: AppFont.chip, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -205,12 +205,12 @@ class MetricTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w600)),
+          Text(label, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Text(value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.ink)),
           if (caption != null) ...[
             const SizedBox(height: 2),
-            Text(caption!, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+            Text(caption!, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted)),
           ],
         ],
       ),
@@ -241,7 +241,7 @@ class SelectChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.ink),
+          style: TextStyle(fontSize: AppFont.body, fontWeight: FontWeight.w700, color: selected ? Colors.white : AppColors.ink),
         ),
       ),
     );
@@ -330,9 +330,13 @@ class SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          title.toUpperCase(),
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.8),
+        Expanded(
+          child: Text(
+            title.toUpperCase(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.8),
+          ),
         ),
         if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
       ],
@@ -355,9 +359,9 @@ class EmptyState extends StatelessWidget {
       child: Column(
         children: [
           if (icon != null) ...[IconTile(icon!, size: 56), const SizedBox(height: 14)],
-          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+          Text(body, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
         ],
       ),
     );

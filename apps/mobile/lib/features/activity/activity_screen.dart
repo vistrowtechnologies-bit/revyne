@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/supabase/supabase_providers.dart';
@@ -111,7 +112,7 @@ class ActivityScreen extends ConsumerWidget {
     final async = ref.watch(activityProvider);
     final now = DateTime.now();
     return Scaffold(
-      appBar: AppBar(title: const Text('Activity log')),
+      appBar: AppBar(title: const Text('Activity log'), actions: const [MenuAction()]),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(activityProvider);
@@ -143,7 +144,7 @@ class ActivityScreen extends ConsumerWidget {
             final children = <Widget>[
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 0, 4, AppSpacing.sm),
-                child: Text('Everything changed on your Google profile through RevYne.', style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                child: Text('Everything changed on your Google profile through RevYne.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
               ),
             ];
             String? lastDay;
@@ -164,8 +165,8 @@ class ActivityScreen extends ConsumerWidget {
                   child: Row(children: [
                     IconTile(icon),
                     const SizedBox(width: AppSpacing.gutter),
-                    Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
-                    Text(_clock(e.at), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle))),
+                    Text(_clock(e.at), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                   ]),
                 ),
               ));

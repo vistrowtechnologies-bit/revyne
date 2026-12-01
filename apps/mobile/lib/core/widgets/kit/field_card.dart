@@ -116,7 +116,7 @@ class _FieldCardState extends State<FieldCard> {
         const SizedBox(width: AppSpacing.gutter),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
+            Text(widget.label, style: const TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
             const SizedBox(height: 2),
             if (!_editing)
               empty
@@ -124,7 +124,7 @@ class _FieldCardState extends State<FieldCard> {
                       alignment: Alignment.centerLeft,
                       child: StatusPill(label: widget.placeholder, background: AppColors.warningSoft, foreground: AppColors.warningText),
                     )
-                  : Text(shown, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink))
+                  : Text(shown, style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink))
             else if (widget.options != null)
               DropdownButtonFormField<String>(
                 initialValue: widget.options!.any((o) => o.value == _draft) ? _draft : null,
@@ -147,7 +147,7 @@ class _FieldCardState extends State<FieldCard> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Semantics(liveRegion: true, child: Text(_error!, style: const TextStyle(fontSize: 13, color: AppColors.danger))),
+                child: Semantics(liveRegion: true, child: Text(_error!, style: const TextStyle(fontSize: AppFont.chip, color: AppColors.danger))),
               ),
           ]),
         ),

@@ -1,4 +1,7 @@
 // All photos on the Google profile (24 per page) and a full-size viewer.
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +11,52 @@ import '../../core/widgets/skeleton.dart';
 import '../activity/activity_screen.dart';
 import '../google_profile/profile_repository.dart';
 import 'content_repository.dart';
+import 'photo_rules.dart';
+
+/// Checks a picked photo against Google's rules before upload. Errors block (dialog, returns false);
+/// warnings are shown and the owner may continue. True when the upload may go ahead.
+Future<bool> confirmPhotoRules(BuildContext context, Uint8List bytes, {required bool png}) async {
+  final type = png ? 'image/png' : 'image/jpeg';
+  PhotoCheck check;
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final frame = await codec.getNextFrame();
+    check = checkPhoto(PhotoMeta(type: type, size: bytes.length, width: frame.image.width, height: frame.image.height));
+    frame.image.dispose();
+    codec.dispose();
+  } catch (_) {
+    check = checkUnreadablePhoto(type: type, size: bytes.length);
+  }
+  if (!context.mounted) return false;
+  if (check.errors.isNotEmpty) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("This photo can't be uploaded"),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final e in check.errors) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(e)),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+      ),
+    );
+    return false;
+  }
+  if (check.warnings.isEmpty) return true;
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Before you upload'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final w in [...check.warnings, ...photoReminders]) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(w)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Upload anyway')),
+          ],
+        ),
+      ) ??
+      false;
+}
 
 /// Confirms, deletes on Google and refreshes. True when the photo was deleted.
 Future<bool> deletePhoto(BuildContext context, WidgetRef ref, GbpPhoto p) async {
@@ -38,7 +87,7 @@ Future<bool> deletePhoto(BuildContext context, WidgetRef ref, GbpPhoto p) async 
 }
 
 void openPhoto(BuildContext context, GbpPhoto p) =>
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => PhotoViewerScreen(photo: p)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PhotoViewerScreen(photo: p)));
 
 /// Square photo tiles with a bin on each. Tap a tile to see it full size.
 class PhotoGrid extends ConsumerWidget {
@@ -149,7 +198,7 @@ class _AllPhotosScreenState extends ConsumerState<AllPhotosScreen> {
         data: (_) => ListView(
           padding: EdgeInsets.fromLTRB(AppSpacing.md, 4, AppSpacing.md, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
-            const Text('Newest first. Tap a photo to see it full size.', style: TextStyle(color: AppColors.muted, fontSize: 14)),
+            const Text('Newest first. Tap a photo to see it full size.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             const SizedBox(height: 12),
             PhotoGrid(photos: photos, onDeleted: (p) => setState(() => _gone.add(p.name))),
             if (_next != null) ...[

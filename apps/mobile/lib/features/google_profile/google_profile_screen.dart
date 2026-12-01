@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
+import '../insights/insights_repository.dart';
+import '../google_reviews/google_reviews_repository.dart';
+import '../google_content/content_repository.dart';
+import '../shell/app_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../app/router.dart';
 import '../../core/google/google_sign_in_service.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
 import '../gbp/gbp_repository.dart';
-import '../google_reviews/google_reviews_repository.dart';
-import '../google_content/content_repository.dart';
-import '../google_content/content_sections.dart';
-import '../insights/insights_repository.dart';
-import '../insights/insights_screen.dart';
+import '../shell/app_header.dart' show MenuAction;
+import 'business_logo.dart';
 import 'profile_panel.dart';
 import 'profile_repository.dart';
 
@@ -55,6 +54,12 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
+    // A fresh connection must refresh everything that was blocked by the expired access.
+    ref.invalidate(gbpProfileProvider);
+    ref.invalidate(googleReviewsProvider);
+    ref.invalidate(gbpPostsProvider);
+    ref.invalidate(gbpPhotosProvider);
+    ref.invalidate(insightsProvider(last28Days));
     if (message.isNotEmpty) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
@@ -111,16 +116,12 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
     ];
 
     return Scaffold(
+      appBar: AppBar(title: const Text('Manage Google Profile'), actions: const [MenuAction()]),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
             ref.invalidate(gbpProfileProvider);
-            ref.invalidate(googleReviewsProvider);
-            ref.invalidate(gbpPostsProvider);
-            ref.invalidate(gbpPhotosProvider);
-            ref.invalidate(scheduledPostsProvider);
-            ref.invalidate(insightsProvider(last28Days));
             try {
               await ref.read(gbpProfileProvider.future);
             } catch (_) {
@@ -130,19 +131,17 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
             children: [
-              Text('Google Profile', style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: AppSpacing.lg),
-              GradientCard(
+              if (!verified) GradientCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(14)),
-                          child: const Icon(Icons.storefront_rounded, color: Colors.white),
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(16)),
+                          child: BusinessLogo(name: business?.name, size: 48, radius: 14),
                         ),
                         const Spacer(),
                         Container(
@@ -153,7 +152,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                           ),
                           child: Text(
                             verified ? 'Connected' : 'Not connected',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.chip),
                           ),
                         ),
                       ],
@@ -168,7 +167,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                       verified
                           ? [if (business!.city != null) business.city!, 'Linked to your Google Business Profile'].join(' · ')
                           : 'Use the Google account that manages your business on Google Maps.',
-                      style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15),
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: AppFont.cardTitle),
                     ),
                     if (!verified) ...[
                       const SizedBox(height: AppSpacing.md),
@@ -187,27 +186,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                   ],
                 ),
               ),
-              if (verified) ...[
-                const SizedBox(height: AppSpacing.lg),
-                const SizedBox(height: AppSpacing.sm),
-                const SectionHeader(title: 'Google stats'),
-                const SizedBox(height: AppSpacing.sm),
-                const InsightsCard(),
-                const SizedBox(height: AppSpacing.lg),
-                const GoogleProfilePanel(),
-                const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(title: 'Google reviews'),
-                const SizedBox(height: AppSpacing.sm),
-                const _ReviewsShortcut(),
-                const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(title: 'Posts'),
-                const SizedBox(height: AppSpacing.sm),
-                const PostsSection(),
-                const SizedBox(height: AppSpacing.md),
-                const SectionHeader(title: 'Photos'),
-                const SizedBox(height: AppSpacing.sm),
-                const PhotosSection(),
-              ],
+              if (verified) GoogleProfilePanel(onReconnect: _connect, reconnecting: _busy),
               if (!verified) ...[
                 const SizedBox(height: AppSpacing.lg),
                 const SectionHeader(title: 'What you unlock'),
@@ -227,9 +206,9 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
                               const SizedBox(height: 4),
-                              Text(body, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                              Text(body, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                             ],
                           ),
                         ),
@@ -240,51 +219,6 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Rating, review count and replies waiting, with a way into the inbox.
-class _ReviewsShortcut extends ConsumerWidget {
-  const _ReviewsShortcut();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final page = ref.watch(googleReviewsProvider);
-    final value = page.value;
-    final waiting = value?.reviews.where((r) => r.needsReply).length ?? 0;
-    return AppCard(
-      padding: const EdgeInsets.all(18),
-      onTap: () => context.go(Routes.reviews),
-      child: Row(
-        children: [
-          const IconTile(Icons.star_rounded),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value == null
-                      ? (page.hasError ? 'Open your reviews inbox' : 'Loading reviews…')
-                      : value.totalCount == 0
-                      ? 'No Google reviews yet'
-                      : '${value.averageRating?.toStringAsFixed(1) ?? '–'} ★ · ${value.totalCount} review${value.totalCount == 1 ? '' : 's'}',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value == null || value.totalCount == 0
-                      ? 'Read and reply to Google reviews'
-                      : (waiting > 0 ? '$waiting waiting for your reply' : 'All replied — nice work'),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-        ],
       ),
     );
   }
@@ -321,7 +255,7 @@ class LocationPickerSheet extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Text(
                 'Google profiles this account manages. RevYne links one business per account.',
-                style: TextStyle(color: AppColors.muted, fontSize: 14.5),
+                style: TextStyle(color: AppColors.muted, fontSize: AppFont.body),
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -350,13 +284,13 @@ class LocationPickerSheet extends StatelessWidget {
                                 children: [
                                   Text(
                                     l.title.isEmpty ? 'Unnamed business' : l.title,
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
                                   ),
                                   if (l.city != null || l.takenByOther) ...[
                                     const SizedBox(height: 2),
                                     Text(
                                       l.takenByOther ? 'Linked to another RevYne account' : l.city!,
-                                      style: TextStyle(color: l.takenByOther ? AppColors.danger : AppColors.muted, fontSize: 14),
+                                      style: TextStyle(color: l.takenByOther ? AppColors.danger : AppColors.muted, fontSize: AppFont.body),
                                     ),
                                   ],
                                 ],

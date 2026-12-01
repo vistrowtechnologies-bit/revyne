@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../features/photos/photos_screen.dart';
+import '../features/posts/posts_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -22,8 +24,11 @@ class Routes {
   static const home = '/home';
   static const reviews = '/reviews';
   static const getReviews = '/get-reviews';
-  static const google = '/google';
-  static const account = '/account';
+  static const posts = '/posts';
+  static const photos = '/photos';
+  // Opened from the side menu, inside the Home tab so the tabs and Back keep working.
+  static const google = '/home/google';
+  static const account = '/home/account';
 }
 
 /// Gate: signed out → sign-in; business unknown → loading/error;
@@ -60,11 +65,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) => HomeShell(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.home,
+              builder: (_, _) => const HomeScreen(),
+              routes: [
+                GoRoute(path: 'google', builder: (_, _) => const GoogleProfileScreen()),
+                GoRoute(path: 'account', builder: (_, state) => AccountScreen(section: state.uri.queryParameters['section'])),
+              ],
+            ),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.reviews, builder: (_, _) => const ReviewsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.getReviews, builder: (_, _) => const GetReviewsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.google, builder: (_, _) => const GoogleProfileScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.posts, builder: (_, _) => const PostsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.photos, builder: (_, _) => const PhotosScreen())]),
         ],
       ),
     ],
@@ -117,7 +131,7 @@ class _LoadErrorScreen extends ConsumerWidget {
             children: [
               const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.outline),
               const SizedBox(height: AppSpacing.md),
-              const Text("Couldn't load your account", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Text("Couldn't load your account", style: TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w700)),
               const SizedBox(height: AppSpacing.sm),
               const Text(
                 'Check your internet connection and try again.',

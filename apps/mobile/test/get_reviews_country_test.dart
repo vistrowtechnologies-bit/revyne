@@ -31,7 +31,7 @@ void main() {
     );
   }
 
-  final phoneField = find.widgetWithText(TextField, 'WhatsApp number');
+  final phoneField = find.widgetWithText(TextField, 'Phone number');
   Finder prefix(String t) => find.text(t);
 
   Future<void> pick(WidgetTester tester, String search, String name) async {

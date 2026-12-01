@@ -97,7 +97,7 @@ class _EditorFrameState extends ConsumerState<_EditorFrame> {
                   Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
                   if (widget.subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(widget.subtitle!, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                    Text(widget.subtitle!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                   ],
                   const SizedBox(height: AppSpacing.md),
                   widget.child,
@@ -238,7 +238,7 @@ class _TextValueEditorState extends State<TextValueEditor> {
                 Icon(widget.icon),
                 if (widget.field == 'phone') ...[
                   const SizedBox(width: 8),
-                  const Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  const Text('+91', style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink)),
                 ],
               ]),
             ),
@@ -295,19 +295,35 @@ class _HoursEditorState extends State<HoursEditor> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
                   children: [
-                    SizedBox(width: 96, child: Text(weekDayLabels[d]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+                    SizedBox(
+                      width: 96,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(weekDayLabels[d]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                      ),
+                    ),
                     Switch(
                       value: _days[d] != null,
                       onChanged: (on) => setState(() => _days[d] = on ? DayHours(d, '09:00', '18:00') : null),
                     ),
                     const SizedBox(width: 4),
-                    if (_days[d] == null)
-                      const Text('Closed', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600))
-                    else ...[
-                      _TimeChip(label: timeLabel(_days[d]!.open), onTap: () => _pick(d, open: true)),
-                      const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('–')),
-                      _TimeChip(label: timeLabel(_days[d]!.close), onTap: () => _pick(d, open: false)),
-                    ],
+                    // Wraps onto a second line instead of running off screen at large text sizes.
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          if (_days[d] == null)
+                            const Text('Closed', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600))
+                          else ...[
+                            _TimeChip(label: timeLabel(_days[d]!.open), onTap: () => _pick(d, open: true)),
+                            const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('–')),
+                            _TimeChip(label: timeLabel(_days[d]!.close), onTap: () => _pick(d, open: false)),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -338,7 +354,7 @@ class _TimeChip extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Text(label, style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w700, fontSize: 14)),
+            child: Text(label, style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w700, fontSize: AppFont.body)),
           ),
         ),
       );
@@ -413,7 +429,7 @@ class _HolidayHoursEditorState extends State<HolidayHoursEditor> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Expanded(child: Text(_pretty(_days[i].date), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+                        Expanded(child: Text(_pretty(_days[i].date), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                         IconButton(
                           tooltip: 'Remove',
                           onPressed: () => setState(() => _days.removeAt(i)),

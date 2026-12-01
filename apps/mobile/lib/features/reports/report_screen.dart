@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
@@ -6,6 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../insights/insights_repository.dart';
 import '../insights/insights_screen.dart' show ChangeBadge;
+import 'report_kpis.dart';
 import 'report_pdf.dart';
 import 'report_repository.dart';
 import '../../core/widgets/skeleton.dart';
@@ -25,6 +27,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     return DateTime(now.year, now.month - 1, 1);
   }();
   bool _sharing = false;
+  _ReportTab _tab = _ReportTab.performance;
 
   DateTime get _thisMonth => DateTime(DateTime.now().year, DateTime.now().month, 1);
   DateTime get _oldest => DateTime(_thisMonth.year, _thisMonth.month - 17, 1);
@@ -46,7 +49,17 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(monthlyReportProvider(_month));
     return Scaffold(
-      appBar: AppBar(title: const Text('Monthly report')),
+      appBar: AppBar(title: const Text('Monthly report'), actions: [
+        IconButton(
+          key: const Key('report-pdf'),
+          tooltip: 'Share as PDF',
+          onPressed: async.value == null || _sharing ? null : () => _share(async.value!),
+          icon: _sharing
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : const Icon(Icons.picture_as_pdf_outlined),
+        ),
+        const MenuAction(),
+      ]),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(monthlyReportProvider(_month));
@@ -67,8 +80,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 ),
                 Expanded(
                   child: Column(children: [
-                    Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-                    if (_month == _thisMonth) const Text('So far this month', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                    Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
+                    if (_month == _thisMonth) const Text('So far this month', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                   ]),
                 ),
                 IconButton(
@@ -78,6 +91,12 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 ),
               ]),
             ),
+            if (async.value != null && reportHasKpis(async.value!)) ...[
+              const SizedBox(height: AppSpacing.sm),
+              ReportKpiRow(report: async.value!),
+            ],
+            const SizedBox(height: AppSpacing.sm),
+            _tabs(),
             const SizedBox(height: AppSpacing.md),
             ...async.when(
               loading: () => [const StatsSkeleton()],
@@ -90,6 +109,48 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     );
   }
 
+  Widget _tabs() {
+    Widget segment(_ReportTab t, IconData icon, String label) {
+      final selected = t == _tab;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: Key('report-tab-${t.name}'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _tab = t),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 11),
+              decoration: BoxDecoration(
+                color: selected ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(AppRadius.chip),
+                boxShadow: selected ? AppShadows.card : null,
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(icon, size: 17, color: selected ? AppColors.violet : AppColors.muted),
+                const SizedBox(width: 6),
+                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body, color: selected ? AppColors.violet : AppColors.muted))),
+              ]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: AppColors.violet100, borderRadius: BorderRadius.circular(AppRadius.chip)),
+      child: Row(children: [
+        segment(_ReportTab.growth, Icons.trending_up_rounded, 'Growth'),
+        segment(_ReportTab.performance, Icons.bar_chart_rounded, 'Performance'),
+      ]),
+    );
+  }
+
   List<Widget> _content(MonthlyReport r) {
     final g = r.google;
     final pg = r.previousGoogle;
@@ -97,9 +158,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     Widget stat(String label, String value, {int? now, int? before}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [
-            Expanded(child: Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 14.5, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(label, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body, fontWeight: FontWeight.w600))),
             if (now != null && before != null) ...[ChangeBadge(now: now, before: before), const SizedBox(width: 8)],
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
           ]),
         );
 
@@ -111,7 +172,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               Row(children: [
                 Icon(icon, size: 20, color: AppColors.violet),
                 const SizedBox(width: 8),
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
               ]),
               const SizedBox(height: 6),
               ...rows,
@@ -119,42 +180,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           ),
         );
 
-    final nothing = g == null && r.reviews == null && (r.pageVisits ?? 0) == 0 && (r.postsPublished ?? 0) == 0;
+    final hasGrowth = r.reviews != null || r.pageVisits != null || r.postsPublished != null;
+    final hasPerformance = g != null || r.searches.isNotEmpty;
 
-    return [
-      if (g != null)
-        GradientCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('On Google', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
-            const SizedBox(height: 4),
-            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text('${g.views}', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1)),
-              const SizedBox(width: 8),
-              const Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Text('people saw your profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-              ),
-            ]),
-            if (pg != null) ...[const SizedBox(height: 4), ChangeBadge(now: g.views, before: pg.views, onDark: true)],
-            const SizedBox(height: AppSpacing.md),
-            Row(children: [
-              for (final (label, value) in [('Calls', g.calls), ('Directions', g.directions), ('Website', g.websiteClicks)])
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('$value', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                    Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 13)),
-                  ]),
-                ),
-            ]),
-          ]),
-        ),
-      if (g != null) const SizedBox(height: AppSpacing.gutter),
-      if (g != null)
-        card('Where they found you', Icons.travel_explore_rounded, [
-          stat('Google Search', '${g.searchViews}', now: g.searchViews, before: pg?.searchViews),
-          stat('Google Maps', '${g.mapsViews}', now: g.mapsViews, before: pg?.mapsViews),
-          stat('Chats', '${g.chats}'),
-        ]),
+    if (_tab == _ReportTab.growth) {
+      return [
       if (r.reviews != null)
         card('Reviews', Icons.star_rounded, [
           stat('New Google reviews', '${r.reviews!.received}'),
@@ -173,19 +203,61 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
           stat('Published', '${r.postsPublished}'),
           if (r.offers + r.events > 0) stat('Offers · Events', '${r.offers} · ${r.events}'),
         ]),
+        if (!hasGrowth)
+          const EmptyState(icon: Icons.trending_up_rounded, title: 'No growth numbers yet', body: 'Reviews, replies and posts for this month will show here.'),
+      ];
+    }
+
+    return [
+      if (g != null)
+        GradientCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('On Google', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${g.views}', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1)),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Padding(
+                padding: EdgeInsets.only(bottom: 4),
+                child: Text('people saw your profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+              )),
+            ]),
+            if (pg != null) ...[const SizedBox(height: 4), ChangeBadge(now: g.views, before: pg.views, onDark: true)],
+            const SizedBox(height: AppSpacing.md),
+            Row(children: [
+              for (final (label, value) in [('Calls', g.calls), ('Directions', g.directions), ('Website', g.websiteClicks)])
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('$value', style: const TextStyle(color: Colors.white, fontSize: AppFont.page, fontWeight: FontWeight.w800)),
+                    Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: AppFont.chip)),
+                  ]),
+                ),
+            ]),
+          ]),
+        ),
+      if (g != null) const SizedBox(height: AppSpacing.gutter),
+      if (g != null) ReportCompareChart(now: g, before: pg),
+      if (g != null) const SizedBox(height: AppSpacing.gutter),
+      if (g != null)
+        card('Where they found you', Icons.travel_explore_rounded, [
+          stat('Google Search', '${g.searchViews}', now: g.searchViews, before: pg?.searchViews),
+          stat('Google Maps', '${g.mapsViews}', now: g.mapsViews, before: pg?.mapsViews),
+          stat('Chats', '${g.chats}'),
+        ]),
       if (r.searches.isNotEmpty)
         card('Top searches', Icons.search_rounded, [for (final k in r.searches) stat(k.keyword, k.label)]),
-      if (nothing)
-        const EmptyState(icon: Icons.insert_chart_outlined_rounded, title: 'Nothing to report yet', body: 'Activity for this month will show here.'),
+      if (!hasPerformance)
+        const EmptyState(icon: Icons.insert_chart_outlined_rounded, title: 'No Google numbers yet', body: 'Google stats for this month will show here.'),
       const SizedBox(height: AppSpacing.sm),
       Text(
         r.statsThrough == null
             ? 'Google stats for this month aren\'t available yet — they run 2–3 days behind.'
             : 'Google figures up to ${r.statsThrough!.day} ${monthNames[r.statsThrough!.month - 1]}.${r.complete ? '' : ' Search terms appear once the month ends.'}',
-        style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+        style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
       ),
-      const SizedBox(height: AppSpacing.md),
-      GradientButton(label: 'Share as PDF', icon: Icons.ios_share_rounded, busy: _sharing, onPressed: _sharing ? null : () => _share(r)),
     ];
   }
 }
+
+enum _ReportTab { growth, performance }

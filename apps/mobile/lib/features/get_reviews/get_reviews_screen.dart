@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
@@ -7,10 +8,12 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/config/env.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business.dart';
 import '../business/business_repository.dart';
+import '../account/business_settings_sheet.dart';
+import '../reviews/reviews_repository.dart';
+import 'country_picker.dart';
 import 'phone.dart';
 import 'poster_pdf.dart';
 import 'review_link_card.dart';
@@ -20,7 +23,14 @@ import '../../core/widgets/skeleton.dart';
 
 /// Get Reviews: printable counter poster + a WhatsApp request to one customer.
 class GetReviewsScreen extends ConsumerWidget {
-  const GetReviewsScreen({super.key});
+  const GetReviewsScreen({super.key, this.shareLaunch, this.now, this.header = const AppHeader()});
+
+  /// Top bar. Tests swap it because the real one needs Supabase.
+  final Widget header;
+
+  /// Opens the share wa.me link. Injectable so tests never launch anything.
+  final Future<bool> Function(Uri uri)? shareLaunch;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,16 +44,48 @@ class GetReviewsScreen extends ConsumerWidget {
             : ListView(
                 padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
                 children: [
+                  header,
+                  const SizedBox(height: AppSpacing.md),
                   Text('Get Reviews', style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 6),
                   const Text(
                     'Ask every customer — happy or not — to share their experience. They post it on Google themselves.',
-                    style: TextStyle(color: AppColors.muted, fontSize: 15),
+                    style: TextStyle(color: AppColors.muted, fontSize: AppFont.cardTitle),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  _PosterCard(business: business),
+                  _PosterCard(business: business, launch: shareLaunch, now: now),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: InkWell(
+                      key: const ValueKey('review-page-settings'),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                      onTap: () => BusinessSettingsSheet.show(context, business),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 56),
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 8),
+                        child: Row(
+                          children: [
+                            Icon(Icons.tune_rounded, size: 22, color: AppColors.violet),
+                            const SizedBox(width: AppSpacing.gutter),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Review page settings', style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700)),
+                                  Text('Products, tone and languages', style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted)),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.lg),
-                  const SectionHeader(title: 'Ask a customer on WhatsApp'),
+                  // Local copy of SectionHeader's style that wraps instead of overflowing at large text sizes.
+                  Text('ASK A CUSTOMER ON WHATSAPP', style: TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.8)),
                   const SizedBox(height: AppSpacing.sm),
                   WhatsAppRequestForm(
                     business: business,
@@ -63,10 +105,46 @@ class GetReviewsScreen extends ConsumerWidget {
   }
 }
 
+/// Visits to the review link in the last 7 days, and how many went on to Google.
+({int visits, int wentToGoogle}) linkVisitStats(List<ReviewVisit> visits, DateTime now) {
+  final since = now.subtract(const Duration(days: 7));
+  final recent = visits.where((v) => v.createdAt.isAfter(since)).toList();
+  return (visits: recent.length, wentToGoogle: recent.where((v) => v.openedGoogle).length);
+}
+
+/// Compact "Link visits" line under the QR card. Reads the same provider as the
+/// Visits tab; hidden while loading or when it cannot be loaded.
+class LinkVisitsLine extends ConsumerWidget {
+  const LinkVisitsLine({super.key, this.now});
+
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final visits = ref.watch(reviewVisitsProvider).value;
+    if (visits == null) return const SizedBox.shrink();
+    final s = linkVisitStats(visits, now ?? DateTime.now());
+    return Row(
+      children: [
+        const Icon(Icons.visibility_outlined, size: 18, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'Link visits this week: ${s.visits} · ${s.wentToGoogle} went to Google',
+            style: const TextStyle(fontSize: AppFont.chip, color: AppColors.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _PosterCard extends StatefulWidget {
-  const _PosterCard({required this.business});
+  const _PosterCard({required this.business, this.launch, this.now});
 
   final Business business;
+  final Future<bool> Function(Uri uri)? launch;
+  final DateTime? now;
 
   @override
   State<_PosterCard> createState() => _PosterCardState();
@@ -108,13 +186,13 @@ class _PosterCardState extends State<_PosterCard> {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
               child: Column(
                 children: [
-                  Text(b.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-                  if (b.city != null) Text(b.city!, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                  Text(b.name, textAlign: TextAlign.center, style: const TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800)),
+                  if (b.city != null) Text(b.city!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                   const SizedBox(height: 14),
                   Text(
                     'Share your experience\non Google',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.violet, height: 1.25),
+                    style: TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800, color: AppColors.violet, height: 1.25),
                   ),
                   const SizedBox(height: 14),
                   Container(
@@ -123,7 +201,7 @@ class _PosterCardState extends State<_PosterCard> {
                     child: QrImageView(data: link, size: 150, backgroundColor: Colors.white),
                   ),
                   const SizedBox(height: 10),
-                  const Text('Scan with your phone camera', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  const Text('Scan with your phone camera', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
                   const SizedBox(height: 10),
                   const BrandMark(size: 18),
                 ],
@@ -137,19 +215,39 @@ class _PosterCardState extends State<_PosterCard> {
                 SelectChip(label: label, selected: _format == format, onTap: () => setState(() => _format = format)),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              const Spacer(),
-              IconButton(
-                tooltip: 'Copy link',
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: link));
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Review link copied')));
-                },
-                icon: Icon(Icons.link_rounded, color: AppColors.violet),
-              ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
           GradientButton(label: 'Download poster PDF', icon: Icons.download_rounded, busy: _busy, onPressed: _download),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('copy-link-button'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: link));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Review link copied')));
+                  },
+                  icon: const Icon(Icons.link_rounded, size: 20),
+                  label: const Text('Copy link', maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('share-link-button'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => shareReviewLink(context, b, launch: widget.launch),
+                  icon: const Icon(Icons.share_rounded, size: 20),
+                  label: const Text('Share', maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          LinkVisitsLine(now: widget.now),
         ],
       ),
     );
@@ -190,13 +288,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
   bool get _phoneValid => isValidNumber(_country, _phone.text);
 
   Future<void> _pickCountry() async {
-    final code = await showSearchPicker<String>(
-      context,
-      title: 'Country code',
-      searchLabel: 'Search countries',
-      options: [for (final c in countries) KitOption(c.code, c.name, hint: '+${c.dial}')],
-      value: _country.code,
-    );
+    final code = await showCountryPicker(context, value: _country.code);
     if (code != null && mounted) setState(() => _country = countryOf(code));
   }
 
@@ -257,7 +349,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.phone_outlined, size: 20, color: AppColors.muted),
                     const SizedBox(width: 6),
-                    Text('+${_country.dial}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                    Text('+${_country.dial}', style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink)),
                     const Icon(Icons.expand_more, size: 18, color: AppColors.muted),
                   ]),
                 ),
@@ -268,7 +360,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(hintText: 'WhatsApp number'),
+                  decoration: const InputDecoration(hintText: 'Phone number'),
                 ),
               ),
             ],
@@ -276,7 +368,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
           if (showError)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(invalidNumberText(_country), style: const TextStyle(color: AppColors.danger, fontSize: 13)),
+              child: Text(invalidNumberText(_country), style: const TextStyle(color: AppColors.danger, fontSize: AppFont.chip)),
             ),
           const SizedBox(height: AppSpacing.md),
           Container(
@@ -285,9 +377,9 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('MESSAGE PREVIEW', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.violet700, letterSpacing: 0.8)),
+                Text('MESSAGE PREVIEW', style: TextStyle(fontSize: AppFont.caption, fontWeight: FontWeight.w800, color: AppColors.violet700, letterSpacing: 0.8)),
                 const SizedBox(height: 6),
-                Text(reviewRequestMessage(widget.business, customerName: _name.text), style: const TextStyle(fontSize: 14.5, height: 1.45)),
+                Text(reviewRequestMessage(widget.business, customerName: _name.text), style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
               ],
             ),
           ),
@@ -297,7 +389,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
           const Text(
             'You press send in your own WhatsApp. Only message customers who visited you.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted),
           ),
         ],
       ),

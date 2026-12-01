@@ -19,6 +19,8 @@ class Business {
     this.reviewLanguages = const ['en'],
     this.replyTone = 'friendly',
     this.replySettings = ReplySettings.none,
+    this.weeklyTargets,
+    this.postingTime,
   });
 
   final String id;
@@ -40,6 +42,35 @@ class Business {
   /// Per-rating AI reply length and language; missing key or column means defaults.
   final ReplySettings replySettings;
 
+  /// Weekly to-do targets saved on the account (keys reply, ask, photo, post;
+  /// each 1..50). Null when never set or the column does not exist yet; a
+  /// missing key then means that row's default.
+  final Map<String, int>? weeklyTargets;
+
+  /// Preferred posting time: none, morning, afternoon or evening. Null when
+  /// never set or the column does not exist yet.
+  final String? postingTime;
+
+  static const postingTimeValues = ['none', 'morning', 'afternoon', 'evening'];
+
+  /// Tolerant: ignores unknown keys and non-integers, clamps to 1..50, and
+  /// returns null when nothing usable is left (`{}`, junk, wrong type).
+  static Map<String, int>? parseWeeklyTargets(Object? raw) {
+    if (raw is! Map) return null;
+    final out = <String, int>{};
+    for (final k in const ['reply', 'ask', 'photo', 'post']) {
+      final v = raw[k];
+      if (v is int) {
+        out[k] = v.clamp(1, 50);
+      } else if (v is double && v.isFinite && v == v.truncateToDouble()) {
+        out[k] = v.toInt().clamp(1, 50);
+      }
+    }
+    return out.isEmpty ? null : out;
+  }
+
+  static String? parsePostingTime(Object? raw) => raw is String && postingTimeValues.contains(raw) ? raw : null;
+
   /// True once Google confirmed the owner manages this Business Profile.
   bool get isVerified => verifiedAt != null;
 
@@ -60,5 +91,7 @@ class Business {
         reviewLanguages: (json['review_languages'] as List?)?.cast<String>() ?? const ['en'],
         replyTone: json['reply_tone'] as String? ?? 'friendly',
         replySettings: ReplySettings.fromJson(json['reply_settings']),
+        weeklyTargets: parseWeeklyTargets(json['weekly_targets']),
+        postingTime: parsePostingTime(json['posting_time']),
       );
 }
