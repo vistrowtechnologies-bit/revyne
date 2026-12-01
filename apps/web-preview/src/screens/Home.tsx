@@ -38,6 +38,7 @@ function PlainBars({ data, height }: { data: Point[]; height: number }) {
     </div>
   );
 }
+import { ReconnectCard, isReconnect } from '../components/ReconnectGoogle';
 import SpotlightCard from '../components/reactbits/SpotlightCard';
 
 export default function HomeScreen() {
@@ -45,6 +46,9 @@ export default function HomeScreen() {
   const b = useBusiness();
   const user = useUser();
   const stats = useDashboard();
+  const gIns = useInsights({ days: 28 });
+  const gRev = useGoogleReviews();
+  const needsReconnect = b.isVerified && (isReconnect(gIns.error) || isReconnect(gRev.error));
   const name = firstName(user.user_metadata?.full_name as string | undefined);
 
   return (
@@ -69,6 +73,7 @@ export default function HomeScreen() {
         </div>
       </div>
       <Gap h={24} />
+      {needsReconnect && <><ReconnectCard /><Gap h={16} /></>}
 
       {stats.data ? (
         <Dashboard stats={stats.data} verified={b.isVerified} />
@@ -428,12 +433,12 @@ function WeekStrip({ stats, verified }: { stats: DashboardStats; verified: boole
   const [hidden, setHidden] = useState(() => {
     try { return localStorage.getItem('weekStripHidden') === key; } catch { return false; }
   });
+  const [open, setOpen] = useState(false);
   if (hidden || p.loading || p.done >= p.total) return null;
   const hide = () => {
     setHidden(true);
     try { localStorage.setItem('weekStripHidden', key); } catch { /* the strip just comes back next visit */ }
   };
-  const [open, setOpen] = useState(false);
   const go = () => setOpen(true);
   return (
     <div className="week-strip" role="region" aria-label="This week's progress">
