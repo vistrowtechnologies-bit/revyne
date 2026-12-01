@@ -1,5 +1,5 @@
 // lib/features/reviews/reviews_screen.dart + google_reviews/* + templates chips
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { DateFilter, FilterChips, PageHead } from '../components/kit';
 import { reviewsPerWeek } from '../lib/reviewTrend';
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
@@ -75,6 +75,50 @@ export default function ReviewsScreen() {
         <TabPanel id="private" className="tab-panel"><FeedbackList /></TabPanel>
         <TabPanel id="visits" className="tab-panel"><VisitList /></TabPanel>
       </Tabs>
+    </div>
+  );
+}
+
+/** Two swipeable cards (SCREEN_BRIEF Reviews item 1): the rating, then reviews per week. Dots show where you are.
+ *  Wide pages show both side by side (no dots); the narrow list pane and phones swipe. */
+function HeroCarousel({ rating, total, waiting, weeks, weekPoints, ariaWeeks }: { rating: number | null; total: number; waiting: number; weeks: number; weekPoints: { label: string; title: string; value: number; lines: string[] }[]; ariaWeeks: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [page, setPage] = useState(0);
+  const go = (i: number) => box.current?.scrollTo({ left: i * (box.current.clientWidth + 12), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  return (
+    <div className="hero-wrap">
+      <div className="hero-carousel" ref={box} onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 12)))} aria-label="Rating and reviews per week">
+        <GradientCard pad={20}>
+          <div className="row" style={{ gap: 16 }}>
+            <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1 }}>{rating == null ? '–' : rating.toFixed(1)}</span>
+            <div className="grow">
+              <Stars rating={rating == null ? 0 : Math.round(rating)} size={20} />
+              <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>Based on {total} rating{total === 1 ? '' : 's'}</div>
+            </div>
+            {waiting > 0 && (
+              <div style={{ padding: '8px 12px', background: 'rgba(255,255,255,.18)', borderRadius: 14, textAlign: 'center' }}>
+                <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{waiting}</div>
+                <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>to reply</div>
+              </div>
+            )}
+          </div>
+          <div className="trust on-dark">Read live from your Google profile</div>
+        </GradientCard>
+        <GradientCard pad={20}>
+          <div style={{ fontSize: 'var(--fs-card-title)', fontWeight: 800 }}>Reviews per week</div>
+          <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600, opacity: 0.9 }}>{weeks < 8 ? `Last ${weeks} weeks loaded` : 'Last 8 weeks'}</div>
+          {weeks >= 2 ? (
+            <Suspense fallback={<div style={{ height: 110 }} />}>
+              <HeroBars data={weekPoints} height={110} ariaLabel={`Google reviews per week: ${ariaWeeks}`} />
+            </Suspense>
+          ) : (
+            <div style={{ marginTop: 14, fontSize: 'var(--fs-body)' }}>A weekly chart shows once there are reviews from at least two weeks.</div>
+          )}
+        </GradientCard>
+      </div>
+      <div className="hero-dots" aria-label="Card pages">
+        {[0, 1].map((i) => <button key={i} className={page === i ? 'on' : ''} aria-label={`Show card ${i + 1} of 2`} aria-current={page === i ? 'true' : undefined} onClick={() => go(i)} />)}
+      </div>
     </div>
   );
 }
@@ -167,30 +211,14 @@ function GoogleInbox({ split }: { split: boolean }) {
     <>
       {all.length > 0 && (
         <>
-          <GradientCard pad={20}>
-            <div className="row" style={{ gap: 16 }}>
-              <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1 }}>{page.averageRating == null ? '–' : page.averageRating.toFixed(1)}</span>
-              <div className="grow">
-                <Stars rating={page.averageRating == null ? 0 : Math.round(page.averageRating)} size={20} />
-                <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>{page.totalCount} Google review{page.totalCount === 1 ? '' : 's'}</div>
-              </div>
-              {waiting > 0 && (
-                <div style={{ padding: '8px 12px', background: 'rgba(255,255,255,.18)', borderRadius: 14, textAlign: 'center' }}>
-                  <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{waiting}</div>
-                  <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>to reply</div>
-                </div>
-              )}
-            </div>
-            {weeks.length >= 2 && (
-              <div style={{ marginTop: 14 }}>
-                <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 700, opacity: 0.9 }}>Reviews per week{weeks.length < 8 ? ` (last ${weeks.length} weeks loaded)` : ' (last 8 weeks)'}</div>
-                <Suspense fallback={<div style={{ height: 90 }} />}>
-                  <HeroBars data={weekPoints} height={90} ariaLabel={`Google reviews per week: ${weeks.map((w) => w.count).join(', ')}`} />
-                </Suspense>
-              </div>
-            )}
-            <div className="trust on-dark">Read live from your Google profile</div>
-          </GradientCard>
+          <HeroCarousel
+            rating={page.averageRating}
+            total={page.totalCount}
+            waiting={waiting}
+            weeks={weeks.length}
+            weekPoints={weekPoints}
+            ariaWeeks={weeks.map((w) => w.count).join(', ')}
+          />
           <Gap h={16} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <FilterChips

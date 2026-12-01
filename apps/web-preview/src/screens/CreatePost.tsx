@@ -1,6 +1,8 @@
 // lib/features/google_content/create_post_screen.dart
 import { useRef, useState } from 'react';
-import { useBusiness, useStore, useSuggestion } from '../store';
+import { useBusiness, useScheduled, useStore, useSuggestion } from '../store';
+import { nextSlotTime } from '../lib/postingTime';
+import { usePostingTime } from '../lib/postingTimeStore';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { whenLabel } from '../lib/format';
@@ -39,6 +41,12 @@ export default function CreatePostScreen() {
   const sugQ = useSuggestion();
   const sug = sugId && sugQ.data?.id === sugId ? sugQ.data : null;
   const filled = useRef(false);
+  // From the Next post card's Edit: ?edit=<scheduled id>. Google does not let apps edit a scheduled post, so the old one
+  // is cancelled only after the new one has been scheduled (the owner confirms it again like any other post).
+  const editId = s.query.get('edit');
+  const sched = useScheduled();
+  const editing = editId ? sched.data?.find((x) => x.id === editId && x.status === 'pending') ?? null : null;
+  const editFilled = useRef(false);
   const [form, setForm] = useState<api.PostForm>({ type: 'STANDARD', summary: '', title: '', startDate: '', endDate: '', couponCode: '', terms: '', button: 'CALL', buttonUrl: '' });
   const set = (p: Partial<api.PostForm>) => setForm((f) => ({ ...f, ...p }));
   // ?topic=<text> (e.g. from a keyword's "Write a post about this") only prefills the brief, never the post text.
@@ -49,9 +57,15 @@ export default function CreatePostScreen() {
   const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
   const [scheduleAt, setScheduleAt] = useState<Date | null>(null);
   const [picking, setPicking] = useState(false);
+  const [slot] = usePostingTime();
   const [confirm, setConfirm] = useState(false);
   const [posting, setPosting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  if (editing && !editFilled.current) {
+    editFilled.current = true;
+    setForm((f) => ({ ...f, type: (editing.type as api.PostForm['type']) ?? 'STANDARD', summary: editing.summary, title: editing.title ?? '' }));
+    setScheduleAt(editing.publishAt > new Date() ? editing.publishAt : null);
+  }
   if (sug && !filled.current) {
     filled.current = true;
     setForm((f) => ({ ...f, type: 'STANDARD', summary: sug.summary }));
@@ -87,6 +101,8 @@ export default function CreatePostScreen() {
         invalidate('scheduled', 'activity');
         toast('Scheduled. RevYne will post it at the time you picked.');
       }
+      if (editing) await api.cancelScheduled(editing.id).catch(() => {}); // best effort: the new post already went through
+      invalidate('scheduled');
       if (sugId) {
         // Best effort: the post already went through, so never fail it over this.
         await api.markSuggestionUsed(sugId).catch(() => {});
@@ -104,6 +120,11 @@ export default function CreatePostScreen() {
       <AppBar title="New Google post" maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680 }}>
         <Gap h={8} />
+        {editing && (
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '10px 14px', background: 'var(--violet50)', borderRadius: 12, marginBottom: 12 }}>
+            You are changing a scheduled post. The old one is cancelled when you schedule this one.{editing.mediaPath ? ' Add its photo again if you want one.' : ''}
+          </div>
+        )}
         <div className="row" style={{ gap: 8 }}>
           {api.POST_TYPES.map((x) => <SelectChip key={x.api} label={x.label} selected={t === x.api} onClick={() => set({ type: x.api })} />)}
         </div>
@@ -199,7 +220,7 @@ export default function CreatePostScreen() {
         <Gap h={8} />
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <SelectChip label="Post now" selected={!scheduleAt} onClick={() => setScheduleAt(null)} />
-          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : 'Schedule'} selected={!!scheduleAt} onClick={() => setPicking(true)} />
+          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : 'Schedule'} selected={!!scheduleAt} onClick={() => { if (!scheduleAt) setScheduleAt(nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3)); setPicking(true); }} />
         </div>
         {picking && (
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
@@ -209,7 +230,7 @@ export default function CreatePostScreen() {
               style={{ maxWidth: 280 }}
               min={localInput(new Date(Date.now() + 10 * 60e3))}
               max={localInput(new Date(Date.now() + 90 * 864e5))}
-              defaultValue={localInput(scheduleAt ?? new Date(Date.now() + 3600e3))}
+              defaultValue={localInput(scheduleAt ?? nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3))}
               onChange={(e) => {
                 if (!e.target.value) return;
                 const at = new Date(e.target.value);

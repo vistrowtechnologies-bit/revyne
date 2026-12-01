@@ -76,6 +76,7 @@ export function CardLoading({ lines = 3 }: { lines?: number }) {
 export function ChangeBadge({ now, before, onDark }: { now: number; before?: number | null; onDark?: boolean }) {
   const pct = percentChange(now, before);
   if (pct == null) return null;
+  if (pct === 0) return <span style={{ color: onDark ? '#fff' : 'var(--muted)', fontWeight: 800, fontSize: 'var(--fs-chip)' }}>0%</span>;
   const up = pct >= 0;
   return <span style={{ color: onDark ? '#fff' : up ? 'var(--success)' : 'var(--danger)', fontWeight: 800, fontSize: 'var(--fs-chip)' }}>{up ? '▲' : '▼'} {Math.abs(pct)}%</span>;
 }

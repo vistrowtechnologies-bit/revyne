@@ -476,3 +476,8 @@ main:focus, main:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Phone notice: the web app is desktop only; phones are sent to the Android app */
+.phone-notice { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 20px; background: var(--bg); }
+.pn-card { width: 100%; max-width: 420px; padding: 28px 24px; background: #fff; border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-card); display: flex; flex-direction: column; align-items: flex-start; }
+.pn-card a.btn-primary { text-decoration: none; }

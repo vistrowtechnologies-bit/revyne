@@ -10,7 +10,7 @@ import '../styles.nav.css';
 
 type Entry = { icon: string; label: string; route: string; query?: string };
 export const MENU: Entry[] = [
-  { icon: 'storefront', label: 'Manage Google Profile', route: 'google' },
+  { icon: 'storefront', label: 'Google Profile', route: 'google' },
   { icon: 'description', label: 'Reports', route: 'report' },
   { icon: 'insights', label: 'Google stats', route: 'stats' },
   { icon: 'search', label: 'Keywords', route: 'keywords' },

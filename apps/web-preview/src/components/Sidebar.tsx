@@ -3,12 +3,12 @@
 import { type Route, useBusiness, useFeedback, useNotifications, useStore, useUser } from '../store';
 import { supabase } from '../lib/supabase';
 import { BrandMark, Icon } from '../ui';
-import { UserAvatar } from '../widgets';
+import { NotificationBell, UserAvatar } from '../widgets';
 import '../styles.sidebar.css';
 
 type Item = { route: Route; icon: string; label: string; badge?: 'messages' | 'notifications'; section?: string };
 // Order chosen by the owner (27 Nov, CLONE_SPEC 4.1): the five tabs first, then Google, then settings.
-// Notifications is kept (the owner's list leaves it out, but the bell is not on every desktop page).
+// Notifications is not a menu item (owner's list, 28 Nov): the bell next to the logo opens the same panel on every page.
 const GROUPS: { title: string; items: Item[] }[] = [
   { title: 'Main', items: [
     { route: 'home', icon: 'home', label: 'Home' },
@@ -18,7 +18,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { route: 'photos', icon: 'photo_library', label: 'Photos' },
   ] },
   { title: 'Google profile', items: [
-    { route: 'google', icon: 'storefront', label: 'Google profile' },
+    { route: 'google', icon: 'storefront', label: 'Google Profile' },
     { route: 'report', icon: 'description', label: 'Reports' },
     { route: 'stats', icon: 'insights', label: 'Google stats' },
     { route: 'keywords', icon: 'search', label: 'Keywords' },
@@ -28,7 +28,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
     { route: 'account', icon: 'tune', label: 'Preferences', section: 'preferences' },
     { route: 'templates', icon: 'bookmarks', label: 'Reply templates' },
     { route: 'activity', icon: 'history', label: 'Activity log' },
-    { route: 'notifications', icon: 'notifications', label: 'Notifications', badge: 'notifications' },
     { route: 'account', icon: 'person', label: 'Account' },
   ] },
 ];
@@ -47,7 +46,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar" aria-label="Main menu">
-      <div className="sb-brand"><BrandMark size={30} /></div>
+      <div className="sb-brand row"><BrandMark size={30} /><div className="grow" /><NotificationBell /></div>
       <div className="sb-biz">
         <div className="sb-biz-name ellipsis" title={b.name}>{b.name}</div>
         <div className="sb-biz-sub">

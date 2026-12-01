@@ -16,6 +16,8 @@ export function Preferences(p: {
   onSave: () => void;
   saveLabel?: string;
   compact?: boolean;
+  /** Account edits the tone as its own pencil field, so the form leaves it out. */
+  hideTone?: boolean;
 }) {
   const [text, setText] = useState('');
   const atLimit = p.products.length >= MAX_PRODUCTS;
@@ -62,6 +64,7 @@ export function Preferences(p: {
           </span>
         ))}
       </div>
+      {!p.hideTone && (<>
       <Gap h={24} />
       <SectionHeader title={p.compact ? 'Reply tone' : 'How should replies sound?'} />
       <Gap h={8} />
@@ -84,6 +87,7 @@ export function Preferences(p: {
           ))}
         </div>
       )}
+      </>)}
       <Gap h={p.compact ? 24 : 16} />
       <SectionHeader title="Review languages for customers" />
       {!p.compact && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{p.languages.length} selected (up to {MAX_REVIEW_LANGUAGES})</div>}

@@ -29,3 +29,23 @@ export function openWhatsApp(text: string, phone?: string, opts?: { internationa
   const to = digits ? (digits.length === 10 && !opts?.international ? `91${digits}` : digits) : '';
   window.open(`https://wa.me/${to}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
+
+/** Shares a link with the device's own share sheet (phones, some browsers). Where there is none the link is copied.
+ *  Returns what happened so the screen can say it plainly. The owner chooses who gets it; nothing is sent from here. */
+export async function shareLink(opts: { title: string; text: string; url: string }): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  if (typeof navigator.share === 'function') { // not-an-icon
+    try {
+      await navigator.share(opts);
+      return 'shared';
+    } catch (e) {
+      if ((e as DOMException)?.name === 'AbortError') return 'cancelled'; // the owner closed the share sheet
+      // any other error: fall through to copying
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(opts.url);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

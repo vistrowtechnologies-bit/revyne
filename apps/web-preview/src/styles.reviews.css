@@ -25,3 +25,15 @@
 }
 @keyframes pane-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .review-pane-card { animation: none; } }
+
+/* Two swipeable cards with dots (SCREEN_BRIEF Reviews 1). Side by side on a wide page, swipe elsewhere. */
+.hero-carousel { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; position: relative; }
+.hero-carousel::-webkit-scrollbar { display: none; }
+.hero-carousel > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.hero-dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.hero-dots button { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--violet200); transition: background var(--t-fast), width var(--t-fast); }
+.hero-dots button.on { background: var(--violet); width: 20px; border-radius: 4px; }
+@media (min-width: 900px) { .page.reviews-page:not(.split) .hero-carousel { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .page.reviews-page:not(.split) .hero-dots { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-dots button { transition: none; } }
+.hero-dots button { position: relative; }
+.hero-dots button::after { content: ''; position: absolute; inset: -8px -6px; } /* 24 px tap area, same visible dot */

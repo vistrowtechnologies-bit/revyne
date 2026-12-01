@@ -36,3 +36,11 @@
 .ws-bar span { display: block; height: 100%; background: var(--violet); border-radius: 2px; }
 @media (min-width: 900px) { .week-strip { display: none; } }
 @media (max-width: 899px) { .page.home { padding-bottom: 196px; } } /* room under the last card for the progress strip */
+
+/* Weekly to-do: a thin progress bar per row, and the targets sheet */
+.week-mini { height: 4px; border-radius: 2px; background: var(--violet100); overflow: hidden; margin-top: 6px; max-width: 220px; }
+.week-mini span { display: block; height: 100%; background: var(--violet); border-radius: 2px; }
+.week-row.done .week-mini span { background: var(--success); }
+.target-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.target-row:first-child { border-top: 0; }
+.target-n { min-width: 36px; text-align: center; font-size: var(--fs-section); font-weight: 800; }

@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useBusiness } from '../store';
 import { reviewLink } from '../lib/supabase';
-import { openWhatsApp, reviewRequestMessage } from '../lib/options';
+import { openWhatsApp, reviewRequestMessage, shareLink } from '../lib/options';
 import { downloadPoster } from '../lib/pdf';
-import { BrandMark, Card, Gap, GradientButton, Icon, IconTile, SectionHeader, SelectChip, useToast } from '../ui';
+import { BrandMark, Card, EmptyState, Gap, GradientButton, Icon, IconTile, SectionHeader, SelectChip, useToast } from '../ui';
 import { SettingsSheet } from './Account';
 import { SearchPicker } from '../components/kit';
-import { COUNTRIES, countryOf, isValidNumber, waNumber } from '../lib/phone';
+import { countryOf, isValidNumber, pickerOrder, waNumber } from '../lib/phone';
 import { useDashboard, useReviewRequests, useStore } from '../store';
 import { deleteReviewRequest, logReviewRequest } from '../lib/api';
 import { invalidate } from '../lib/query';
@@ -32,9 +32,8 @@ export default function GetReviewsScreen() {
           <WhatsAppForm />
           <Gap h={16} />
           <RecentRequests />
-          {/* Desktop (D1.2): the right column also holds the link and the review-page settings,
-              so the page reads as one workspace. Phones keep the original order. */}
-          <div className="show-wide">
+          {/* The link, review-page settings and link visits show on every width (SCREEN_BRIEF Get Reviews 2 and 5). */}
+          <div>
             <Gap h={24} />
             <SectionHeader title="Your review link" />
             <Gap h={8} />
@@ -52,6 +51,13 @@ export default function GetReviewsScreen() {
       </div>
     </div>
   );
+}
+
+/** Share button: the device's share sheet, or copy where there is none. */
+async function share(name: string, link: string, toast: (m: string) => void) {
+  const r = await shareLink({ title: `Review ${name}`, text: reviewRequestMessage(name, link), url: link });
+  if (r === 'copied') toast('Review link copied. Paste it where you want to share it.');
+  else if (r === 'failed') toast('Could not share the link. Copy it from the review link box.');
 }
 
 function PosterCard() {
@@ -83,6 +89,7 @@ function PosterCard() {
       <div className="row" style={{ gap: 8 }}>
         {(['A5', 'A4'] as const).map((f) => <SelectChip key={f} label={f} selected={format === f} onClick={() => setFormat(f)} />)}
         <div className="grow" />
+        <button className="tbtn" onClick={() => share(b.name, link, toast)}><Icon name="share" />Share link</button>
         <button className="ibtn" title="Copy link" onClick={() => { navigator.clipboard?.writeText(link); toast('Review link copied'); }}>
           <Icon name="link" color="var(--violet)" />
         </button>
@@ -139,7 +146,7 @@ function WhatsAppForm() {
         <SearchPicker
           title="Country code"
           searchLabel="Search countries"
-          options={COUNTRIES.map((x) => ({ value: x.code, label: x.name, hint: `+${x.dial}` }))}
+          options={pickerOrder().map((x) => ({ value: x.code, label: x.name, hint: `+${x.dial}` }))}
           value={country}
           onPick={(v) => { setCountry(v); setPicking(false); }}
           onClose={() => setPicking(false)}
@@ -187,6 +194,9 @@ function LinkCard() {
           <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }} title={link}>{link}</div>
           <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Every rating gets the option to post on Google.</div>
         </div>
+        <button className="ibtn" title="Share link" aria-label="Share link" onClick={() => share(b.name, link, toast)}>
+          <Icon name="share" color="var(--violet)" />
+        </button>
         <button className="ibtn" title="Copy link" onClick={() => { navigator.clipboard?.writeText(link); toast('Review link copied'); }}>
           <Icon name="content_copy" color="var(--violet)" />
         </button>
@@ -263,14 +273,15 @@ function RecentRequests() {
     <div className="col">
       <SectionHeader title="Recent requests" />
       <Gap h={8} />
+      {q.data && q.data.length === 0 && !q.error ? (
+        <EmptyState icon="send" title="Start collecting reviews" body="Send your first request: type a number above and open WhatsApp. Each request is listed here so you can see who you asked." />
+      ) : (
       <Card pad={q.data && q.data.length ? '6px 0' : 16}>
         {q.error ? (
           <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Couldn't load your requests. <button className="tbtn" onClick={q.reload}>Try again</button></div>
         ) : !q.data ? (
           <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Loading…</div>
-        ) : q.data.length === 0 ? (
-          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Requests you open in WhatsApp show here, so you can see who you asked.</div>
-        ) : (
+        ) : q.data.length === 0 ? null : (
           shown.map((r) => (
             <div key={r.id} className="row req-row">
               <div className="grow" style={{ minWidth: 0 }}>
@@ -285,6 +296,7 @@ function RecentRequests() {
           ))
         )}
       </Card>
+      )}
       <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>Only you can see this list. Entries are deleted after 90 days.</div>
       {del && (
         <ConfirmDialog

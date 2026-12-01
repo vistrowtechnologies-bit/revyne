@@ -10,7 +10,7 @@ export const REPLY_TONES: Record<string, string> = {
 };
 
 export type ReplyLength = "auto" | "ultra_short" | "short" | "medium" | "long";
-export type ReplyLanguage = "same" | "en" | "hi" | "hinglish";
+export type ReplyLanguage = "same" | "en" | "hi" | "hinglish" | "mr" | "gu" | "ta" | "te" | "kn" | "ml" | "bn" | "pa" | "or" | "ur";
 export type ReplyGroupSettings = { length?: ReplyLength; language?: ReplyLanguage };
 /** businesses.reply_settings: "high" = 3 to 5 stars (and unrated), "low" = 1 to 2 stars. */
 export type ReplySettings = { high?: ReplyGroupSettings; low?: ReplyGroupSettings };
@@ -36,6 +36,17 @@ const LANGUAGES: Record<Exclude<ReplyLanguage, "same">, string> = {
   en: "Reply in English.",
   hi: "Reply in Hindi, written in Devanagari script.",
   hinglish: "Reply in Hinglish: Hindi written in Latin (English) letters, mixed with common English words, as people text in India.",
+  // More languages (owner, 28 Nov): the same ten Indian languages the review page offers, each in its own script.
+  mr: "Reply in Marathi, written in Devanagari script.",
+  gu: "Reply in Gujarati, written in Gujarati script.",
+  ta: "Reply in Tamil, written in Tamil script.",
+  te: "Reply in Telugu, written in Telugu script.",
+  kn: "Reply in Kannada, written in Kannada script.",
+  ml: "Reply in Malayalam, written in Malayalam script.",
+  bn: "Reply in Bengali, written in Bengali script.",
+  pa: "Reply in Punjabi, written in Gurmukhi script.",
+  or: "Reply in Odia, written in Odia script.",
+  ur: "Reply in Urdu, written in Urdu (Nastaliq) script.",
 };
 
 /** The settings group a rating belongs to: 1-2 stars = low; 3-5 stars and unrated = high. */

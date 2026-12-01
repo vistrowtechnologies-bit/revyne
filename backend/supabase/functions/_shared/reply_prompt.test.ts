@@ -92,3 +92,17 @@ test("unknown or malformed values fall back to the previous behaviour", () => {
   assert.deepEqual(groupSettings(null, 1), { length: "auto", language: "same" });
   assert.deepEqual(groupSettings({ low: { length: "medium" } }, 2), { length: "medium", language: "same" });
 });
+
+test("the ten added Indian languages are accepted and each draft names its language and script", () => {
+  const expected: Record<string, RegExp> = {
+    mr: /Marathi.*Devanagari/, gu: /Gujarati.*Gujarati script/, ta: /Tamil.*Tamil script/, te: /Telugu.*Telugu script/, kn: /Kannada.*Kannada script/,
+    ml: /Malayalam.*Malayalam script/, bn: /Bengali.*Bengali script/, pa: /Punjabi.*Gurmukhi/, or: /Odia.*Odia script/, ur: /Urdu.*Nastaliq/,
+  };
+  for (const [code, re] of Object.entries(expected)) {
+    assert.deepEqual(groupSettings({ high: { language: code as never } }, 5), { length: "auto", language: code });
+    const p = buildReplyPrompt({ ...base, rating: 5, comment: "Great", settings: { high: { language: code as never } } }).instructions;
+    assert.match(p, re, code);
+  }
+  // a language that is still not offered falls back to the review's language
+  assert.deepEqual(groupSettings({ high: { language: "fr" as never } }, 5), { length: "auto", language: "same" });
+});

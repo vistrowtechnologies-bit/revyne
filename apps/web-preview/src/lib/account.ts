@@ -14,7 +14,7 @@ const titleCase = (s: string) => s.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) =
 
 export function planView(sub: Subscription | null, now: Date): PlanView {
   if (!sub || sub.plan === 'free') {
-    return { name: 'Free plan', pill: 'Free', tone: 'neutral', lines: ['No payment method is on file and nothing is charged.', "Paid plans aren't available yet."] };
+    return { name: 'Free plan', pill: 'Free', tone: 'neutral', lines: ['No payment method is on file and nothing is charged.'] };
   }
   const name = `${titleCase(sub.plan)} plan`;
   const end = sub.periodEnd;
@@ -57,4 +57,14 @@ export function googleItems(p: { description: string; phone: string; website: st
     { key: 'hours', label: 'Opening hours', value: p.hours.length ? 'Set' : '', filled: p.hours.length > 0 },
     { key: 'category', label: 'Category', value: p.primaryCategory ?? '', filled: !!p.primaryCategory },
   ];
+}
+
+export const PLAY_PAYMENTS = 'https://play.google.com/store/account/orderhistory'; // not-an-icon
+
+/** The "Billing history" card (SCREEN_BRIEF My plan): RevYne has no payment list of its own yet, so it says where the
+ *  payments really are and never shows made-up amounts. */
+export function billingHistory(sub: Subscription | null): { lines: string[]; url?: string; linkLabel?: string } {
+  if (!sub || sub.plan === 'free') return { lines: ['No payments yet. Nothing has been charged.'] };
+  if (sub.provider === 'google_play') return { lines: ['Your payments and receipts are in Google Play.'], url: PLAY_PAYMENTS, linkLabel: 'Open payments in Google Play' };
+  return { lines: ['To see your payments or get a receipt, contact support.'] };
 }

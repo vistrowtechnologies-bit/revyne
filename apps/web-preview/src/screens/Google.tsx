@@ -71,7 +71,7 @@ export default function GoogleScreen() {
   return (
     <div className="page google-page">
       <div className="row">
-        <h1 className="h-medium grow">Google Profile</h1>
+        <h1 className="h-medium grow">Manage Google Profile</h1>
         {verified && (
           <div className="page-action"><button className="btn-primary" onClick={() => s.go('new-post')}><Icon name="edit_note" />Create post</button></div>
         )}

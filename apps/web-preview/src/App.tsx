@@ -38,8 +38,8 @@ const NAV: { route: Route; icon: string; label: string }[] = [
 ];
 
 const TITLES: Record<Route, string> = {
-  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', posts: 'Posts', photos: 'Photos', keywords: 'Keywords', google: 'Google profile', account: 'Account', stats: 'Google stats',
-  report: 'Monthly report', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
+  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', posts: 'Posts', photos: 'Photos', keywords: 'Keywords', google: 'Manage Google Profile', account: 'Account', stats: 'Google stats',
+  report: 'Reports', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
 };
 
 export function Shell() {

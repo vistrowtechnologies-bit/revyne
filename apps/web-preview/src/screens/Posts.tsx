@@ -44,7 +44,8 @@ export default function PostsScreen() {
   const posts = usePosts();
   const sched = useScheduled();
   const idea = useSuggestion();
-  const [tab, setTab] = useState<Tab>('ideas');
+  const asked = s.query.get('tab');
+  const [tab, setTab] = useState<Tab>(asked === 'scheduled' || asked === 'posted' || asked === 'not_posted' ? asked : 'ideas');
   const [ideaChip, setIdeaChip] = useState<IdeaStatus>('new');
   const [range, setRange] = useState<Range>('all');
   const [open, setOpen] = useState<Item | null>(null);

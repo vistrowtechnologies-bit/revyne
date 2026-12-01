@@ -3,15 +3,19 @@
 import { useState, type ReactNode } from 'react';
 import { weeklyProgress, weeklyTasks } from '../lib/weekly';
 import '../styles.home.css';
-import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, usePhotos, useProfile, useScheduled, useStore, useUser } from '../store';
-import { activityDisplay, weekDelta, type DashboardStats } from '../lib/api';
+import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, usePhotos, useProfile, useScheduled, useMediaLink, useReviewRequests, useStore, useUser } from '../store';
+import { activityDisplay, cancelScheduled, weekDelta, type DashboardStats } from '../lib/api';
 import { clock, count, dayLabel, firstName, greeting, MONTHS, shortDate, timeAgo, whenLabel } from '../lib/format';
+import { invalidate } from '../lib/query';
 import { DateFilter } from '../components/kit';
 import WeeklyIdea from '../components/WeeklyIdea';
+import WeeklyTargetsSheet from '../components/WeeklyTargets';
 import { completionSteps, progress } from '../lib/completion';
+import { useTargets } from '../lib/weeklyTargets';
+import { Sheet } from '../ui';
 import { postTypeLabel } from '../lib/api';
-import { Card, EmptyState, Gap, GradientButton, GradientCard, Icon, IconTile, InitialsAvatar, ScoreRing, StatusPill, Stars } from '../ui';
-import { HomeSkeleton, ListSkeleton, NotificationBell, Sk } from '../widgets';
+import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, GradientCard, Icon, IconTile, InitialsAvatar, ScoreRing, StatusPill, Stars, useToast } from '../ui';
+import { HomeSkeleton, ListSkeleton, Sk } from '../widgets';
 import { ChangeBadge } from '../widgets';
 import CountUp from '../components/reactbits/CountUp';
 import { lazy, Suspense } from 'react';
@@ -62,7 +66,6 @@ export default function HomeScreen() {
           <button className="obtn" style={{ width: 'auto', minHeight: 44, padding: '0 18px', fontSize: 'var(--fs-card-title)' }} onClick={() => s.go('report')}>
             <Icon name="description" />Monthly report
           </button>
-          <NotificationBell />
         </div>
       </div>
       <Gap h={24} />
@@ -325,26 +328,53 @@ function GooglePerformance() {
  *  owner confirmed it, so this shows when it goes out, never an auto-post countdown. */
 function NextPost() {
   const s = useStore();
+  const toast = useToast();
   const q = useScheduled();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const next = q.data?.find((x) => x.status === 'pending' || x.status === 'publishing');
+  const photo = useMediaLink(next?.mediaPath);
   if (!q.data) return null;
-  const next = q.data.find((x) => x.status === 'pending' || x.status === 'publishing');
   const failed = q.data.filter((x) => x.status === 'failed').length;
+  const cancel = async () => {
+    if (!next) return;
+    setBusy(true);
+    try {
+      await cancelScheduled(next.id);
+      invalidate('scheduled', 'profile', 'activity');
+      toast('Scheduled post cancelled.');
+    } catch (e) {
+      toast((e as Error).message || 'Could not cancel right now. Please try again.');
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  };
   return (
     <Section title="Next post" action="All posts" onAction={() => s.go('posts')}>
       <Card pad={18}>
         {next ? (
-          <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
-            <IconTile icon="event_available" />
-            <div className="grow" style={{ minWidth: 0 }}>
-              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-                <StatusPill label={next.status === 'publishing' ? 'Posting now' : 'Scheduled'} bg="var(--violet50)" fg="var(--violet700)" dot />
-                <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{postTypeLabel(next.type)} · {whenLabel(next.publishAt)}</span>
+          <>
+            <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
+              {photo.data ? <div className="post-thumb"><img src={photo.data} alt="" /></div> : <IconTile icon="event_available" />}
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                  <StatusPill label={next.status === 'publishing' ? 'Posting now' : 'Scheduled'} bg="var(--violet50)" fg="var(--violet700)" dot />
+                  <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{postTypeLabel(next.type)}</span>
+                </div>
+                <div style={{ fontWeight: 700, fontSize: 'var(--fs-body)', color: 'var(--amber-ink)', marginTop: 6 }}>Scheduled for {whenLabel(next.publishAt)}</div>
+                {next.title && <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>{next.title}</div>}
+                <div className="clamp" style={{ WebkitLineClamp: 2, fontSize: 'var(--fs-body)', marginTop: 4 }}>{next.summary}</div>
               </div>
-              {next.title && <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)', marginTop: 6 }}>{next.title}</div>}
-              <div className="clamp" style={{ WebkitLineClamp: 2, fontSize: 'var(--fs-body)', marginTop: 4 }}>{next.summary}</div>
-              <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>You approved this post when you scheduled it. Cancel it any time before it goes out.</div>
             </div>
-          </div>
+            <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 10 }}>You approved this post when you scheduled it. Cancel it any time before it goes out.</div>
+            {next.status === 'pending' && (
+              <div className="row" style={{ gap: 8, marginTop: 12 }}>
+                <button className="btn-card" onClick={() => s.go('new-post', `edit=${next.id}`)}><Icon name="edit" />Edit</button>
+                <button className="btn-card danger" disabled={busy} onClick={() => setConfirm(true)}>Cancel</button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="row" style={{ gap: 14 }}>
             <IconTile icon="edit_note" />
@@ -356,31 +386,36 @@ function NextPost() {
           </div>
         )}
         {failed > 0 && (
-          <button className="row next-failed" onClick={() => s.go('google')}>
+          <button className="row next-failed" onClick={() => s.go('posts', 'tab=not_posted')}>
             <Icon name="info" size={18} color="var(--danger)" />
             <span className="grow">{failed} post{failed === 1 ? '' : 's'} couldn't be published in the last 7 days</span>
             <Icon name="chevron_right" size={18} color="var(--muted)" />
           </button>
         )}
       </Card>
+      {confirm && (
+        <ConfirmDialog title="Cancel this scheduled post?" body="It won't be posted on Google." action="Cancel post" danger onCancel={() => setConfirm(false)} onConfirm={cancel} />
+      )}
     </Section>
   );
 }
 
 /** D2 "This week": a short checklist from data Home already loads (no extra Google calls). */
 /** This week's to-do tasks and progress, from data Home already loads (shared by the card and the strip). */
-function useWeek(d: DashboardStats, verified: boolean) {
+function useWeek(_d: DashboardStats, verified: boolean) {
   const gr = useGoogleReviews();
   const act = useActivity();
+  const req = useReviewRequests();
+  const [targets, saveTargets] = useTargets();
   const tasks = weeklyTasks({
     now: new Date(),
     verified,
     reviewsWaiting: verified ? (gr.data ? gr.data.reviews.filter((r) => r.needsReply).length : gr.error ? 0 : null) : null,
-    unreadMessages: d.unreadFeedback,
-    visits7d: d.visits7d,
+    requests: req.data ? req.data.map((r) => r.createdAt) : req.error ? [] : null,
     activity: act.data ? act.data.map((a) => ({ kind: a.kind, at: a.at })) : act.error ? [] : null,
+    targets,
   });
-  return { tasks, p: weeklyProgress(tasks) };
+  return { tasks, p: weeklyProgress(tasks), targets, saveTargets };
 }
 
 /** Calm progress strip above the tab bar (phones, SCREEN_BRIEF Blinkit and Zepto 6): "3 of 5 done this week".
@@ -398,7 +433,8 @@ function WeekStrip({ stats, verified }: { stats: DashboardStats; verified: boole
     setHidden(true);
     try { localStorage.setItem('weekStripHidden', key); } catch { /* the strip just comes back next visit */ }
   };
-  const go = () => document.querySelector('.week-early')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); // not-an-icon
+  const [open, setOpen] = useState(false);
+  const go = () => setOpen(true);
   return (
     <div className="week-strip" role="region" aria-label="This week's progress">
       <button className="ws-main" onClick={go}>
@@ -406,13 +442,19 @@ function WeekStrip({ stats, verified }: { stats: DashboardStats; verified: boole
         <span className="ws-bar" aria-hidden><span style={{ width: `${(p.done / p.total) * 100}%` }} /></span>
       </button>
       <button className="ibtn" aria-label="Hide for this week" onClick={hide}><Icon name="close" size={18} /></button>
+      {open && (
+        <Sheet label="Weekly to-do" onClose={() => setOpen(false)}>
+          <ThisWeek stats={stats} verified={verified} onNavigate={() => setOpen(false)} />
+        </Sheet>
+      )}
     </div>
   );
 }
 
-function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boolean }) {
+function ThisWeek({ stats: d, verified, onNavigate }: { stats: DashboardStats; verified: boolean; onNavigate?: () => void }) {
   const s = useStore();
-  const { tasks, p } = useWeek(d, verified);
+  const { tasks, p, targets, saveTargets } = useWeek(d, verified);
+  const [editing, setEditing] = useState(false);
   const firstOpen = tasks.find((t) => t.done === false)?.key; // one strong action per card: only the first open task
   return (
     <Section title="Weekly to-do">
@@ -421,6 +463,7 @@ function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boo
           <div className="row" style={{ gap: 8 }}>
             <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{p.loading ? 'Checking…' : `${p.done} of ${p.total} done`}</span>
             <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Last 7 days</span>
+            <button className="tbtn" style={{ padding: '4px 8px' }} onClick={() => setEditing(true)}>Targets</button>
           </div>
           <div className="week-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done} aria-label="Weekly to-do: tasks done">
             <span style={{ width: `${(p.done / p.total) * 100}%` }} />
@@ -432,15 +475,17 @@ function ThisWeek({ stats: d, verified }: { stats: DashboardStats; verified: boo
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="week-title">{t.title}</div>
               <div className="muted ellipsis" style={{ fontSize: 'var(--fs-chip)' }}>{t.detail}</div>
+              {t.count != null && t.key !== 'connect' && <div className="week-mini" aria-hidden><span style={{ width: `${Math.min(100, (t.count / t.target) * 100)}%` }} /></div>}
             </div>
             {!t.done && (
-              <button className={`${t.key === firstOpen ? 'btn-card' : 'tbtn'} week-go`} onClick={() => s.go(t.action.route, t.action.query)}>
+              <button className={`${t.key === firstOpen ? 'btn-card' : 'tbtn'} week-go`} onClick={() => { onNavigate?.(); s.go(t.action.route, t.action.query); }}>
                 {t.action.label}
               </button>
             )}
           </div>
         ))}
       </Card>
+      {editing && <WeeklyTargetsSheet targets={targets} onSave={saveTargets} onClose={() => setEditing(false)} />}
     </Section>
   );
 }

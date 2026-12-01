@@ -159,4 +159,6 @@ export const useTemplates = () => {
   return useQuery('templates', () => api.templates(b.id));
 };
 export const useMyPhoto = () => useQuery('photo', api.myPhotoUrl);
+/** The picture of a scheduled post, when RevYne holds one and the owner may read it. */
+export const useMediaLink = (path?: string | null) => useQuery(path ? `media:${path}` : null, () => api.signedMediaLink(path!));
 export const useSubscription = () => useQuery('subscription', api.mySubscription);

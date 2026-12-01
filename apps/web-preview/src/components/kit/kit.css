@@ -71,7 +71,7 @@
 .kit-search-input { flex: 1; border: 0; outline: none; font: inherit; font-size: var(--fs-card-title); background: transparent; min-width: 0; }
 /* The surrounding field shows focus; the inner box must not draw a second outline. */
 .kit-search-input:focus, .kit-search-input:focus-visible, .kit-search-input[data-focused] { outline: none; box-shadow: none; border: 0; }
-.kit-picker-list { overflow-y: auto; max-height: min(60vh, 480px); padding: 0 8px; }
+.kit-picker-list { overflow-y: auto; height: min(52vh, 420px); padding: 0 8px; }
 .kit-picker-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; text-align: left; font: inherit; font-size: var(--fs-card-title); font-weight: 600; color: var(--ink); cursor: pointer; }
 .kit-picker-item:hover, .kit-picker-item:focus-visible { background: var(--violet50); }
 .kit-picker-item:focus-visible { outline: 2px solid var(--violet); outline-offset: -2px; }
@@ -123,9 +123,37 @@
 .btn-card:disabled { opacity: .55; cursor: default; }
 .btn-card:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 span.btn-card { cursor: inherit; }
+.btn-card.danger { border-color: var(--danger); color: var(--danger); }
+.btn-card.danger:hover:not(:disabled) { background: var(--danger-bg, rgba(220, 38, 38, 0.08)); }
 @media (prefers-reduced-motion: reduce) { .btn-card { transition: none; } }
 
 /* Sticky confirm bars: the main action of a long sheet or page stays reachable */
 .sticky-actions { position: sticky; bottom: 0; z-index: 3; margin: 16px -4px 0; padding: 12px 4px 4px; background: linear-gradient(to top, #fff 75%, rgba(255,255,255,0)); }
 .sticky-actions.on-page { margin: 24px 0 0; background: linear-gradient(to top, var(--bg) 75%, rgba(247,246,252,0)); }
 @media (max-width: 899px) { .sticky-actions.on-page { bottom: 106px; } } /* 12 px above the raised Get Reviews button (its top is 94 px up) */
+
+/* Reply length slider (four stops) */
+.rs-slider { width: 100%; margin: 14px 0 4px; accent-color: var(--violet); height: 28px; }
+.rs-slider:disabled { opacity: .4; }
+.rs-ticks { display: flex; justify-content: space-between; font-size: var(--fs-chip); color: var(--muted); }
+.rs-ticks span.on { color: var(--violet); font-weight: 800; }
+
+/* Help: quick answers */
+.help-q { border-top: 1px solid var(--line); padding: 10px 0; }
+.help-q:first-child { border-top: 0; }
+.help-q summary { cursor: pointer; font-weight: 700; font-size: var(--fs-body); list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+.help-q summary::-webkit-details-marker { display: none; }
+.help-q summary::after { content: '+'; color: var(--violet); font-weight: 800; }
+.help-q[open] summary::after { content: '\2212'; }
+.help-q p { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-body); line-height: 1.5; }
+
+/* Reports: KPI scroller and CSS bar charts */
+.report-kpis { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.report-kpis > .rkpi { flex: 0 0 188px; width: 188px; min-width: 0; scroll-snap-align: start; }
+.rbars { display: flex; flex-direction: column; gap: 10px; }
+.rbar { display: grid; grid-template-columns: minmax(96px, 150px) 1fr auto; align-items: center; gap: 10px; }
+.rbar-label { font-size: var(--fs-body); color: var(--muted); font-weight: 600; }
+.rbar-track { height: 10px; border-radius: 999px; background: var(--surface-2, rgba(124, 58, 237, 0.10)); overflow: hidden; display: block; }
+.rbar-track > span { display: block; height: 100%; border-radius: 999px; background: var(--violet); }
+.rbar-value { font-size: var(--fs-card-title); min-width: 28px; text-align: right; }
+.minus-bar { display: block; width: 14px; height: 2.5px; border-radius: 2px; background: currentColor; margin: 0 auto; }

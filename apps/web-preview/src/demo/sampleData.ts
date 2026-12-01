@@ -23,6 +23,19 @@ export function primeDemoData() {
   const daily = Array.from({ length: 28 }, (_, i) => ({ date: ago(27 - i), views: 10 + ((i * 7) % 13) + Math.floor(i / 4), actions: 1 + ((i * 3) % 6) }));
   const totals = { searchViews: 300, mapsViews: 120, calls: 12, directions: 8, websiteClicks: 5, chats: 1, views: 420, actions: 26 };
   const before = { ...totals, calls: 9, directions: 8, websiteClicks: 6, views: 380, actions: 24 };
+  // Reports: last month (the screen's default) with its daily line.
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const nowD = new Date();
+  const mStart = new Date(nowD.getFullYear(), nowD.getMonth() - 1, 1);
+  const mEnd = new Date(nowD.getFullYear(), nowD.getMonth(), 0);
+  const mDaily = Array.from({ length: mEnd.getDate() }, (_, i) => ({ date: new Date(mStart.getFullYear(), mStart.getMonth(), i + 1), views: 9 + ((i * 5) % 11) + Math.floor(i / 5), actions: 1 + ((i * 3) % 5) }));
+  prime(`insights:${iso(mStart)}_${iso(mEnd)}`, { days: mEnd.getDate(), start: mStart, end: mEnd, totals, previous: before, daily: mDaily, keywords: [] });
+  prime(`report:${mStart.getFullYear()}-${mStart.getMonth() + 1}`, {
+    month: mStart, businessName: 'Sample Sweets', city: 'Pune', complete: true, statsThrough: mEnd, google: totals, previousGoogle: before,
+    reviews: { received: 6, replied: 5, averageRating: 4.5 }, ratingAverage: 4.4, ratingTotal: 38, postsPublished: 3, offers: 1, events: 0,
+    searches: [{ keyword: 'sweet shop near me', label: '120' }, { keyword: 'kaju katli', label: '60' }, { keyword: 'diwali gift boxes', label: '< 15' }],
+    pageVisits: 41, wentToGoogle: 17, privateMessages: 2,
+  } as api.MonthlyReport);
   prime('insights:28', { days: 28, start: ago(28), end: ago(0), totals, previous: before, daily, keywords: [{ keyword: 'sweet shop near me', label: '120' }, { keyword: 'kaju katli', label: '60' }, { keyword: 'diwali gift boxes', label: '< 15' }] });
   prime('insights:7', { days: 7, start: ago(7), end: ago(0), totals: { ...totals, views: 110 }, previous: { ...before, views: 100 }, daily: daily.slice(-7), keywords: [] });
   prime('insights:90', { days: 90, start: ago(90), end: ago(0), totals: { ...totals, views: 1300 }, previous: { ...before, views: 1180 }, daily, keywords: [] });
@@ -51,8 +64,9 @@ export function primeDemoData() {
     { name: 'p5', type: 'STANDARD', summary: 'Thank you for 500 reviews!', title: '', state: 'LIVE', createdAt: ago(120), photoUrl: null, searchUrl: null },
     { name: 'p6', type: 'STANDARD', summary: 'Call 98765 43210 for the best price on bulk orders.', title: '', state: 'REJECTED', createdAt: ago(5), photoUrl: null, searchUrl: null },
   ] as api.GbpPost[]);
+  prime('media:demo/laddoo.jpg', tile('#6334E2', '#E85D9E', 'Laddoo'));
   prime('scheduled', [
-    { id: 's1', type: 'STANDARD', summary: 'Weekend special: besan laddoo box, fresh from 10 am.', title: null, publishAt: new Date(Date.now() + 2 * DAY), status: 'pending', error: null },
+    { id: 's1', type: 'STANDARD', summary: 'Weekend special: besan laddoo box, fresh from 10 am.', title: null, publishAt: new Date(Date.now() + 2 * DAY), status: 'pending', error: null, mediaPath: 'demo/laddoo.jpg' },
     { id: 's2', type: 'STANDARD', summary: 'Namkeen tasting this Saturday evening.', title: null, publishAt: ago(1), status: 'failed', error: 'Google could not publish this post. Please try again.' },
   ] as api.ScheduledPost[]);
   const cats: [string, string, string, string][] = [
@@ -71,7 +85,8 @@ export function primeDemoData() {
     { id: 'h4', weekStart: '2026-11-02', topic: 'Our story', kind: 'evergreen', festival: null, summary: 'Three generations of sweet-making in Pune.', imageHint: '', status: 'used' },
   ]);
   prime('suggestion', { id: 'sg1', weekStart: '2026-11-23', topic: 'Diwali gift boxes', kind: 'festival', festival: 'Diwali', summary: 'Diwali is coming: our gift boxes of kaju katli and besan laddoo are ready to order. Tell us your date and we will pack it fresh.', imageHint: 'a decorated gift box with sweets', status: 'new' });
-  prime('requests', [{ id: 'q1', name: 'Asha', phone: '919000000001', country: 'IN', createdAt: ago(0, 3) }, { id: 'q2', name: null, phone: '971500000000', country: 'AE', createdAt: ago(2) }] as api.ReviewRequest[]);
+  // demo.html?empty=requests shows the empty request log
+  prime('requests', new URLSearchParams(location.search).get('empty') === 'requests' ? [] : [{ id: 'q1', name: 'Asha', phone: '919000000001', country: 'IN', createdAt: ago(0, 3) }, { id: 'q2', name: null, phone: '971500000000', country: 'AE', createdAt: ago(2) }] as api.ReviewRequest[]);
   prime('templates', [{ id: 't1', title: 'Thank you', body: "Thank you, {name}! We're glad you chose {business}." }, { id: 't2', title: "Sorry it wasn't great", body: "Thank you for telling us, {name}. We're sorry." }]);
   prime('activity', [{ kind: 'reply_posted', detail: null, at: ago(1) }, { kind: 'post_created', detail: 'standard', at: ago(2) }, { kind: 'photo_added', detail: null, at: ago(5) }]);
   prime('notifications', [{ id: 1, kind: 'review', title: 'New 5-star review', body: 'Asha Kulkarni reviewed Sample Sweets', route: '/reviews?tab=google', createdAt: ago(1), unread: true }, { id: 2, kind: 'message', title: 'New private message', body: 'Sample Customer sent you a message', route: '/reviews?tab=private', createdAt: ago(0, 5), unread: true }]);

@@ -206,11 +206,18 @@ How: `apps/web-preview/.env.local` (owner pasted the key and client ID; git igno
 - [x] 6 Weekly progress strip on Home (phones only): thin bar, "3 of 5 done this week", "See what's left"; tapping scrolls to the to-do, the cross hides it for the rest of the week (kept in local storage, seen to persist after a reload), hidden when loading or all done, hidden on desktop. Sits 12 px above the tab bar. No countdown, no pressure wording.
 - [x] 6b Strip layout aligned with Android (28 Nov): bold text line "3 of 5 done this week" with "See what's left", and a thin 4 px bar under it across the strip; 12 px above the tab bar; Home keeps 160 px under its last card on phones (28 px clear of the strip at the end of the page).
 - [x] Raised Get Reviews button (28 Nov, Revyne's finding): its top is 94 px above the screen bottom, 10 px above the bar, and pinned things were placed from the bar. The weekly strip now sits at bottom 106 px (12 px clear of the raised button; measured 12) and Create post's sticky button at bottom 106 px (16 px clear); Home keeps 196 px under its last card on phones (40 px clear of the strip at the end). The Reply settings sheet covers the whole tab bar including the raised button, so there is nothing to overlap (its Save bar sits 36 px from the screen bottom). Floating pills were already 14 px clear.
+- [x] Name parity with Android (owner: "Keep Google Profile", 28 Nov): the phone menu row and the desktop sidebar item say "Google Profile"; the page heading and tab title say "Manage Google Profile", as on Android. Checked by code and type check; not re-seen in the browser.
 - [x] 7 Radius 20 to 16 (`--r-card`, `tokens.json` card radius 16); 16 px side margins and gutters already.
 - [x] 8 Tab bar: tint pill kept; selected icon filled (already) and label 800 weight (others 600).
 - [~] 3 Image first: post rows and photo tiles already lead with the picture. The weekly idea card has no image (RevYne does not generate one for ideas; the poster maker is a separate step), and Photos category chips have no thumbnails (the brief says "may"). Not done.
 - [x] Also fixed: Home's business line (name, category, city) left the store icon alone on its own line when long; icon and text now stay together.
 - [x] Seen in Chrome at 390 px on sample and real data (read-only): strip, button, number, radius, tab weights as measured above; no sideways scroll. Icon check OK (108), `tsc -b` exit 0, `vite build` OK.
+
+## Web is desktop only (owner, 28 Nov: "on the app we dont have to give the mobile view; if someone opens that on mobile they have to download the APK")
+- [x] A real phone now gets a page instead of the app: "RevYne is better in the app", a button and a line for laptop users. `main.tsx` picks it with `lib/device.ts` (`isPhoneDevice`: phone user agents such as Android + Mobile and iPhone, or a touch-only screen under 600 px). Tablets, iPads, Macs, Windows PCs and touch laptops still get the app. 9 device cases tested in Node; the page seen in Chrome at 390 px.
+- [ ] **owner** The Android app address: `src/lib/appLinks.ts` `ANDROID_APP_URL` is empty (no Play listing or APK link exists in the repo). Until it is filled the button says "Get early access" and opens an email to hello@vistrow.com, like the public website.
+- [~] The phone layout code (tab bar, phone header, menu, floating pills, progress strip) is not deleted: a narrow desktop window below 900 px still uses it. New phone-only work is stopped; remaining items are built for desktop.
+- [x] Done earlier on the phone layout stays as built; verification at 390 px no longer applies to real users, only to narrow windows.
 
 ## D2. Desktop helpers
 - [x] Owner decisions (27 Nov, "Keep current, start D2"): keep the white menu, the tint + left-bar active style, and breakpoints 900 / 1100 px. Passed to the APK and "Revyne" sessions.
@@ -268,3 +275,20 @@ Differences. Items marked **owner** need a decision before building; the rest ar
 - [x] Edge functions deployed to revyne-dev on 27 Nov (about 14:00 IST) by the APK session, after the owner gave it a Supabase token: `gbp-keywords` v1 (new), `gbp-suggestions` v1 (new), `gbp-reviews` v8 to v9, `account-delete` v4 to v5; verify_jwt on. Method: Supabase Management API script, not the CLI or the dashboard editor. Source was this worktree's `backend/supabase/functions` at 4330b91 (clean; last change a23e59c), so live matches the committed source. APK saw on the owner's phone: reviews list, a real AI draft from `gbp-suggestions`, keyword advice. `account-delete` was NOT run (it would delete the real account). Not seen from the web app (needs `.env.local`).
 - [ ] **owner** Revoke the Supabase token APK used (APK says the file that held it is emptied).
 - [ ] Deploy the web app
+
+## Owner list, 13 items (28 Nov) — built on web, all uncommitted
+Verified = on the sample page (Sample Sweets) at desktop width, plus code checks (icons, tsc, build). Real-account read-only checks done for most earlier items; Reports not yet checked on the real account.
+- [x] 1 H4 Next post card (thumbnail, Edit, Cancel, failed line)
+- [x] 2 R1 Reviews swipeable two-page card
+- [x] 3 H2 weekly to-do: 4 rows, per-row bars, changeable targets (browser-only), to-do as sheet
+- [x] 4 G1 Get Reviews: visits, settings, real Share
+- [x] 5 G2 country picker pinned IN/US/UK/UAE/AU then A–Z
+- [x] 6 G3 request log empty state
+- [x] 7 R4 Reply settings (slider, More languages, samples). Backend migration 20261128000000 NOT applied; gbp-reviews needs redeploy
+- [x] 8 D3 Keywords full list with two ticks
+- [x] 9 D5 Preferences pencil fields + posting-time picker (browser-only)
+- [x] 10 D6 in-app Help (WhatsApp hidden until a number is set)
+- [x] 11 D2 Reports: KPI scroller, Growth/Performance tabs, bar charts, daily line with Profile views/Actions filter, Download PDF in header. Sample page only; PDF download not re-tested; real account not checked yet
+- [x] 12 N4 Notifications removed from desktop sidebar (bell in sidebar header)
+- [x] 13 D4 My plan: current plan, billing history, Cancel via Google Play, no prices, "Plans coming soon"
+- [x] Phone notice: real phones see "RevYne is better in the app" (Android link empty until APK gives URL)

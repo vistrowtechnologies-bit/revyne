@@ -2,7 +2,7 @@
    style; the active one gets a tint and a left bar. Hidden below 900 px. */
 @media (min-width: 900px) {
   .sidebar { padding: 22px 14px 16px; gap: 0; overflow-y: auto; }
-  .sb-brand { padding: 0 10px 14px; }
+  .sb-brand { padding: 0 6px 14px 10px; align-items: center; }
   .sb-biz { margin: 0 4px 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--violet50); }
   .sb-biz-name { font-weight: 800; font-size: var(--fs-body); color: var(--ink); }
   .sb-biz-sub { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: var(--fs-chip); font-weight: 600; color: var(--muted); }

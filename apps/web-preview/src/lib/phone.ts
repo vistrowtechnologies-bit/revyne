@@ -46,3 +46,13 @@ export function isValidNumber(c: Country, typed: string): boolean {
 export function waNumber(c: Country, typed: string): string {
   return `${c.dial}${nationalDigits(c, typed)}`;
 }
+
+/** Shown first in the country picker (SCREEN_BRIEF Get Reviews 3): where RevYne's customers most often are. */
+export const PINNED = ['IN', 'US', 'GB', 'AE', 'AU'];
+
+/** Picker order: the pinned five as listed, then every other country A to Z. */
+export function pickerOrder(): Country[] {
+  const pinned = PINNED.map((code) => COUNTRIES.find((c) => c.code === code)).filter((c): c is Country => !!c);
+  const rest = COUNTRIES.filter((c) => !PINNED.includes(c.code)).sort((a, b) => a.name.localeCompare(b.name));
+  return [...pinned, ...rest];
+}

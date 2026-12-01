@@ -9,11 +9,14 @@ import { BrandMark, Card, ConfirmDialog, Gap, Icon, SectionHeader, Sheet, Status
 import { UserAvatar } from '../widgets';
 import { Preferences } from '../components/Preferences';
 import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
-import { FillSection } from '../components/kit';
-import { filledCount, googleItems, planView, reviewPageItems, type FillItem } from '../lib/account';
+import { FieldCard, FillSection } from '../components/kit';
+import { usePostingTime } from '../lib/postingTimeStore';
+import { SLOTS } from '../lib/postingTime';
+import { billingHistory, filledCount, googleItems, planView, reviewPageItems, type FillItem } from '../lib/account';
 import { REPLY_TONES, REVIEW_LANGUAGES } from '../lib/options';
 
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
+const HelpSheet = lazy(() => import('../components/HelpSheet'));
 import '../styles.account.css';
 
 function Row({ icon, label, value, onClick, color }: { icon: string; label: string; value?: string; onClick?: () => void; color?: string }) {
@@ -48,6 +51,7 @@ export default function AccountScreen() {
   const toast = useToast();
   const [sheet, setSheet] = useState<'theme' | 'photo' | null>(null);
   const [dialog, setDialog] = useState<'delete' | null>(null);
+  const [help, setHelp] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const current = palettes.find((p) => p.id === s.paletteId)!;
@@ -94,7 +98,7 @@ export default function AccountScreen() {
       </Card>
   );
   const helpRows = [
-    <Row icon="support_agent" label="Contact support" onClick={() => (window.location.href = 'mailto:hello@vistrow.com?subject=RevYne%20help')} />,
+    <Row icon="support_agent" label="Help & contact" onClick={() => setHelp(true)} />,
     <Row icon="privacy_tip" label="Privacy policy" onClick={() => window.open('https://vistrow.com/privacy-policy', '_blank', 'noopener')} />,
     <Row icon="description" label="Terms of service" onClick={() => window.open('https://vistrow.com/terms', '_blank', 'noopener')} />,
   ];
@@ -232,6 +236,12 @@ export default function AccountScreen() {
         }}
       />
 
+      {help && (
+        <Suspense fallback={null}>
+          <HelpSheet onClose={() => setHelp(false)} />
+        </Suspense>
+      )}
+
       {sheet === 'photo' && (
         <Sheet label="Profile photo" onClose={() => setSheet(null)}>
           <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)', marginBottom: 8 }}>Profile photo</div>
@@ -324,7 +334,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-function BusinessSettingsForm({ onSaved, onBusy }: { onSaved: () => void; onBusy?: (b: boolean) => void }) {
+function BusinessSettingsForm({ onSaved, onBusy, hideTone }: { onSaved: () => void; onBusy?: (b: boolean) => void; hideTone?: boolean }) {
   const b = useBusiness();
   const toast = useToast();
   const [products, setProducts] = useState(b.products);
@@ -335,6 +345,7 @@ function BusinessSettingsForm({ onSaved, onBusy }: { onSaved: () => void; onBusy
   return (
     <Preferences
       compact
+      hideTone={hideTone}
       products={products}
       setProducts={setProducts}
       tone={tone}
@@ -385,12 +396,38 @@ function PreferencesPanel() {
   const profile = useProfile();
   const toast = useToast();
   const [replyOpen, setReplyOpen] = useState(false);
+  const [slot, setSlot] = usePostingTime();
   const review = reviewPageItems(b, toneLabel, langLabel);
   const google = profile.data ? googleItems(profile.data.profile) : null;
   return (
     <div className="col" style={{ gap: 12 }}>
       <FillSection icon="qr_code_2" title="Review page" description="What customers pick from, and the languages and tone of their AI draft" done={filledCount(review)} total={review.length}>
-        <BusinessSettingsForm key={b.id + b.products.join('|') + b.replyTone + b.reviewLanguages.join('|')} onSaved={() => toast('Saved.')} />
+        {/* Pencil, then a tick to save or a cross to cancel: the tone saves on its own (SCREEN_BRIEF Preferences). */}
+        <FieldCard
+          icon="chat_bubble"
+          label="Reply tone"
+          value={b.replyTone}
+          options={REPLY_TONES.map(([v, l]) => ({ value: v, label: l }))}
+          onSave={async (v) => {
+            await api.updatePreferences(b.id, { products: b.products, reviewLanguages: b.reviewLanguages, replyTone: v });
+            invalidate('business');
+            toast('Reply tone saved.');
+          }}
+        />
+        <Gap h={12} />
+        <BusinessSettingsForm hideTone key={b.id + b.products.join('|') + b.replyTone + b.reviewLanguages.join('|')} onSaved={() => toast('Saved.')} />
+      </FillSection>
+      <FillSection icon="schedule_send" title="Posting" description="The time Schedule starts with in Create post" done={slot === 'none' ? 0 : 1} total={1}>
+        <FieldCard
+          icon="event_available"
+          label="Posting time"
+          value={slot}
+          options={SLOTS.map((x) => ({ value: x.value, label: x.label }))}
+          onSave={async (v) => {
+            setSlot(v as typeof slot);
+            toast(v === 'none' ? 'No preferred posting time.' : 'Posting time saved. Nothing is posted by itself; you still confirm every post.');
+          }}
+        />
       </FillSection>
       {b.isVerified && (google ? (
         <FillSection icon="storefront" title="Google profile basics" description="What customers see first on Google" done={filledCount(google)} total={google.length}>
@@ -419,22 +456,42 @@ function PlanPanel() {
   }
   const v = planView(sub.data, new Date());
   const tone = { ok: ['var(--success-soft)', 'var(--success)'], warn: ['var(--amber-soft)', 'var(--amber-ink)'], bad: ['var(--danger-soft)', 'var(--danger)'], neutral: ['var(--violet50)', 'var(--violet700)'] }[v.tone];
+  const bill = billingHistory(sub.data);
+  const free = !sub.data || sub.data.plan === 'free';
   return (
-    <Card>
-      <div className="row" style={{ gap: 12 }}>
-        <span className="kit-fill-icon"><Icon name="stars" size={22} /></span>
-        <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{v.name}</div>
-        <StatusPill label={v.pill} bg={tone[0]} fg={tone[1]} />
-      </div>
-      <Gap h={10} />
-      {v.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{l}</div>)}
-      {v.manageUrl && (
-        <>
-          <Gap h={12} />
-          <a className="tbtn" href={v.manageUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />Manage in Google Play</a>
-        </>
+    <div className="col" style={{ gap: 12 }}>
+      <Card>
+        <div className="row" style={{ gap: 12 }}>
+          <span className="kit-fill-icon"><Icon name="stars" size={22} /></span>
+          <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{v.name}</div>
+          <StatusPill label={v.pill} bg={tone[0]} fg={tone[1]} />
+        </div>
+        <Gap h={10} />
+        {v.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{l}</div>)}
+        {v.manageUrl && (
+          <>
+            <Gap h={12} />
+            <a className="btn-card" href={v.manageUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />Cancel or change in Google Play</a>
+          </>
+        )}
+      </Card>
+      <Card>
+        <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Billing history</div>
+        {bill.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{l}</div>)}
+        {bill.url && <a className="tbtn" style={{ marginTop: 8 }} href={bill.url} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />{bill.linkLabel}</a>}
+      </Card>
+      {free && (
+        <Card className="flat">
+          <div className="row" style={{ gap: 12 }}>
+            <span className="kit-fill-icon"><Icon name="schedule_send" size={22} /></span>
+            <div className="grow">
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Plans coming soon</div>
+              <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Paid plans are not available yet and no price is set. Everything in RevYne works on the free plan for now. You will see any price here before you pay anything.</div>
+            </div>
+          </div>
+        </Card>
       )}
-    </Card>
+    </div>
   );
 }
 

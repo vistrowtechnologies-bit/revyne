@@ -20,6 +20,8 @@ export type Business = {
   reviewLanguages: string[];
   replyTone: string;
   replySettings: ReplySettings; // per-rating AI reply length and language
+  weeklyTargets: Record<string, unknown>; // {} until the owner sets them; shared by phone and web
+  postingTime: string | null; // none | morning | afternoon | evening; null until set
   isVerified: boolean;
 };
 
@@ -40,6 +42,8 @@ export function toBusiness(j: any): Business {
     reviewLanguages: j.review_languages ?? ['en'],
     replyTone: j.reply_tone ?? 'friendly',
     replySettings: normalizeSettings(j.reply_settings),
+    weeklyTargets: j.weekly_targets && typeof j.weekly_targets === 'object' ? j.weekly_targets : {},
+    postingTime: j.posting_time ?? null,
     isVerified: j.verified_at != null,
   };
 }
@@ -62,6 +66,15 @@ export async function updatePreferences(id: string, p: { products: string[]; rev
     .single();
   if (error) throw error;
   return toBusiness(data);
+}
+
+/** Weekly to-do targets and posting time, stored on the account (columns weekly_targets, posting_time). */
+export async function updateRhythm(id: string, p: { weeklyTargets?: Record<string, number>; postingTime?: string }) {
+  const row: Record<string, unknown> = {};
+  if (p.weeklyTargets) row.weekly_targets = p.weeklyTargets;
+  if (p.postingTime) row.posting_time = p.postingTime;
+  const { error } = await supabase.from('businesses').update(row).eq('id', id);
+  if (error) throw error;
 }
 
 /** Per-rating reply settings (owner-editable column, validated by the database). */
@@ -326,7 +339,7 @@ export const PHOTO_CATEGORIES = [
 ] as const;
 
 export type GbpPost = { name: string; type: string; summary: string; title?: string | null; state: string; createdAt: Date; photoUrl?: string | null; searchUrl?: string | null };
-export type ScheduledPost = { id: string; type: string; summary: string; title?: string | null; publishAt: Date; status: string; error?: string | null };
+export type ScheduledPost = { id: string; type: string; summary: string; title?: string | null; publishAt: Date; status: string; error?: string | null; mediaPath?: string | null };
 export type GbpPhoto = { name: string; url: string; thumbnailUrl?: string | null; category?: string | null };
 
 export type PostForm = {
@@ -406,7 +419,7 @@ export async function scheduledPosts(businessId: string): Promise<ScheduledPost[
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const { data, error } = await supabase
     .from('scheduled_posts')
-    .select('id,post,publish_at,status,error')
+    .select('id,post,publish_at,status,error,media_path')
     .eq('business_id', businessId)
     .or(`status.in.(pending,publishing),and(status.eq.failed,publish_at.gte.${weekAgo})`)
     .order('publish_at');
@@ -419,7 +432,14 @@ export async function scheduledPosts(businessId: string): Promise<ScheduledPost[
     publishAt: new Date(j.publish_at),
     status: j.status,
     error: j.error,
+    mediaPath: j.media_path ?? null,
   }));
+}
+
+/** A short-lived link to an image RevYne holds for a scheduled post (private bucket). Null when it cannot be read. */
+export async function signedMediaLink(path: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from('gbp-media').createSignedUrl(path, 3600);
+  return error ? null : data.signedUrl;
 }
 
 export type PhotoPage = { photos: GbpPhoto[]; total: number; nextPageToken: string | null };
