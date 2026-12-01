@@ -8,6 +8,7 @@ import { fetchMyBusiness } from './lib/api';
 import { configMissing } from './lib/supabase';
 import { GradientButton, Icon, ToastContext } from './ui';
 import { PageSkeleton } from './widgets';
+import { HowToPlayer } from './components/HowToPlayer';
 // Screens load on first use (code splitting): the first visit downloads the
 // shell and the current screen only; charts, PDF and calendar code come later.
 import { t, useLang } from './i18n';
@@ -85,6 +86,7 @@ export function Shell() {
         {TABS.includes(s.route) && <PhoneHeader />}
         <Suspense fallback={<PageSkeleton />}>{screen}</Suspense>
       </main>
+      <HowToPlayer route={s.route} />
 
       {/* Tabs stay visible on pushed pages too (owner's choice, 27 Nov). The bar is phone-only (CSS). */}
       {(

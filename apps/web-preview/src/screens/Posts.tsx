@@ -9,10 +9,11 @@ import WeeklyIdea from '../components/WeeklyIdea';
 import { useBusiness, usePosts, useScheduled, useStore, useSuggestion } from '../store';
 import { invalidate, useQuery } from '../lib/query';
 import * as api from '../lib/api';
-import { count, shortDate, whenLabel } from '../lib/format';
+import { shortDate, whenLabel } from '../lib/format';
 import { googleStatus, IDEA_CHIPS, inRange, RANGES, scheduledStatus, type IdeaStatus, type Range, type Tone } from '../lib/postsFilter';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, Icon, IconTile, Sheet, StatusPill, useToast } from '../ui';
 import { CardLoading } from '../widgets';
+import { t, tn, useLang } from '../i18n';
 
 type Tab = 'ideas' | 'scheduled' | 'posted' | 'not_posted';
 const TONE: Record<Tone, string> = { amber: 'var(--amber-ink)', green: 'var(--success)', red: 'var(--danger)' };
@@ -40,6 +41,7 @@ type Item =
 
 export default function PostsScreen() {
   const s = useStore();
+  useLang();
   const b = useBusiness();
   const posts = usePosts();
   const sched = useScheduled();
@@ -58,40 +60,40 @@ export default function PostsScreen() {
   const postedShown = posted.filter((p) => inRange(p.createdAt, range, now));
   const notPostedCount = failed.length + rejected.length;
 
-  const create = <button className="btn-primary" onClick={() => s.go('new-post')}><Icon name="edit_note" />Create post</button>;
+  const create = <button className="btn-primary" onClick={() => s.go('new-post')}><Icon name="edit_note" />{t('title.createPost')}</button>;
   const tabs: { value: Tab; label: string }[] = [
-    { value: 'ideas', label: 'Ideas' },
-    { value: 'scheduled', label: scheduled.length ? `Scheduled ${scheduled.length}` : 'Scheduled' },
-    { value: 'posted', label: 'Posted' },
-    { value: 'not_posted', label: notPostedCount ? `Not posted ${notPostedCount}` : 'Not posted' },
+    { value: 'ideas', label: t('posts.tab.ideas') },
+    { value: 'scheduled', label: scheduled.length ? t('posts.tab.scheduledN', { n: scheduled.length }) : t('common.scheduled') },
+    { value: 'posted', label: t('posts.tab.posted') },
+    { value: 'not_posted', label: notPostedCount ? t('posts.tab.notPostedN', { n: notPostedCount }) : t('posts.tab.notPosted') },
   ];
 
   return (
     <div className="page posts-page">
       <PageHead
-        title="Posts"
-        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>Updates on your Google profile. Nothing is posted until you confirm it.</div>}
+        title={t('nav.posts')}
+        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>{t('posts.subtitle')}</div>}
         action={b.isVerified ? create : undefined}
       />
       <Gap h={20} />
       {!b.isVerified ? (
         <>
-          <EmptyState icon="campaign" title="Link your Google profile to post" body="Posts appear on your Google Business Profile, so RevYne needs it linked first." />
+          <EmptyState icon="campaign" title={t('posts.link.title')} body={t('posts.link.body')} />
           <Gap h={12} />
-          <GradientButton label="Link Google profile" icon="link" onClick={() => s.go('google')} />
+          <GradientButton label={t('common.linkGoogle')} icon="link" onClick={() => s.go('google')} />
         </>
       ) : (
         <>
-          <div className="post-chips"><FilterChips label="Posts" options={tabs} value={tab} onChange={setTab} /></div>
+          <div className="post-chips"><FilterChips label={t('nav.posts')} options={tabs} value={tab} onChange={setTab} /></div>
           <Gap h={16} />
 
           {tab === 'ideas' && (
             <>
-              <div className="post-chips"><FilterChips label="Idea status" options={IDEA_CHIPS.map((c) => (c.value === 'new' && idea.data ? { ...c, label: 'Pending 1' } : c))} value={ideaChip} onChange={setIdeaChip} /></div>
+              <div className="post-chips"><FilterChips label={t('posts.idea.status')} options={IDEA_CHIPS.map((c) => ({ ...c, label: c.value === 'new' && idea.data ? t('posts.idea.pendingN', { n: 1 }) : t(c.value === 'new' ? 'posts.idea.pending' : c.value === 'used' ? 'posts.idea.approved' : 'posts.idea.rejected') }))} value={ideaChip} onChange={setIdeaChip} /></div>
               <Gap h={16} />
               {ideaChip === 'new' ? (
                 idea.data === null ? (
-                  <EmptyState icon="auto_awesome" title="No idea waiting" body="A new post idea arrives each week. Or write your own with Create post." />
+                  <EmptyState icon="auto_awesome" title={t('posts.idea.none.title')} body={t('posts.idea.none.body')} />
                 ) : (
                   <WeeklyIdea />
                 )
@@ -102,10 +104,10 @@ export default function PostsScreen() {
           )}
 
           {tab === 'scheduled' && (
-            <List loading={sched.loading && !sched.data} error={sched.error?.message} empty={scheduled.length === 0} emptyIcon="schedule_send" emptyTitle="Nothing scheduled" emptyBody="Posts you schedule show here until they go out.">
+            <List loading={sched.loading && !sched.data} error={sched.error?.message} empty={scheduled.length === 0} emptyIcon="schedule_send" emptyTitle={t('home.nextPost.nothing')} emptyBody={t('posts.scheduled.emptyBody')}>
               {scheduled.map((x) => {
                 const st = scheduledStatus(x.status);
-                return <PostRow key={x.id} title={x.title} text={x.summary} status={st.tone} line={x.status === 'publishing' ? 'Posting now' : `Scheduled for ${whenLabel(x.publishAt)}`} onOpen={() => setOpen({ kind: 'scheduled', post: x })} />;
+                return <PostRow key={x.id} title={x.title} text={x.summary} status={st.tone} line={x.status === 'publishing' ? t('common.postingNow') : t('home.nextPost.scheduledFor', { when: whenLabel(x.publishAt) })} onOpen={() => setOpen({ kind: 'scheduled', post: x })} />;
               })}
             </List>
           )}
@@ -113,24 +115,24 @@ export default function PostsScreen() {
           {tab === 'posted' && (
             <>
               <div className="row" style={{ gap: 8 }}>
-                <span className="post-count">{count(postedShown.length, 'post')}</span>
+                <span className="post-count">{tn('posts.count', postedShown.length)}</span>
                 <span className="grow" />
-                <DateFilter title="Posted" options={RANGES} value={range} onChange={setRange} />
+                <DateFilter title={t('posts.tab.posted')} options={RANGES.map((r) => ({ ...r, label: t(`posts.range.${r.value}`) }))} value={range} onChange={setRange} />
               </div>
               <Gap h={12} />
-              <List loading={posts.loading && !posts.data} error={posts.error?.message} empty={postedShown.length === 0} emptyIcon="campaign" emptyTitle={range === 'all' ? 'No posts yet' : 'No posts in this time'} emptyBody={range === 'all' ? 'A weekly update or festival offer keeps your profile fresh on Google.' : 'Try a longer time.'}>
+              <List loading={posts.loading && !posts.data} error={posts.error?.message} empty={postedShown.length === 0} emptyIcon="campaign" emptyTitle={range === 'all' ? t('posts.posted.empty.title') : t('posts.posted.emptyRange.title')} emptyBody={range === 'all' ? t('posts.posted.empty.body') : t('posts.posted.emptyRange.body')}>
                 {postedShown.map((p) => {
                   const st = googleStatus(p.state);
-                  return <PostRow key={p.name} title={p.title} text={p.summary} thumb={p.photoUrl} status={st.tone} line={st.tone === 'green' ? `Posted ${shortDate(p.createdAt)}` : `${st.label} · ${shortDate(p.createdAt)}`} onOpen={() => setOpen({ kind: 'google', post: p })} />;
+                  return <PostRow key={p.name} title={p.title} text={p.summary} thumb={p.photoUrl} status={st.tone} line={st.tone === 'green' ? t('posts.line.posted', { date: shortDate(p.createdAt) }) : `${st.label} · ${shortDate(p.createdAt)}`} onOpen={() => setOpen({ kind: 'google', post: p })} />;
                 })}
               </List>
             </>
           )}
 
           {tab === 'not_posted' && (
-            <List loading={(sched.loading && !sched.data) || (posts.loading && !posts.data)} empty={notPostedCount === 0} emptyIcon="task_alt" emptyTitle="Nothing missed" emptyBody="Posts that fail or that Google rejects show here, so you can fix them.">
-              {failed.map((x) => <PostRow key={x.id} title={x.title} text={x.summary} status="red" line={`Failed · ${whenLabel(x.publishAt)}`} onOpen={() => setOpen({ kind: 'scheduled', post: x })} />)}
-              {rejected.map((p) => <PostRow key={p.name} title={p.title} text={p.summary} thumb={p.photoUrl} status="red" line={`Rejected by Google · ${shortDate(p.createdAt)}`} onOpen={() => setOpen({ kind: 'google', post: p })} />)}
+            <List loading={(sched.loading && !sched.data) || (posts.loading && !posts.data)} empty={notPostedCount === 0} emptyIcon="task_alt" emptyTitle={t('posts.missed.title')} emptyBody={t('posts.missed.body')}>
+              {failed.map((x) => <PostRow key={x.id} title={x.title} text={x.summary} status="red" line={t('posts.line.failed', { when: whenLabel(x.publishAt) })} onOpen={() => setOpen({ kind: 'scheduled', post: x })} />)}
+              {rejected.map((p) => <PostRow key={p.name} title={p.title} text={p.summary} thumb={p.photoUrl} status="red" line={t('posts.line.rejected', { date: shortDate(p.createdAt) })} onOpen={() => setOpen({ kind: 'google', post: p })} />)}
             </List>
           )}
         </>
@@ -150,12 +152,13 @@ function List({ loading, error, empty, emptyIcon, emptyTitle, emptyBody, childre
 
 /** Approved (used for a post) and Rejected (dismissed) ideas, from the last 20. */
 function IdeaHistory({ status }: { status: IdeaStatus }) {
+  useLang();
   const h = useQuery('suggestion-history', api.suggestionHistory);
-  if (h.error) return <div className="muted">Your idea history isn't available right now. {h.error.message}</div>;
+  if (h.error) return <div className="muted">{t('posts.history.error')} {h.error.message}</div>;
   if (!h.data) return <CardLoading />;
   const rows = h.data.filter((x) => x.status === status);
   if (rows.length === 0) {
-    return <EmptyState icon="auto_awesome" title={status === 'used' ? 'No approved ideas yet' : 'No rejected ideas'} body={status === 'used' ? 'Ideas you turn into a post show here.' : 'Ideas you choose "Not this one" for show here.'} />;
+    return <EmptyState icon="auto_awesome" title={status === 'used' ? t('posts.history.none.used') : t('posts.history.none.dismissed')} body={status === 'used' ? t('posts.history.body.used') : t('posts.history.body.dismissed')} />;
   }
   return (
     <div className="col post-list" style={{ gap: 12 }}>
@@ -163,8 +166,8 @@ function IdeaHistory({ status }: { status: IdeaStatus }) {
         <Card key={x.id} pad="12px 16px" className="flat">
           <div className="row" style={{ gap: 8 }}>
             {x.festival && <StatusPill label={x.festival} bg="var(--amber-soft)" fg="var(--amber-ink)" />}
-            <span className="grow muted" style={{ fontSize: 'var(--fs-chip)' }}>Week of {shortDate(new Date(`${x.weekStart}T00:00:00`))}</span>
-            <StatusPill label={status === 'used' ? 'Approved' : 'Rejected'} bg={status === 'used' ? 'var(--success-soft)' : 'var(--violet50)'} fg={status === 'used' ? 'var(--success)' : 'var(--violet700)'} />
+            <span className="grow muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('reviews.hero.weekOf', { date: shortDate(new Date(`${x.weekStart}T00:00:00`)) })}</span>
+            <StatusPill label={status === 'used' ? t('posts.idea.approved') : t('posts.idea.rejected')} bg={status === 'used' ? 'var(--success-soft)' : 'var(--violet50)'} fg={status === 'used' ? 'var(--success)' : 'var(--violet700)'} />
           </div>
           <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)', marginTop: 6 }}>{x.topic}</div>
           <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', lineHeight: 1.45, marginTop: 2 }}>{x.summary}</div>
@@ -177,6 +180,7 @@ function IdeaHistory({ status }: { status: IdeaStatus }) {
 /** Full text, image and what can be done with one post. Changing the text means a new post (Google does
  *  not let apps edit a live post, and a scheduled post is cancelled and created again). */
 function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
+  useLang();
   const toast = useToast();
   const s = useStore();
   const [confirm, setConfirm] = useState<'delete' | 'cancelPost' | 'retry' | null>(null);
@@ -188,7 +192,7 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
   const title = item.post.title;
   const text = item.post.summary;
   const type = api.postTypeLabel(item.post.type);
-  const when = isG ? `Created ${whenLabel(item.post.createdAt)}` : `${item.post.status === 'failed' ? 'Was due' : 'Scheduled for'} ${whenLabel(item.post.publishAt)}`;
+  const when = isG ? t('posts.detail.created', { when: whenLabel(item.post.createdAt) }) : t(item.post.status === 'failed' ? 'posts.detail.wasDue' : 'home.nextPost.scheduledFor', { when: whenLabel(item.post.publishAt) });
 
   const run = async (fn: () => Promise<unknown>, done: string, keys: string[]) => {
     setBusy(true);
@@ -198,7 +202,7 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
       toast(done);
       onClose();
     } catch (e) {
-      toast((e as Error).message || 'Could not do that right now. Please try again.');
+      toast((e as Error).message || t('posts.detail.failedToast'));
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -206,13 +210,13 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
   };
 
   return (
-    <Sheet label="Post" onClose={() => !busy && onClose()}>
+    <Sheet label={t('posts.detail.label')} onClose={() => !busy && onClose()}>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <StatusPill label={st.label} bg="var(--violet50)" fg={TONE[st.tone]} dot />
         <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{type} · {when}</span>
       </div>
       {photo && (
-        <button className="post-photo" aria-label={big ? 'Show smaller' : 'Show full size'} onClick={() => setBig(!big)}>
+        <button className="post-photo" aria-label={big ? t('posts.detail.smaller') : t('posts.detail.fullSize')} onClick={() => setBig(!big)}>
           <img src={photo} alt="" style={{ maxHeight: big ? 520 : 200 }} />
         </button>
       )}
@@ -224,28 +228,28 @@ function PostDetail({ item, onClose }: { item: Item; onClose: () => void }) {
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {!isG && item.post.status === 'failed' && (
           <button className="btn-primary" disabled={busy} onClick={() => setConfirm('retry')}>
-            <Icon name="refresh" />Retry
+            <Icon name="refresh" />{t('common.retry')}
           </button>
         )}
-        {!isG && item.post.status === 'pending' && <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={() => setConfirm('cancelPost')}><Icon name="close" />Cancel scheduled post</button>}
-        {isG && item.post.searchUrl && <a className="tbtn" href={item.post.searchUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />View on Google</a>}
-        {isG && <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={() => setConfirm('delete')}><Icon name="delete" />Delete</button>}
-        {item.kind === 'scheduled' && item.post.status === 'failed' && <button className="tbtn" onClick={() => { onClose(); s.go('new-post'); }}><Icon name="edit_note" />Write a new post</button>}
+        {!isG && item.post.status === 'pending' && <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={() => setConfirm('cancelPost')}><Icon name="close" />{t('posts.detail.cancelScheduled')}</button>}
+        {isG && item.post.searchUrl && <a className="tbtn" href={item.post.searchUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />{t('posts.detail.viewOnGoogle')}</a>}
+        {isG && <button className="tbtn" style={{ color: 'var(--danger)' }} onClick={() => setConfirm('delete')}><Icon name="delete" />{t('common.delete')}</button>}
+        {item.kind === 'scheduled' && item.post.status === 'failed' && <button className="tbtn" onClick={() => { onClose(); s.go('new-post'); }}><Icon name="edit_note" />{t('posts.detail.writeNew')}</button>}
       </div>
-      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 12 }}>To change the text, create a new post. You always confirm before it goes to Google.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 12 }}>{t('posts.detail.note')}</div>
       {confirm && (
         <ConfirmDialog
-          title={confirm === 'delete' ? 'Delete this post?' : confirm === 'retry' ? 'Post this on Google now?' : 'Cancel this scheduled post?'}
-          body={confirm === 'delete' ? 'It will be removed from your Google profile.' : confirm === 'retry' ? 'RevYne will try again within about 5 minutes. The post goes on your Google profile once it works.' : "It won't be posted on Google."}
-          action={confirm === 'delete' ? 'Delete' : confirm === 'retry' ? 'Post it' : 'Cancel post'}
+          title={confirm === 'delete' ? t('posts.detail.deleteTitle') : confirm === 'retry' ? t('posts.detail.retryTitle') : t('home.nextPost.confirmTitle')}
+          body={confirm === 'delete' ? t('posts.detail.deleteBody') : confirm === 'retry' ? t('posts.detail.retryBody') : t('home.nextPost.confirmBody')}
+          action={confirm === 'delete' ? t('common.delete') : confirm === 'retry' ? t('posts.detail.retryAction') : t('home.nextPost.confirmAction')}
           danger={confirm !== 'retry'}
           onCancel={() => setConfirm(null)}
           onConfirm={() =>
             confirm === 'delete'
-              ? run(() => api.deletePost((item.post as api.GbpPost).name), 'Post deleted.', ['posts', 'profile', 'activity'])
+              ? run(() => api.deletePost((item.post as api.GbpPost).name), t('posts.detail.toast.deleted'), ['posts', 'profile', 'activity'])
               : confirm === 'retry'
-                ? run(() => api.retryScheduled((item.post as api.ScheduledPost).id), 'Trying again. It should be posted within about 5 minutes.', ['scheduled', 'activity'])
-                : run(() => api.cancelScheduled((item.post as api.ScheduledPost).id), 'Scheduled post cancelled.', ['scheduled', 'profile', 'activity'])
+                ? run(() => api.retryScheduled((item.post as api.ScheduledPost).id), t('posts.detail.toast.retrying'), ['scheduled', 'activity'])
+                : run(() => api.cancelScheduled((item.post as api.ScheduledPost).id), t('toast.scheduledCancelled'), ['scheduled', 'profile', 'activity'])
           }
         />
       )}

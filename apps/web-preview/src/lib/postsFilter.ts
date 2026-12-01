@@ -1,4 +1,6 @@
 // Posts page rules (build order: Posts and Photos, 27 Nov). Pure, so it can be tested.
+import { t } from '../i18n';
+
 export type Range = 'week' | 'month' | 'quarter' | 'all';
 export const RANGES: { value: Range; label: string }[] = [
   { value: 'week', label: 'This week' },
@@ -37,13 +39,13 @@ export const IDEA_CHIPS: { value: IdeaStatus; label: string }[] = [
 export type Tone = 'amber' | 'green' | 'red';
 /** Status line for a Google post. LIVE = posted, REJECTED = not posted, anything else = Google is checking. */
 export function googleStatus(state: string): { label: string; tone: Tone; bucket: 'posted' | 'not_posted' } {
-  if (state === 'LIVE') return { label: 'Posted', tone: 'green', bucket: 'posted' };
-  if (state === 'REJECTED') return { label: 'Rejected by Google', tone: 'red', bucket: 'not_posted' };
-  return { label: 'Google is checking', tone: 'amber', bucket: 'posted' };
+  if (state === 'LIVE') return { label: t('posts.status.posted'), tone: 'green', bucket: 'posted' };
+  if (state === 'REJECTED') return { label: t('posts.status.rejected'), tone: 'red', bucket: 'not_posted' };
+  return { label: t('posts.status.checking'), tone: 'amber', bucket: 'posted' };
 }
 
 /** Status line for a scheduled post (never a countdown: "Scheduled for <date>"). */
 export function scheduledStatus(status: string): { label: string; tone: Tone; bucket: 'scheduled' | 'not_posted' } {
-  if (status === 'failed') return { label: 'Failed', tone: 'red', bucket: 'not_posted' };
-  return { label: status === 'publishing' ? 'Posting now' : 'Scheduled', tone: 'amber', bucket: 'scheduled' };
+  if (status === 'failed') return { label: t('posts.status.failed'), tone: 'red', bucket: 'not_posted' };
+  return { label: status === 'publishing' ? t('common.postingNow') : t('common.scheduled'), tone: 'amber', bucket: 'scheduled' };
 }

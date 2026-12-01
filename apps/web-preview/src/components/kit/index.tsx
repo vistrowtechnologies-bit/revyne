@@ -2,6 +2,7 @@
 // so keyboard use, focus and screen-reader roles come with them. Android mirrors the
 // behaviour described in each doc comment. Styles: components/kit/kit.css.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { t } from '../../i18n';
 import {
   Button,
   Dialog,
@@ -53,7 +54,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
 
 /** Spec 8: a small funnel button with the current choice; opens a pop-over of choices
  *  anchored under it. Esc or a click outside closes it; picking a choice closes it. */
-export function DateFilter<T extends string>({ title = 'Date filter', icon = 'calendar_month', options, value, onChange }: { title?: string; icon?: string; options: Option<T>[]; value: T; onChange: (v: T) => void }) {
+export function DateFilter<T extends string>({ title = t('common.dateFilter'), icon = 'calendar_month', options, value, onChange }: { title?: string; icon?: string; options: Option<T>[]; value: T; onChange: (v: T) => void }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value)?.label ?? '';
   return (
@@ -113,7 +114,7 @@ export function FillSection({ icon, title, description, done, total, unit = 'fil
 /** Spec 10: a value that is read-only until the pencil is pressed; then it edits in place
  *  with Cancel and Save. Esc cancels, Enter saves (text). Save waits for onSave and shows
  *  its error message if it throws; nothing changes until it succeeds. */
-export function FieldCard({ icon, label, value, placeholder = 'Not added yet', options, onSave, maxLength = 200 }: { icon: string; label: string; value: string; placeholder?: string; options?: Option<string>[]; onSave: (v: string) => Promise<void>; maxLength?: number }) {
+export function FieldCard({ icon, label, value, placeholder = t('kit.notAdded'), options, onSave, maxLength = 200 }: { icon: string; label: string; value: string; placeholder?: string; options?: Option<string>[]; onSave: (v: string) => Promise<void>; maxLength?: number }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [busy, setBusy] = useState(false);
@@ -142,7 +143,7 @@ export function FieldCard({ icon, label, value, placeholder = 'Not added yet', o
       await onSave(draft);
       setEditing(false);
     } catch (e) {
-      setError((e as Error).message || 'Could not save. Please try again.');
+      setError((e as Error).message || t('kit.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -177,11 +178,11 @@ export function FieldCard({ icon, label, value, placeholder = 'Not added yet', o
         {error && <div className="kit-field-error" role="alert">{error}</div>}
       </div>
       {!editing ? (
-        <button className="kit-icon-btn" aria-label={`Edit ${label}`} onClick={start}><Icon name="edit" size={20} /></button>
+        <button className="kit-icon-btn" aria-label={t('kit.editLabel', { label })} onClick={start}><Icon name="edit" size={20} /></button>
       ) : (
         <div className="kit-field-actions">
-          <button className="kit-icon-btn" aria-label="Cancel" onClick={cancel} disabled={busy}><Icon name="close" size={20} /></button>
-          <button className="kit-icon-btn save" aria-label="Save" onClick={save} disabled={busy}>
+          <button className="kit-icon-btn" aria-label={t('common.cancel')} onClick={cancel} disabled={busy}><Icon name="close" size={20} /></button>
+          <button className="kit-icon-btn save" aria-label={t('common.save')} onClick={save} disabled={busy}>
             {busy ? <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <Icon name="check" size={20} />}
           </button>
         </div>
@@ -192,7 +193,7 @@ export function FieldCard({ icon, label, value, placeholder = 'Not added yet', o
 
 /** Spec 11: pick one item from a long list (country, language) with a search box.
  *  A centred dialog on desktop, a bottom sheet on phones (same CSS as Sheet). */
-export function SearchPicker<T extends string>({ title, options, value, onPick, onClose, searchLabel = 'Search' }: { title: string; options: (Option<T> & { hint?: string })[]; value?: T; onPick: (v: T) => void; onClose: () => void; searchLabel?: string }) {
+export function SearchPicker<T extends string>({ title, options, value, onPick, onClose, searchLabel = t('common.search') }: { title: string; options: (Option<T> & { hint?: string })[]; value?: T; onPick: (v: T) => void; onClose: () => void; searchLabel?: string }) {
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
   const shown = term ? options.filter((o) => o.label.toLowerCase().includes(term) || (o.hint ?? '').toLowerCase().includes(term)) : options;
@@ -203,7 +204,7 @@ export function SearchPicker<T extends string>({ title, options, value, onPick, 
           <div className="handle" />
           <div className="row kit-picker-head">
             <Heading slot="title" className="h-small grow" style={{ margin: 0 }}>{title}</Heading>
-            <button className="kit-icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" size={20} /></button>
+            <button className="kit-icon-btn" aria-label={t('common.close')} onClick={onClose}><Icon name="close" size={20} /></button>
           </div>
           <SearchField aria-label={searchLabel} value={q} onChange={setQ} className="kit-search" autoFocus>
             <Icon name="search" size={20} color="var(--outline)" />
@@ -211,7 +212,7 @@ export function SearchPicker<T extends string>({ title, options, value, onPick, 
           </SearchField>
           <div className="kit-picker-list" role="listbox" aria-label={title}>
             {shown.length === 0 ? (
-              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>No match for "{q}"</div>
+              <div className="muted" style={{ padding: 16, textAlign: 'center' }}>{t('kit.noMatch', { q })}</div>
             ) : (
               shown.map((o) => (
                 <button key={o.value} role="option" aria-selected={o.value === value} className={`kit-picker-item${o.value === value ? ' on' : ''}`} onClick={() => onPick(o.value)}>

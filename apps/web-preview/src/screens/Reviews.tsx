@@ -4,18 +4,15 @@ import { DateFilter, FilterChips, PageHead } from '../components/kit';
 import { reviewsPerWeek } from '../lib/reviewTrend';
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
 import { shortDate } from '../lib/format';
+import { t, tn, useLang } from '../i18n';
 
 const HeroBars = lazy(() => import('../charts').then((m) => ({ default: m.HeroBars })));
 
 type ReplyFilter = 'all' | 'needs' | 'replied';
 type StarFilter = 'all' | '5' | '4' | '3' | '2' | '1';
-const STAR_OPTIONS: { value: StarFilter; label: string }[] = [
-  { value: 'all', label: 'All ratings' },
-  { value: '5', label: '5 stars' },
-  { value: '4', label: '4 stars' },
-  { value: '3', label: '3 stars' },
-  { value: '2', label: '2 stars' },
-  { value: '1', label: '1 star' },
+const starOptions = (): { value: StarFilter; label: string }[] => [
+  { value: 'all', label: t('reviews.star.all') },
+  ...(['5', '4', '3', '2', '1'] as const).map((v) => ({ value: v, label: tn('reviews.star', Number(v)) })),
 ];
 import { useBusiness, useFeedback, useGoogleReviews, useStore, useTemplates, useVisits } from '../store';
 import { invalidate } from '../lib/query';
@@ -33,6 +30,7 @@ type ReviewTab = 'google' | 'private' | 'visits';
 
 export default function ReviewsScreen() {
   const s = useStore();
+  useLang();
   const b = useBusiness();
   const fb = useFeedback();
   const gr = useGoogleReviews();
@@ -46,11 +44,11 @@ export default function ReviewsScreen() {
   const unread = fb.data?.filter((f) => f.unread).length ?? 0;
   const waiting = linked ? gr.data?.reviews.filter((r) => r.needsReply).length : undefined;
 
-  const seg = (t: ReviewTab, icon: string, label: string, badge?: number) => (
-    <Tab id={t} className={({ isSelected }) => `seg${isSelected ? ' on' : ''}`}>
-      <Icon name={icon} fill={t === 'google' && linked} />
+  const seg = (id: ReviewTab, icon: string, label: string, badge?: number) => (
+    <Tab id={id} className={({ isSelected }) => `seg${isSelected ? ' on' : ''}`}>
+      <Icon name={icon} fill={id === 'google' && linked} />
       {label}
-      {!!badge && <span className="badge" aria-label={`${badge} new`}>{badge}</span>}
+      {!!badge && <span className="badge" aria-label={t('nav.newBadge', { n: badge })}>{badge}</span>}
     </Tab>
   );
 
@@ -60,15 +58,15 @@ export default function ReviewsScreen() {
 
   return (
     <div className={`page narrow reviews-page${split ? ' split' : ''}`}>
-      <PageHead title="Reviews" action={<button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button>} />
-      <div className="float-pill hide-wide"><button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />Ask for reviews</button></div>
+      <PageHead title={t('nav.reviews')} action={<button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />{t('home.askForReviews')}</button>} />
+      <div className="float-pill hide-wide"><button className="btn-primary" onClick={() => s.go('get-reviews')}><Icon name="qr_code_2" />{t('home.askForReviews')}</button></div>
       <Gap h={16} />
       {/* React Aria tabs: arrow keys move between them, screen readers hear "tab, 1 of 3". */}
       <Tabs selectedKey={tab} onSelectionChange={(k) => setPicked(k as ReviewTab)}>
-        <TabList aria-label="Review type" className="segmented">
-          {seg('google', linked ? 'star' : 'lock', 'Google', waiting)}
-          {seg('private', 'forum', 'Private', unread)}
-          {seg('visits', 'visibility', 'Visits')}
+        <TabList aria-label={t('reviews.typeLabel')} className="segmented">
+          {seg('google', linked ? 'star' : 'lock', t('reviews.tab.google'), waiting)}
+          {seg('private', 'forum', t('reviews.tab.private'), unread)}
+          {seg('visits', 'visibility', t('reviews.tab.visits'))}
         </TabList>
         <Gap h={16} />
         <TabPanel id="google" className="tab-panel"><GoogleInbox split={split} /></TabPanel>
@@ -82,42 +80,43 @@ export default function ReviewsScreen() {
 /** Two swipeable cards (SCREEN_BRIEF Reviews item 1): the rating, then reviews per week. Dots show where you are.
  *  Wide pages show both side by side (no dots); the narrow list pane and phones swipe. */
 function HeroCarousel({ rating, total, waiting, weeks, weekPoints, ariaWeeks }: { rating: number | null; total: number; waiting: number; weeks: number; weekPoints: { label: string; title: string; value: number; lines: string[] }[]; ariaWeeks: string }) {
+  useLang();
   const box = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const go = (i: number) => box.current?.scrollTo({ left: i * (box.current.clientWidth + 12), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   return (
     <div className="hero-wrap">
-      <div className="hero-carousel" ref={box} onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 12)))} aria-label="Rating and reviews per week">
+      <div className="hero-carousel" ref={box} onScroll={(e) => setPage(Math.round(e.currentTarget.scrollLeft / (e.currentTarget.clientWidth + 12)))} aria-label={t('reviews.hero.aria')}>
         <GradientCard pad={20}>
           <div className="row" style={{ gap: 16 }}>
             <span style={{ fontSize: 44, fontWeight: 800, lineHeight: 1 }}>{rating == null ? '–' : rating.toFixed(1)}</span>
             <div className="grow">
               <Stars rating={rating == null ? 0 : Math.round(rating)} size={20} />
-              <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>Based on {total} rating{total === 1 ? '' : 's'}</div>
+              <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)', marginTop: 4 }}>{tn('reviews.hero.basedOn', total)}</div>
             </div>
             {waiting > 0 && (
               <div style={{ padding: '8px 12px', background: 'rgba(255,255,255,.18)', borderRadius: 14, textAlign: 'center' }}>
                 <div style={{ fontSize: 'var(--fs-page)', fontWeight: 800 }}>{waiting}</div>
-                <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>to reply</div>
+                <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600 }}>{t('reviews.hero.toReply')}</div>
               </div>
             )}
           </div>
-          <div className="trust on-dark">Read live from your Google profile</div>
+          <div className="trust on-dark">{t('reviews.hero.live')}</div>
         </GradientCard>
         <GradientCard pad={20}>
-          <div style={{ fontSize: 'var(--fs-card-title)', fontWeight: 800 }}>Reviews per week</div>
-          <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600, opacity: 0.9 }}>{weeks < 8 ? `Last ${weeks} weeks loaded` : 'Last 8 weeks'}</div>
+          <div style={{ fontSize: 'var(--fs-card-title)', fontWeight: 800 }}>{t('reviews.hero.perWeek')}</div>
+          <div style={{ fontSize: 'var(--fs-chip)', fontWeight: 600, opacity: 0.9 }}>{weeks < 8 ? t('reviews.hero.weeksLoaded', { n: weeks }) : t('reviews.hero.last8')}</div>
           {weeks >= 2 ? (
             <Suspense fallback={<div style={{ height: 110 }} />}>
-              <HeroBars data={weekPoints} height={110} ariaLabel={`Google reviews per week: ${ariaWeeks}`} />
+              <HeroBars data={weekPoints} height={110} ariaLabel={t('reviews.hero.chartLabel', { list: ariaWeeks })} />
             </Suspense>
           ) : (
-            <div style={{ marginTop: 14, fontSize: 'var(--fs-body)' }}>A weekly chart shows once there are reviews from at least two weeks.</div>
+            <div style={{ marginTop: 14, fontSize: 'var(--fs-body)' }}>{t('reviews.hero.needTwoWeeks')}</div>
           )}
         </GradientCard>
       </div>
-      <div className="hero-dots" aria-label="Card pages">
-        {[0, 1].map((i) => <button key={i} className={page === i ? 'on' : ''} aria-label={`Show card ${i + 1} of 2`} aria-current={page === i ? 'true' : undefined} onClick={() => go(i)} />)}
+      <div className="hero-dots" aria-label={t('reviews.hero.dots')}>
+        {[0, 1].map((i) => <button key={i} className={page === i ? 'on' : ''} aria-label={t('reviews.hero.showCard', { i: i + 1 })} aria-current={page === i ? 'true' : undefined} onClick={() => go(i)} />)}
       </div>
     </div>
   );
@@ -125,6 +124,7 @@ function HeroCarousel({ rating, total, waiting, weeks, weekPoints, ariaWeeks }: 
 
 function GoogleInbox({ split }: { split: boolean }) {
   const s = useStore();
+  useLang();
   const toast = useToast();
   const first = useGoogleReviews();
   // Step 3: reply-state chips plus a star filter (kit components).
@@ -151,20 +151,20 @@ function GoogleInbox({ split }: { split: boolean }) {
     const e = first.error as api.BlockedError;
     const [icon, title, body] =
       e.block === 'not_linked'
-        ? ['lock', 'Connect Google to see your reviews', 'Read every Google review here and reply with AI drafts — nothing is posted until you approve it.']
+        ? ['lock', t('reviews.err.notLinked.title'), t('reviews.err.notLinked.body')]
         : e.block === 'reconnect'
-          ? ['link_off', 'Reconnect Google', 'Google access for your profile expired. Connect again to keep replying.']
+          ? ['link_off', t('reviews.err.reconnect.title'), t('reviews.err.reconnect.body')]
           : e.block === 'api_not_approved'
-            ? ['hourglass_top', 'Reviews are on the way', `${e.message} Your profile stays linked.`]
-            : ['cloud_off', "Couldn't load reviews", e.message || 'Please try again.'];
+            ? ['hourglass_top', t('reviews.err.onTheWay.title'), t('reviews.err.onTheWay.body', { message: e.message })]
+            : ['cloud_off', t('reviews.err.generic.title'), e.message || t('common.pleaseTryAgain')];
     const connect = e.block === 'not_linked' || e.block === 'reconnect';
     return (
       <div className="col" style={{ gap: 16 }}>
         <EmptyState icon={icon} title={title} body={body} />
         {connect ? (
-          <GradientButton label="Connect Google Profile" icon="link" onClick={() => s.go('google')} />
+          <GradientButton label={t('home.connect.button')} icon="link" onClick={() => s.go('google')} />
         ) : (
-          <div style={{ textAlign: 'center' }}><button className="tbtn" onClick={first.reload}><Icon name="refresh" />Try again</button></div>
+          <div style={{ textAlign: 'center' }}><button className="tbtn" onClick={first.reload}><Icon name="refresh" />{t('common.tryAgain')}</button></div>
         )}
       </div>
     );
@@ -172,7 +172,7 @@ function GoogleInbox({ split }: { split: boolean }) {
   if (!first.data) return (
     <div className="col" style={{ gap: 16 }}>
       <HeroSkeleton height={96} />
-      <ListSkeleton rows={3} label="Loading Google reviews" />
+      <ListSkeleton rows={3} label={t('reviews.loading')} />
     </div>
   );
 
@@ -183,7 +183,7 @@ function GoogleInbox({ split }: { split: boolean }) {
   const shown = all.filter((r) => (filter === 'all' || (filter === 'needs') === r.needsReply) && (stars === 'all' || r.rating === Number(stars)));
   const filtered = filter !== 'all' || stars !== 'all';
   const weeks = reviewsPerWeek(all.map((r) => r.createdAt), new Date(), 8, !!token);
-  const weekPoints = weeks.map((w) => ({ label: `${w.start.getDate()}/${w.start.getMonth() + 1}`, title: `Week of ${shortDate(w.start)}`, value: w.count, lines: [`${w.count} review${w.count === 1 ? '' : 's'}`] }));
+  const weekPoints = weeks.map((w) => ({ label: `${w.start.getDate()}/${w.start.getMonth() + 1}`, title: t('reviews.hero.weekOf', { date: shortDate(w.start) }), value: w.count, lines: [tn('common.review', w.count)] }));
   const selected = split ? shown.find((r) => r.id === selId) ?? null : null;
 
   const loadMore = async () => {
@@ -222,19 +222,19 @@ function GoogleInbox({ split }: { split: boolean }) {
           <Gap h={16} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
             <FilterChips
-              label="Reply status"
+              label={t('reviews.filter.label')}
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: `All · ${all.length}` },
-                { value: 'needs', label: `Needs reply · ${waiting}` },
-                { value: 'replied', label: `Replied · ${replied}` },
+                { value: 'all', label: t('reviews.filter.all', { n: all.length }) },
+                { value: 'needs', label: t('reviews.filter.needs', { n: waiting }) },
+                { value: 'replied', label: t('reviews.filter.replied', { n: replied }) },
               ]}
             />
             <div className="grow" />
-            <DateFilter title="Rating" icon="star" options={STAR_OPTIONS} value={stars} onChange={setStars} />
-            <button className="tbtn" onClick={() => setSettingsOpen(true)} title="How AI drafts your replies"><Icon name="tune" />Reply settings</button>
-            <button className="ibtn" title="Refresh" onClick={() => { setMore([]); first.reload(); }}><Icon name="refresh" color="var(--muted)" /></button>
+            <DateFilter title={t('common.rating')} icon="star" options={starOptions()} value={stars} onChange={setStars} />
+            <button className="tbtn" onClick={() => setSettingsOpen(true)} title={t('reviews.replySettings.tip')}><Icon name="tune" />{t('reviews.replySettings')}</button>
+            <button className="ibtn" title={t('common.refresh')} onClick={() => { setMore([]); first.reload(); }}><Icon name="refresh" color="var(--muted)" /></button>
           </div>
           <Gap h={12} />
         </>
@@ -242,13 +242,13 @@ function GoogleInbox({ split }: { split: boolean }) {
       {shown.length === 0 && (
         <EmptyState
           icon={filter === 'needs' && stars === 'all' ? 'task_alt' : 'reviews'}
-          title={!filtered ? 'No Google reviews yet' : filter === 'needs' && stars === 'all' ? 'All caught up' : 'No reviews match'}
+          title={!filtered ? t('reviews.empty.none.title') : filter === 'needs' && stars === 'all' ? t('home.caughtUp.title') : t('reviews.empty.nomatch.title')}
           body={
             !filtered
-              ? 'Share your QR poster or WhatsApp link — new reviews will show up here.'
+              ? t('reviews.empty.none.body')
               : filter === 'needs' && stars === 'all'
-                ? 'You have replied to every review loaded here.'
-                : 'Try another filter. Only the reviews loaded here are searched.'
+                ? t('reviews.empty.caughtUp.body')
+                : t('reviews.empty.nomatch.body')
           }
         />
       )}
@@ -265,7 +265,7 @@ function GoogleInbox({ split }: { split: boolean }) {
             <div className="row" style={{ gap: 12 }}>
               <InitialsAvatar name={r.reviewer ?? undefined} />
               <div className="grow">
-                <div className="ellipsis" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? 'Google user'}</div>
+                <div className="ellipsis" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? t('common.googleUser')}</div>
                 <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(r.createdAt)}</div>
               </div>
               {r.rating > 0 && <Stars rating={r.rating} size={17} />}
@@ -274,13 +274,13 @@ function GoogleInbox({ split }: { split: boolean }) {
             <Gap h={12} />
             {r.needsReply ? (
               <div className="row">
-                <StatusPill label="Needs reply" bg="var(--violet50)" fg="var(--violet700)" dot />
+                <StatusPill label={t('reviews.needsReply')} bg="var(--violet50)" fg="var(--violet700)" dot />
                 <div className="grow" />
-                <span className="btn-card" aria-hidden><Icon name="auto_awesome" fill />Reply</span>
+                <span className="btn-card" aria-hidden><Icon name="auto_awesome" fill />{t('common.reply')}</span>
               </div>
             ) : (
               <div style={{ padding: 12, background: 'var(--violet50)', borderRadius: 14 }}>
-                <div style={{ color: 'var(--violet700)', fontSize: 'var(--fs-caption)', fontWeight: 800, letterSpacing: 0.6 }}>YOUR REPLY</div>
+                <div style={{ color: 'var(--violet700)', fontSize: 'var(--fs-caption)', fontWeight: 800, letterSpacing: 0.6 }}>{t('reviews.yourReplyCaps')}</div>
                 <div className="clamp" style={{ WebkitLineClamp: 3, marginTop: 4, fontSize: 'var(--fs-body)' }}>{r.reply}</div>
               </div>
             )}
@@ -295,7 +295,7 @@ function GoogleInbox({ split }: { split: boolean }) {
       {token && (
         <>
           <Gap h={8} />
-          <button className="obtn" onClick={loadMore} disabled={loadingMore}>{loadingMore ? 'Loading…' : 'Load older reviews'}</button>
+          <button className="obtn" onClick={loadMore} disabled={loadingMore}>{loadingMore ? t('common.loading') : t('reviews.loadOlder')}</button>
         </>
       )}
     </>
@@ -323,21 +323,21 @@ function GoogleInbox({ split }: { split: boolean }) {
       <SplitKeys shown={shown} selId={selId} onSelect={select} onClose={() => select(null)} />
       <div className="review-split">
         <div className="review-list">{list}</div>
-        <aside className="review-pane" aria-label="Reply to review">
+        <aside className="review-pane" aria-label={t('reviews.replyToReview')}>
           {selected ? (
             <ReplyPane key={selected.id} review={selected} onDirty={setDirty} onClose={() => select(null)} onDone={onReplyClosed} />
           ) : (
             <div className="review-pane-empty">
-              <EmptyState icon="rate_review" title="Pick a review" body="Choose a review on the left to read it in full and write your reply. Use the up and down arrow keys to move between reviews." />
+              <EmptyState icon="rate_review" title={t('reviews.pick.title')} body={t('reviews.pick.body')} />
             </div>
           )}
         </aside>
       </div>
       {pendingSel !== undefined && (
         <ConfirmDialog
-          title="Discard your reply?"
-          body="You have changed the reply but not posted it. It will be lost."
-          action="Discard"
+          title={t('reviews.discard.title')}
+          body={t('reviews.discard.body')}
+          action={t('reviews.discard.action')}
           danger
           onCancel={() => setPendingSel(undefined)}
           onConfirm={() => {
@@ -395,11 +395,12 @@ function SplitKeys({ shown, selId, onSelect, onClose }: { shown: api.GoogleRevie
 
 /** Desktop: the reply form in a panel beside the list (same rules as the sheet). */
 function ReplyPane({ review, onDirty, onClose, onDone }: { review: api.GoogleReview; onDirty: (d: boolean) => void; onClose: () => void; onDone: (changed: boolean) => void }) {
+  useLang();
   return (
     <div className="review-pane-card">
       <div className="row review-pane-head">
-        <div className="grow muted" style={{ fontSize: 'var(--fs-chip)', fontWeight: 700 }}>Reply to review</div>
-        <button className="ibtn" title="Close (Esc)" onClick={onClose}><Icon name="close" color="var(--muted)" /></button>
+        <div className="grow muted" style={{ fontSize: 'var(--fs-chip)', fontWeight: 700 }}>{t('reviews.replyToReview')}</div>
+        <button className="ibtn" title={t('common.closeEsc')} onClick={onClose}><Icon name="close" color="var(--muted)" /></button>
       </div>
       <ReplyBody review={review} onDirty={onDirty} onClose={(changed) => { onDirty(false); onDone(changed); }} />
     </div>
@@ -409,8 +410,9 @@ function ReplyPane({ review, onDirty, onClose, onDone }: { review: api.GoogleRev
 /** reply_sheet.dart — AI only drafts; the owner edits, then confirms before posting. */
 function ReplySheet({ review, onClose }: { review: api.GoogleReview; onClose: (changed: boolean) => void }) {
   const [posting, setPosting] = useState(false);
+  useLang();
   return (
-    <Sheet label="Reply to review" onClose={() => !posting && onClose(false)}>
+    <Sheet label={t('reviews.replyToReview')} onClose={() => !posting && onClose(false)}>
       <ReplyBody review={review} onClose={onClose} onBusy={setPosting} />
     </Sheet>
   );
@@ -419,6 +421,7 @@ function ReplySheet({ review, onClose }: { review: api.GoogleReview; onClose: (c
 /** The reply form shared by the phone sheet and the desktop panel. */
 function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.GoogleReview; onClose: (changed: boolean) => void; onBusy?: (b: boolean) => void; onDirty?: (d: boolean) => void }) {
   const toast = useToast();
+  useLang();
   const b = useBusiness();
   const tpl = useTemplates();
   const [text, setText] = useState(r.reply ?? '');
@@ -437,7 +440,7 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
     try {
       setText(await api.draftReply(r.id));
     } catch (e) {
-      toast((e as Error).message || 'Could not write a draft right now. You can write the reply yourself.');
+      toast((e as Error).message || t('reviews.toast.draftFailed'));
     } finally {
       setDrafting(false);
     }
@@ -448,10 +451,10 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
     setPosting(true);
     try {
       await api.postReply(r.id, text.trim());
-      toast('Reply posted on Google.');
+      toast(t('reviews.toast.posted'));
       onClose(true);
     } catch (e) {
-      toast((e as Error).message || 'Could not post right now. Please try again.');
+      toast((e as Error).message || t('reviews.toast.postFailed'));
       setPosting(false);
     }
   };
@@ -461,10 +464,10 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
     setPosting(true);
     try {
       await api.deleteReply(r.id);
-      toast('Reply deleted.');
+      toast(t('reviews.toast.deleted'));
       onClose(true);
     } catch (e) {
-      toast((e as Error).message || 'Could not delete right now. Please try again.');
+      toast((e as Error).message || t('common.toast.deleteFailed'));
       setPosting(false);
     }
   };
@@ -474,21 +477,21 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
       <div className="row" style={{ gap: 12 }}>
         <InitialsAvatar name={r.reviewer ?? undefined} />
         <div className="grow">
-          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? 'Google user'}</div>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{r.reviewer ?? t('common.googleUser')}</div>
           <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(r.createdAt)}</div>
         </div>
         {r.rating > 0 && <Stars rating={r.rating} />}
       </div>
       <div style={{ marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5, color: r.comment.trim() ? 'var(--ink)' : 'var(--muted)', whiteSpace: 'pre-wrap' }}>
-        {!r.comment.trim() ? 'Rating only — no written review.' : showOriginal ? r.comment.trim() : r.displayComment}
+        {!r.comment.trim() ? t('common.ratingOnly') : showOriginal ? r.comment.trim() : r.displayComment}
       </div>
-      {translated && <button className="tbtn" style={{ marginLeft: -12 }} onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Show translation' : 'Show original'}</button>}
+      {translated && <button className="tbtn" style={{ marginLeft: -12 }} onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? t('reviews.showTranslation') : t('reviews.showOriginal')}</button>}
       <Gap h={16} />
       <div className="row">
-        <div className="grow"><SectionHeader title="Your reply" /></div>
+        <div className="grow"><SectionHeader title={t('reviews.yourReply')} /></div>
         <button className="tbtn" onClick={draft} disabled={busy}>
           {drafting ? <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <Icon name="auto_awesome" fill />}
-          {text ? 'New AI draft' : 'Draft with AI'}
+          {text ? t('reviews.newDraft') : t('reviews.draftWithAi')}
         </button>
       </div>
       <div className="chip-row">
@@ -500,30 +503,30 @@ function ReplyBody({ review: r, onClose, onBusy, onDirty }: { review: api.Google
         ))}
         <button className="action-chip" onClick={() => setSaveTemplate(text.trim())}>
           <Icon name={text.trim() ? 'bookmark_add' : 'add'} />
-          {text.trim() ? 'Save as template' : 'New template'}
+          {text.trim() ? t('reviews.saveTemplate') : t('reviews.newTemplate')}
         </button>
       </div>
       <Gap h={8} />
-      <textarea id="reply-text" aria-label="Your reply" className="input" rows={5} maxLength={1500} disabled={posting} value={text} onChange={(e) => setText(e.target.value)} placeholder="Thank them and respond to what they said" />
+      <textarea id="reply-text" aria-label={t('reviews.yourReply')} className="input" rows={5} maxLength={1500} disabled={posting} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('reviews.placeholder')} />
       <div className="counter">{text.length}/1500</div>
-      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Check the draft before posting — RevYne never posts without your approval.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('reviews.checkDraft')}</div>
       <Gap h={16} />
-      <GradientButton label={r.needsReply ? 'Post reply on Google' : 'Update reply'} icon="send" busy={posting} onClick={() => setConfirm('post')} disabled={busy || !text.trim()} />
+      <GradientButton label={r.needsReply ? t('reviews.postReply') : t('reviews.updateReply')} icon="send" busy={posting} onClick={() => setConfirm('post')} disabled={busy || !text.trim()} />
       {!r.needsReply && (
         <div style={{ textAlign: 'center', marginTop: 8 }}>
-          <button className="tbtn danger" disabled={busy} onClick={() => setConfirm('delete')}>Delete reply</button>
+          <button className="tbtn danger" disabled={busy} onClick={() => setConfirm('delete')}>{t('reviews.deleteReply')}</button>
         </div>
       )}
       {confirm === 'post' && (
         <ConfirmDialog
-          title="Post this reply on Google?"
-          body="Everyone who sees your Google profile will see it. You can edit or delete it later."
-          action="Post reply"
+          title={t('reviews.confirmPost.title')}
+          body={t('reviews.confirmPost.body')}
+          action={t('reviews.confirmPost.action')}
           onCancel={() => setConfirm(null)}
           onConfirm={post}
         />
       )}
-      {confirm === 'delete' && <ConfirmDialog title="Delete your reply?" body="It will be removed from your Google profile." action="Delete" danger onCancel={() => setConfirm(null)} onConfirm={del} />}
+      {confirm === 'delete' && <ConfirmDialog title={t('reviews.confirmDelete.title')} body={t('reviews.confirmDelete.body')} action={t('common.delete')} danger onCancel={() => setConfirm(null)} onConfirm={del} />}
       {saveTemplate !== null && <TemplateEditor initialBody={saveTemplate || undefined} onClose={() => setSaveTemplate(null)} />}
     </>
   );
@@ -540,11 +543,12 @@ function PillAction({ icon, label, onClick }: { icon: string; label: string; onC
 
 function FeedbackList() {
   const toast = useToast();
+  useLang();
   const fb = useFeedback();
   const [del, setDel] = useState<string | null>(null);
 
   if (fb.error) return <LoadError error={fb.error} onRetry={fb.reload} />;
-  if (!fb.data) return <ListSkeleton rows={3} label="Loading private messages" />;
+  if (!fb.data) return <ListSkeleton rows={3} label={t('reviews.private.loading')} />;
 
   const markRead = async (f: api.Feedback) => {
     if (!f.unread) return;
@@ -554,8 +558,8 @@ function FeedbackList() {
 
   return (
     <>
-      <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '4px 4px 12px' }}>Messages customers chose to send only to you from your review page.</div>
-      {fb.data.length === 0 && <EmptyState icon="mark_email_unread" title="No private messages yet" body="Every customer can message you privately from your review page. Only you see these." />}
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '4px 4px 12px' }}>{t('reviews.private.intro')}</div>
+      {fb.data.length === 0 && <EmptyState icon="mark_email_unread" title={t('reviews.private.empty.title')} body={t('reviews.private.empty.body')} />}
       <div className="col" style={{ gap: 12 }}>
         {fb.data.map((f) => {
           const phone = (f.contact ?? '').replace(/[^\d+]/g, '');
@@ -565,20 +569,20 @@ function FeedbackList() {
               <div className="row" style={{ gap: 12 }}>
                 <InitialsAvatar name={f.contactName ?? undefined} />
                 <div className="grow">
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{f.contactName ?? 'Customer'}</div>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{f.contactName ?? t('common.customer')}</div>
                   <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(f.createdAt)}</div>
                 </div>
                 {f.rating ? <Stars rating={f.rating} size={17} /> : null}
                 {f.unread && <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--magenta)', marginLeft: 8 }} />}
-                <button className="ibtn" style={{ width: 36, height: 36 }} title="Delete message" onClick={(e) => { e.stopPropagation(); setDel(f.id); }}>
+                <button className="ibtn" style={{ width: 36, height: 36 }} title={t('reviews.private.deleteTip')} onClick={(e) => { e.stopPropagation(); setDel(f.id); }}>
                   <Icon name="delete" size={20} color="var(--muted)" />
                 </button>
               </div>
               <div style={{ marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5 }}>"{f.message}"</div>
               {isPhone ? (
                 <div className="row" style={{ gap: 8, marginTop: 16 }} onClick={(e) => e.stopPropagation()}>
-                  <PillAction icon="chat" label="Reply on WhatsApp" onClick={() => openWhatsApp(`Hi${f.contactName ? ` ${f.contactName}` : ''}, thank you for your feedback.`, phone)} />
-                  <PillAction icon="call" label="Call" onClick={() => window.open(`tel:${phone}`)} />
+                  <PillAction icon="chat" label={t('reviews.private.whatsapp')} onClick={() => openWhatsApp(`Hi${f.contactName ? ` ${f.contactName}` : ''}, thank you for your feedback.`, phone)} />
+                  <PillAction icon="call" label={t('common.call')} onClick={() => window.open(`tel:${phone}`)} />
                 </div>
               ) : (
                 f.contact && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>{f.contact}</div>
@@ -589,9 +593,9 @@ function FeedbackList() {
       </div>
       {del && (
         <ConfirmDialog
-          title="Delete this message?"
-          body="It will be removed for good. This can't be undone."
-          action="Delete"
+          title={t('reviews.private.confirmDelete.title')}
+          body={t('reviews.private.confirmDelete.body')}
+          action={t('common.delete')}
           danger
           onCancel={() => setDel(null)}
           onConfirm={async () => {
@@ -601,7 +605,7 @@ function FeedbackList() {
               await api.deleteFeedback(id);
               invalidate('feedback', 'dashboard');
             } catch {
-              toast('Could not delete right now. Please try again.');
+              toast(t('common.toast.deleteFailed'));
             }
           }}
         />
@@ -611,16 +615,17 @@ function FeedbackList() {
 }
 
 function VisitList() {
+  useLang();
   const v = useVisits();
   if (v.error) return <LoadError error={v.error} onRetry={v.reload} />;
-  if (!v.data) return <ListSkeleton rows={3} avatar={false} label="Loading visits" />;
+  if (!v.data) return <ListSkeleton rows={3} avatar={false} label={t('reviews.visits.loading')} />;
   return (
     <div className="col" style={{ gap: 12 }}>
-      {v.data.length === 0 && <EmptyState icon="qr_code_2" title="No visits yet" body="When customers open your review link or scan your QR code, their visits show up here." />}
+      {v.data.length === 0 && <EmptyState icon="qr_code_2" title={t('reviews.visits.empty.title')} body={t('reviews.visits.empty.body')} />}
       {v.data.map((x) => (
         <Card key={x.id} pad={18}>
           <div className="row">
-            {x.rating ? <Stars rating={x.rating} /> : <span className="muted">No rating</span>}
+            {x.rating ? <Stars rating={x.rating} /> : <span className="muted">{t('reviews.visits.noRating')}</span>}
             <div className="grow" />
             <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(x.createdAt)}</span>
           </div>
@@ -634,11 +639,11 @@ function VisitList() {
           {x.text && <div className="clamp" style={{ WebkitLineClamp: 4, marginTop: 12, fontSize: 'var(--fs-card-title)', lineHeight: 1.5 }}>"{x.text}"</div>}
           <Gap h={12} />
           {x.openedGoogle ? (
-            <StatusPill label="Went to Google" bg="var(--success-soft)" fg="var(--success)" dot />
+            <StatusPill label={t('home.kpi.wentToGoogle')} bg="var(--success-soft)" fg="var(--success)" dot />
           ) : x.copied ? (
-            <StatusPill label="Copied the review" bg="var(--violet50)" fg="var(--violet700)" />
+            <StatusPill label={t('reviews.visits.copied')} bg="var(--violet50)" fg="var(--violet700)" />
           ) : (
-            <StatusPill label="Did not finish" bg="var(--violet50)" fg="var(--muted)" />
+            <StatusPill label={t('reviews.visits.unfinished')} bg="var(--violet50)" fg="var(--muted)" />
           )}
         </Card>
       ))}

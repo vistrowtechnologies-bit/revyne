@@ -5,6 +5,7 @@ import { useMyPhoto, useNotifications, usePalette, useStore, useUser } from './s
 import LatticeLoader from './components/reactbits/LatticeLoader';
 import { percentChange } from './lib/api';
 import { Card, EmptyState, Gap, Icon, InitialsAvatar } from './ui';
+import { t } from './i18n';
 
 /** Round profile photo with initials as the fallback (user_avatar.dart). */
 export function UserAvatar({ size = 40 }: { size?: number }) {
@@ -27,7 +28,7 @@ export function NotificationBell() {
   const unread = data?.filter((n) => n.unread).length ?? 0;
   const desktop = useMedia(DESKTOP_QUERY);
   return (
-    <button className="ibtn" title="Notifications" aria-haspopup={desktop ? 'dialog' : undefined} onClick={() => (desktop ? s.setNotifOpen(true) : s.go('notifications'))} style={{ position: 'relative', width: 44, height: 44 }}>
+    <button className="ibtn" title={t('title.notifications')} aria-haspopup={desktop ? 'dialog' : undefined} onClick={() => (desktop ? s.setNotifOpen(true) : s.go('notifications'))} style={{ position: 'relative', width: 44, height: 44 }}>
       <Icon name="notifications" size={26} color="var(--ink)" />
       {unread > 0 && (
         <span style={{ position: 'absolute', top: 4, right: 3, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--magenta)', color: '#fff', fontSize: 'var(--fs-caption)', fontWeight: 800, display: 'grid', placeItems: 'center', border: '2px solid var(--bg)' }}>
@@ -38,7 +39,7 @@ export function NotificationBell() {
   );
 }
 
-export function Loading({ pad = 40, label = 'Loading' }: { pad?: number; label?: string }) {
+export function Loading({ pad = 40, label = t('common.loadingLabel') }: { pad?: number; label?: string }) {
   const p = usePalette();
   return (
     <div style={{ padding: pad, display: 'grid', placeItems: 'center' }}>
@@ -47,13 +48,13 @@ export function Loading({ pad = 40, label = 'Loading' }: { pad?: number; label?:
   );
 }
 
-export function LoadError({ title = "Couldn't load", error, onRetry }: { title?: string; error?: Error; onRetry?: () => void }) {
+export function LoadError({ title = t('widgets.couldntLoad'), error, onRetry }: { title?: string; error?: Error; onRetry?: () => void }) {
   return (
     <div className="col" style={{ gap: 12 }}>
-      <EmptyState icon="cloud_off" title={title} body={error?.message || 'Please try again.'} />
+      <EmptyState icon="cloud_off" title={title} body={error?.message || t('common.pleaseTryAgain')} />
       {onRetry && (
         <div style={{ textAlign: 'center' }}>
-          <button className="tbtn" onClick={onRetry}><Icon name="refresh" />Try again</button>
+          <button className="tbtn" onClick={onRetry}><Icon name="refresh" />{t('common.tryAgain')}</button>
         </div>
       )}
     </div>
@@ -64,7 +65,7 @@ export function LoadError({ title = "Couldn't load", error, onRetry }: { title?:
 export function CardLoading({ lines = 3 }: { lines?: number }) {
   return (
     <Card pad={18}>
-      <div className="col" style={{ gap: 10 }} role="status" aria-label="Loading">
+      <div className="col" style={{ gap: 10 }} role="status" aria-label={t('common.loadingLabel')}>
         <Sk w="45%" h={16} />
         {Array.from({ length: lines }, (_, i) => <Sk key={i} w={`${90 - i * 15}%`} />)}
       </div>
@@ -140,7 +141,7 @@ export function TilesSkeleton({ n = 4, className = 'kpis' }: { n?: number; class
 
 export function HomeSkeleton() {
   return (
-    <div role="status" aria-label="Loading your dashboard">
+    <div role="status" aria-label={t('widgets.loadingDashboard')}>
       <TilesSkeleton />
       <Gap h={20} />
       <div className="home-grid">
@@ -164,7 +165,7 @@ export function HomeSkeleton() {
 
 export function StatsSkeleton() {
   return (
-    <div role="status" aria-label="Loading stats">
+    <div role="status" aria-label={t('widgets.loadingStats')}>
       <HeroSkeleton height={250} />
       <Gap h={24} />
       <TilesSkeleton className="stat-grid four" />
@@ -177,7 +178,7 @@ export function StatsSkeleton() {
 /** Generic page placeholder while a screen's code downloads. */
 export function PageSkeleton() {
   return (
-    <div className="page" role="status" aria-label="Loading">
+    <div className="page" role="status" aria-label={t('common.loadingLabel')}>
       <Sk w={220} h={28} r={10} />
       <Gap h={24} />
       <HeroSkeleton height={200} />

@@ -6,9 +6,11 @@ import * as api from '../lib/api';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientButton, Icon, Sheet, useToast } from '../ui';
 import { ListSkeleton, LoadError } from '../widgets';
 import { AppBar } from './AppBar';
+import { t, useLang } from '../i18n';
 
 /** Add or edit one template. */
 export function TemplateEditor({ existing, initialBody, onClose }: { existing?: api.ReplyTemplate; initialBody?: string; onClose: () => void }) {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const [title, setTitle] = useState(existing?.title ?? '');
@@ -19,24 +21,24 @@ export function TemplateEditor({ existing, initialBody, onClose }: { existing?: 
     try {
       await api.saveTemplate(b.id, { id: existing?.id, title, body });
       invalidate('templates');
-      toast('Template saved.');
+      toast(t('tpl.toast.saved'));
       onClose();
     } catch {
-      toast('Could not save the template. Please try again.');
+      toast(t('tpl.toast.saveFailed'));
       setSaving(false);
     }
   };
   return (
-    <Sheet label="Reply template" onClose={onClose}>
-      <h2 className="h-small">{existing ? 'Edit template' : 'New reply template'}</h2>
-      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>Use {'{name}'} for the reviewer's first name and {'{business}'} for your business name.</div>
+    <Sheet label={t('tpl.title')} onClose={onClose}>
+      <h2 className="h-small">{existing ? t('tpl.edit') : t('tpl.new')}</h2>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{t('tpl.hint', { name: '{name}', business: '{business}' })}</div>
       <Gap h={16} />
-      <input className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name, e.g. Thank you" />
+      <input className="input" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('tpl.namePlaceholder')} />
       <div className="counter">{title.length}/60</div>
-      <textarea className="input" rows={5} maxLength={1500} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Thank you, {name}! …" />
+      <textarea className="input" rows={5} maxLength={1500} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t('tpl.bodyPlaceholder', { name: '{name}' })} />
       <div className="counter">{body.length}/1500</div>
       <Gap h={8} />
-      <GradientButton label="Save template" icon="bookmark_add" busy={saving} disabled={!title.trim() || !body.trim()} onClick={save} />
+      <GradientButton label={t('tpl.save')} icon="bookmark_add" busy={saving} disabled={!title.trim() || !body.trim()} onClick={save} />
     </Sheet>
   );
 }
@@ -44,26 +46,27 @@ export function TemplateEditor({ existing, initialBody, onClose }: { existing?: 
 export default function TemplatesScreen() {
   const b = useBusiness();
   const toast = useToast();
-  const t = useTemplates();
+  useLang();
+  const tp = useTemplates();
   const [edit, setEdit] = useState<api.ReplyTemplate | 'new' | null>(null);
   const [del, setDel] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
   return (
     <>
-      <AppBar title="Reply templates" maxWidth={680} />
+      <AppBar title={t('tpl.screenTitle')} maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680, paddingBottom: 100 }}>
         <Gap h={8} />
-        <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 16px' }}>Quick replies you can drop into any review reply, then edit before posting.</div>
-        {t.error ? (
-          <LoadError title="Couldn't load templates" error={t.error} onRetry={t.reload} />
-        ) : !t.data ? (
-          <ListSkeleton rows={4} label="Loading templates" />
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 16px' }}>{t('tpl.intro')}</div>
+        {tp.error ? (
+          <LoadError title={t('tpl.loadError')} error={tp.error} onRetry={tp.reload} />
+        ) : !tp.data ? (
+          <ListSkeleton rows={4} label={t('tpl.loading')} />
         ) : (
           <>
-            {t.data.length === 0 && (
+            {tp.data.length === 0 && (
               <>
-                <EmptyState icon="bookmarks" title="No templates yet" body="Start with a few ready-made ones, or write your own." />
+                <EmptyState icon="bookmarks" title={t('tpl.empty.title')} body={t('tpl.empty.body')} />
                 <Gap h={16} />
                 <button
                   className="obtn"
@@ -74,22 +77,22 @@ export default function TemplatesScreen() {
                       await api.addStarterTemplates(b.id);
                       await invalidate('templates');
                     } catch {
-                      toast('Could not add templates. Please try again.');
+                      toast(t('tpl.toast.addFailed'));
                     } finally {
                       setAdding(false);
                     }
                   }}
                 >
-                  <Icon name="auto_awesome" />Add 3 starter templates
+                  <Icon name="auto_awesome" />{t('tpl.addStarters')}
                 </button>
               </>
             )}
             <div className="col" style={{ gap: 12 }}>
-              {t.data.map((x) => (
+              {tp.data.map((x) => (
                 <Card key={x.id} pad="12px 4px 14px 16px" onClick={() => setEdit(x)}>
                   <div className="row">
                     <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{x.title}</span>
-                    <button className="ibtn" title="Delete" onClick={(e) => { e.stopPropagation(); setDel(x.id); }}><Icon name="delete" color="var(--muted)" /></button>
+                    <button className="ibtn" title={t('common.delete')} onClick={(e) => { e.stopPropagation(); setDel(x.id); }}><Icon name="delete" color="var(--muted)" /></button>
                   </div>
                   <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', paddingRight: 12 }}>{x.body}</div>
                 </Card>
@@ -98,13 +101,13 @@ export default function TemplatesScreen() {
           </>
         )}
       </div>
-      <button className="fab-wide" onClick={() => setEdit('new')}><Icon name="add" />New template</button>
+      <button className="fab-wide" onClick={() => setEdit('new')}><Icon name="add" />{t('tpl.newButton')}</button>
       {edit && <TemplateEditor existing={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
       {del && (
         <ConfirmDialog
-          title="Delete this template?"
-          body="It won't be offered in the reply box any more."
-          action="Delete"
+          title={t('tpl.confirmDelete.title')}
+          body={t('tpl.confirmDelete.body')}
+          action={t('common.delete')}
           danger
           onCancel={() => setDel(null)}
           onConfirm={async () => {
@@ -114,7 +117,7 @@ export default function TemplatesScreen() {
               await api.deleteTemplate(id);
               invalidate('templates');
             } catch {
-              toast('Could not delete right now. Please try again.');
+              toast(t('common.toast.deleteFailed'));
             }
           }}
         />

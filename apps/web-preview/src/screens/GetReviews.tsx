@@ -15,21 +15,23 @@ import { deleteReviewRequest, logReviewRequest } from '../lib/api';
 import { invalidate } from '../lib/query';
 import { timeAgo } from '../lib/format';
 import { ConfirmDialog } from '../ui';
+import { t, tn, useLang } from '../i18n';
 
 export default function GetReviewsScreen() {
   const [qr, setQr] = useState<string | null>(null); // code of the QR chosen for the poster; null = the main link
+  useLang();
   return (
     <div className="page">
-      <h1 className="h-medium">Get Reviews</h1>
+      <h1 className="h-medium">{t('getReviews.title')}</h1>
       <div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>
-        Ask every customer — happy or not — to share their experience. They post it on Google themselves.
+        {t('getReviews.intro')}
       </div>
       <Gap h={24} />
       <div className="wide-2">
         <PosterCard qr={qr} />
         <div className="col">
           <div className="hide-wide"><Gap h={24} /></div>
-          <SectionHeader title="Ask a customer on WhatsApp" />
+          <SectionHeader title={t('getReviews.askOnWhatsApp')} />
           <Gap h={8} />
           <WhatsAppForm />
           <Gap h={16} />
@@ -37,16 +39,16 @@ export default function GetReviewsScreen() {
           {/* The link, review-page settings and link visits show on every width (SCREEN_BRIEF Get Reviews 2 and 5). */}
           <div>
             <Gap h={24} />
-            <SectionHeader title="Your review link" />
+            <SectionHeader title={t('getReviews.yourLink')} />
             <Gap h={8} />
             <LinkCard />
             <Gap h={24} />
             <QrCodesCard selected={qr} onSelect={setQr} />
-            <SectionHeader title="Review page" />
+            <SectionHeader title={t('getReviews.reviewPage')} />
             <Gap h={8} />
             <ReviewPageCard />
             <Gap h={24} />
-            <SectionHeader title="Who used your link" />
+            <SectionHeader title={t('getReviews.whoUsed')} />
             <Gap h={8} />
             <LinkVisits />
           </div>
@@ -59,11 +61,12 @@ export default function GetReviewsScreen() {
 /** Share button: the device's share sheet, or copy where there is none. */
 async function share(name: string, link: string, toast: (m: string) => void) {
   const r = await shareLink({ title: `Review ${name}`, text: reviewRequestMessage(name, link), url: link });
-  if (r === 'copied') toast('Review link copied. Paste it where you want to share it.');
-  else if (r === 'failed') toast('Could not share the link. Copy it from the review link box.');
+  if (r === 'copied') toast(t('getReviews.toast.linkSharedCopied'));
+  else if (r === 'failed') toast(t('getReviews.toast.shareFailed'));
 }
 
 function PosterCard({ qr }: { qr: string | null }) {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const link = qr ? reviewQrLink(b.publicSlug, qr) : reviewLink(b.publicSlug);
@@ -92,14 +95,14 @@ function PosterCard({ qr }: { qr: string | null }) {
       <div className="row" style={{ gap: 8 }}>
         {(['A5', 'A4'] as const).map((f) => <SelectChip key={f} label={f} selected={format === f} onClick={() => setFormat(f)} />)}
         <div className="grow" />
-        <button className="tbtn" onClick={() => share(b.name, link, toast)}><Icon name="share" />Share link</button>
-        <button className="ibtn" title="Copy link" onClick={() => { navigator.clipboard?.writeText(link); toast('Review link copied'); }}>
+        <button className="tbtn" onClick={() => share(b.name, link, toast)}><Icon name="share" />{t('common.shareLink')}</button>
+        <button className="ibtn" title={t('common.copyLink')} onClick={() => { navigator.clipboard?.writeText(link); toast(t('getReviews.toast.linkCopied')); }}>
           <Icon name="link" color="var(--violet)" />
         </button>
       </div>
       <Gap h={8} />
       <GradientButton
-        label="Download poster PDF"
+        label={t('getReviews.downloadPoster')}
         icon="download"
         busy={busy}
         onClick={async () => {
@@ -107,7 +110,7 @@ function PosterCard({ qr }: { qr: string | null }) {
           try {
             await downloadPoster(b, link, format);
           } catch {
-            toast('Could not create the poster. Please try again.');
+            toast(t('getReviews.toast.posterFailed'));
           } finally {
             setBusy(false);
           }
@@ -118,6 +121,7 @@ function PosterCard({ qr }: { qr: string | null }) {
 }
 
 function WhatsAppForm() {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const link = reviewLink(b.publicSlug);
@@ -133,22 +137,22 @@ function WhatsAppForm() {
     <Card>
       <div className="field">
         <span className="lead"><Icon name="person" /></span>
-        <input className="input has-icon" placeholder="Customer name (optional)" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input has-icon" placeholder={t('getReviews.customerName')} value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <Gap h={12} />
       <div className="row" style={{ gap: 8 }}>
-        <button className="cc-btn" onClick={() => setPicking(true)} aria-label={`Country code: ${c.name}, +${c.dial}. Change`}>
+        <button className="cc-btn" onClick={() => setPicking(true)} aria-label={t('getReviews.countryAria', { country: c.name, dial: c.dial })}>
           <Icon name="call" size={20} color="var(--muted)" />
           <b>+{c.dial}</b>
           <Icon name="expand_more" size={18} color="var(--muted)" />
         </button>
-        <input className="input" inputMode="tel" aria-label="Customer's WhatsApp number" placeholder="WhatsApp number" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input className="input" inputMode="tel" aria-label={t('getReviews.numberAria')} placeholder={t('getReviews.numberPlaceholder')} value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
-      {phone.trim() && !valid && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-chip)', marginTop: 6 }}>Enter a {c.min === c.max ? c.min : `${c.min}–${c.max}`}-digit {c.name} number.</div>}
+      {phone.trim() && !valid && <div style={{ color: 'var(--danger)', fontSize: 'var(--fs-chip)', marginTop: 6 }}>{t('getReviews.numberError', { digits: c.min === c.max ? c.min : `${c.min}–${c.max}`, country: c.name })}</div>}
       {picking && (
         <SearchPicker
-          title="Country code"
-          searchLabel="Search countries"
+          title={t('getReviews.countryCode')}
+          searchLabel={t('getReviews.searchCountries')}
           options={pickerOrder().map((x) => ({ value: x.code, label: x.name, hint: `+${x.dial}` }))}
           value={country}
           onPick={(v) => { setCountry(v); setPicking(false); }}
@@ -157,12 +161,12 @@ function WhatsAppForm() {
       )}
       <Gap h={16} />
       <div style={{ padding: 14, background: 'var(--violet50)', borderRadius: 14 }}>
-        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 800, color: 'var(--violet700)', letterSpacing: 0.8 }}>MESSAGE PREVIEW</div>
+        <div style={{ fontSize: 'var(--fs-caption)', fontWeight: 800, color: 'var(--violet700)', letterSpacing: 0.8 }}>{t('getReviews.messagePreview')}</div>
         <div style={{ marginTop: 6, fontSize: 'var(--fs-body)', lineHeight: 1.45, wordBreak: 'break-word' }}>{message}</div>
       </div>
       <Gap h={16} />
       <GradientButton
-        label="Open in WhatsApp"
+        label={t('getReviews.openWhatsApp')}
         icon="send"
         onClick={
           valid
@@ -171,7 +175,7 @@ function WhatsAppForm() {
                 openWhatsApp(message, to, { international: true }); // first, inside the click, so the browser allows the new tab
                 logReviewRequest(b.id, { name, phone: to, country: c.code })
                   .then(() => invalidate('requests'))
-                  .catch(() => toast("WhatsApp opened, but this request couldn't be added to your list."));
+                  .catch(() => toast(t('getReviews.toast.requestNotLogged')));
                 setName('');
                 setPhone('');
               }
@@ -179,13 +183,14 @@ function WhatsAppForm() {
         }
       />
       <Gap h={8} />
-      <div className="muted" style={{ fontSize: 'var(--fs-chip)', textAlign: 'center' }}>You press send in your own WhatsApp. Only message customers who visited you.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', textAlign: 'center' }}>{t('getReviews.pressSend')}</div>
     </Card>
   );
 }
 
 /** The public review link as text, with copy and open. */
 function LinkCard() {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const link = reviewLink(b.publicSlug);
@@ -195,15 +200,15 @@ function LinkCard() {
         <IconTile icon="link" size={40} />
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }} title={link}>{link}</div>
-          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>Every rating gets the option to post on Google.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('getReviews.link.note')}</div>
         </div>
-        <button className="ibtn" title="Share link" aria-label="Share link" onClick={() => share(b.name, link, toast)}>
+        <button className="ibtn" title={t('common.shareLink')} aria-label={t('common.shareLink')} onClick={() => share(b.name, link, toast)}>
           <Icon name="share" color="var(--violet)" />
         </button>
-        <button className="ibtn" title="Copy link" onClick={() => { navigator.clipboard?.writeText(link); toast('Review link copied'); }}>
+        <button className="ibtn" title={t('common.copyLink')} onClick={() => { navigator.clipboard?.writeText(link); toast(t('getReviews.toast.linkCopied')); }}>
           <Icon name="content_copy" color="var(--violet)" />
         </button>
-        <button className="ibtn" title="Open review page" onClick={() => window.open(link, '_blank', 'noopener')}>
+        <button className="ibtn" title={t('getReviews.link.openPage')} onClick={() => window.open(link, '_blank', 'noopener')}>
           <Icon name="open_in_new" color="var(--violet)" />
         </button>
       </div>
@@ -213,6 +218,7 @@ function LinkCard() {
 
 /** Shortcut to the review page's products, tone and languages. */
 function ReviewPageCard() {
+  useLang();
   const b = useBusiness();
   const [open, setOpen] = useState(false);
   const products = b.products?.length ?? 0;
@@ -223,9 +229,9 @@ function ReviewPageCard() {
         <div className="row" style={{ gap: 12 }}>
           <IconTile icon="tune" size={40} />
           <div className="grow">
-            <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Products, tone & languages</div>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('getReviews.page.title')}</div>
             <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
-              {products} product{products === 1 ? '' : 's'} · {langs} language{langs === 1 ? '' : 's'} · what customers see when they write a review
+              {t('getReviews.page.sub', { products: tn('getReviews.page.product', products), languages: tn('getReviews.page.language', langs) })}
             </div>
           </div>
           <Icon name="chevron_right" color="var(--muted)" />
@@ -240,20 +246,21 @@ function ReviewPageCard() {
  *  RevYne has one link, so QR scans and link opens are counted together. */
 function LinkVisits() {
   const s = useStore();
+  useLang();
   const q = useDashboard();
   const d = q.data;
   return (
     <Card pad={16} onClick={() => s.go('reviews', 'tab=visits')}>
       {!d ? (
-        <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{q.error ? "Couldn't load visits." : 'Loading visits…'}</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{q.error ? t('getReviews.visits.error') : t('reviews.visits.loading') + '…'}</div>
       ) : (
         <>
           <div className="visit-stats">
-            <div><b>{d.visits7d}</b><span>visits this week</span></div>
-            <div><b>{d.google7d}</b><span>went on to Google</span></div>
-            <div><b>{d.visitsTotal}</b><span>visits in total</span></div>
+            <div><b>{d.visits7d}</b><span>{t('getReviews.visits.thisWeek')}</span></div>
+            <div><b>{d.google7d}</b><span>{t('getReviews.visits.wentOn')}</span></div>
+            <div><b>{d.visitsTotal}</b><span>{t('getReviews.visits.total')}</span></div>
           </div>
-          <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>QR scans and link opens are counted together. Tap to see each visit.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8 }}>{t('getReviews.visits.note')}</div>
         </>
       )}
     </Card>
@@ -262,6 +269,7 @@ function LinkVisits() {
 
 /** Step 4: review requests the owner opened in WhatsApp (owner-only, kept 90 days). */
 function RecentRequests() {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const q = useReviewRequests();
@@ -274,25 +282,25 @@ function RecentRequests() {
   };
   return (
     <div className="col">
-      <SectionHeader title="Recent requests" />
+      <SectionHeader title={t('getReviews.recent.title')} />
       <Gap h={8} />
       {q.data && q.data.length === 0 && !q.error ? (
-        <EmptyState icon="send" title="Start collecting reviews" body="Send your first request: type a number above and open WhatsApp. Each request is listed here so you can see who you asked." />
+        <EmptyState icon="send" title={t('getReviews.recent.empty.title')} body={t('getReviews.recent.empty.body')} />
       ) : (
       <Card pad={q.data && q.data.length ? '6px 0' : 16}>
         {q.error ? (
-          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Couldn't load your requests. <button className="tbtn" onClick={q.reload}>Try again</button></div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{t('getReviews.recent.error')} <button className="tbtn" onClick={q.reload}>{t('common.tryAgain')}</button></div>
         ) : !q.data ? (
-          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Loading…</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{t('common.loading')}</div>
         ) : q.data.length === 0 ? null : (
           shown.map((r) => (
             <div key={r.id} className="row req-row">
               <div className="grow" style={{ minWidth: 0 }}>
-                <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }}>{r.name || 'Customer'}</div>
+                <div className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }}>{r.name || t('common.customer')}</div>
                 <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{pretty(r.phone, r.country)} · {timeAgo(r.createdAt)}</div>
               </div>
-              <button className="tbtn" onClick={() => openWhatsApp(reviewRequestMessage(b.name, link, r.name ?? ''), r.phone, { international: true })}>Ask again</button>
-              <button className="ibtn" title="Delete from list" aria-label={`Delete ${r.name || 'this request'} from the list`} onClick={() => setDel(r.id)}>
+              <button className="tbtn" onClick={() => openWhatsApp(reviewRequestMessage(b.name, link, r.name ?? ''), r.phone, { international: true })}>{t('getReviews.recent.askAgain')}</button>
+              <button className="ibtn" title={t('getReviews.recent.deleteTip')} aria-label={t('getReviews.recent.deleteAria', { name: r.name || t('getReviews.recent.thisRequest') })} onClick={() => setDel(r.id)}>
                 <Icon name="delete" size={20} color="var(--muted)" />
               </button>
             </div>
@@ -300,12 +308,12 @@ function RecentRequests() {
         )}
       </Card>
       )}
-      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>Only you can see this list. Entries are deleted after 90 days.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>{t('getReviews.recent.note')}</div>
       {del && (
         <ConfirmDialog
-          title="Delete this request from your list?"
-          body="It is removed from RevYne for good. Messages already in WhatsApp are not affected."
-          action="Delete"
+          title={t('getReviews.recent.confirm.title')}
+          body={t('getReviews.recent.confirm.body')}
+          action={t('common.delete')}
           danger
           onCancel={() => setDel(null)}
           onConfirm={async () => {
@@ -315,7 +323,7 @@ function RecentRequests() {
               await deleteReviewRequest(id);
               invalidate('requests');
             } catch {
-              toast('Could not delete right now. Please try again.');
+              toast(t('common.toast.deleteFailed'));
             }
           }}
         />

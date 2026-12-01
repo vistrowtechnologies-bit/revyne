@@ -1,6 +1,7 @@
 // React versions of lib/core/widgets/ui.dart.
 import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { t } from './i18n';
 
 export function Icon({ name, fill, size, color, style }: { name: string; fill?: boolean; size?: number; color?: string; style?: CSSProperties }) {
   return (
@@ -136,7 +137,7 @@ export function Gap({ h = 16 }: { h?: number }) {
  * Bottom sheet (a centred card on wide screens). React Aria handles focus
  * trapping, Escape, outside-click, scroll lock and screen-reader semantics.
  */
-export function Sheet({ onClose, children, label = 'Details' }: { onClose: () => void; children: ReactNode; label?: string }) {
+export function Sheet({ onClose, children, label = t('common.details') }: { onClose: () => void; children: ReactNode; label?: string }) {
   return (
     <ModalOverlay className="scrim" isOpen isDismissable onOpenChange={(open) => !open && onClose()}>
       <Modal className="sheet-modal">
@@ -160,7 +161,7 @@ export function ConfirmDialog({ title, body, action, danger, onCancel, onConfirm
           <p>{body}</p>
           <div className="row" style={{ justifyContent: 'flex-end', gap: 4 }}>
             {/* Focus starts on Cancel so a stray Enter never posts or deletes. */}
-            <Button className="tbtn" onPress={onCancel} autoFocus>Cancel</Button>
+            <Button className="tbtn" onPress={onCancel} autoFocus>{t('common.cancel')}</Button>
             <Button className={`tbtn${danger ? ' danger' : ''}`} onPress={onConfirm}>{action}</Button>
           </div>
         </Dialog>
