@@ -21,6 +21,7 @@ export type Business = {
   replyTone: string;
   replySettings: ReplySettings; // per-rating AI reply length and language
   weeklyTargets: Record<string, unknown>; // {} until the owner sets them; shared by phone and web
+  festivalReligions: string[]; // [] until the owner picks; hindu | muslim | christian | sikh | jain | buddhist
   postingTime: string | null; // none | morning | afternoon | evening; null until set
   isVerified: boolean;
 };
@@ -43,6 +44,7 @@ export function toBusiness(j: any): Business {
     replyTone: j.reply_tone ?? 'friendly',
     replySettings: normalizeSettings(j.reply_settings),
     weeklyTargets: j.weekly_targets && typeof j.weekly_targets === 'object' ? j.weekly_targets : {},
+    festivalReligions: Array.isArray(j.festival_religions) ? j.festival_religions : [],
     postingTime: j.posting_time ?? null,
     isVerified: j.verified_at != null,
   };
@@ -74,6 +76,12 @@ export async function updateRhythm(id: string, p: { weeklyTargets?: Record<strin
   if (p.weeklyTargets) row.weekly_targets = p.weeklyTargets;
   if (p.postingTime) row.posting_time = p.postingTime;
   const { error } = await supabase.from('businesses').update(row).eq('id', id);
+  if (error) throw error;
+}
+
+/** Festival greeting religions (column festival_religions; the update errors until the migration is applied, callers ignore that). */
+export async function updateFestivalReligions(id: string, r: string[]) {
+  const { error } = await supabase.from('businesses').update({ festival_religions: r }).eq('id', id);
   if (error) throw error;
 }
 
@@ -765,4 +773,34 @@ export async function mySubscription(): Promise<import('./account').Subscription
   if (error) throw error;
   if (!data) return null;
   return { plan: data.plan, status: data.status, periodEnd: data.current_period_end ? new Date(data.current_period_end) : null, provider: data.provider ?? null };
+}
+
+// ── Several QR codes with scan counts (migration 20261201000000_review_qr_codes.sql) ────────────────────────────
+export type ReviewQr = { id: string; name: string; code: string; createdAt: Date; scans: number; openedGoogle: number; lastScan: Date | null };
+
+export async function listReviewQrs(businessId: string): Promise<ReviewQr[]> {
+  const { data, error } = await supabase.from('review_qr_codes').select('id,name,code,created_at').eq('business_id', businessId).order('created_at', { ascending: true });
+  if (error) throw error;
+  const stats = new Map<string, { scans: number; opened: number; last: Date | null }>();
+  const { data: s } = await supabase.rpc('review_qr_stats', { p_business: businessId });
+  for (const r of (s as any[]) ?? []) stats.set(r.qr_code_id, { scans: Number(r.scans), opened: Number(r.opened_google), last: r.last_scan ? new Date(r.last_scan) : null });
+  return (data ?? []).map((r: any) => ({ id: r.id, name: r.name, code: r.code, createdAt: new Date(r.created_at), scans: stats.get(r.id)?.scans ?? 0, openedGoogle: stats.get(r.id)?.opened ?? 0, lastScan: stats.get(r.id)?.last ?? null }));
+}
+
+/** A short random lowercase code for the link (?q=code). */
+export const newQrCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => 'abcdefghijkmnpqrstuvwxyz23456789'[n % 32]).join('');
+
+export async function addReviewQr(businessId: string, name: string) {
+  const { error } = await supabase.from('review_qr_codes').insert({ business_id: businessId, name: name.trim(), code: newQrCode() });
+  if (error) throw new Error(error.message.includes('at most 20') ? 'You can have up to 20 QR codes.' : 'Could not add the QR code. Please try again.');
+}
+
+export async function renameReviewQr(id: string, name: string) {
+  const { error } = await supabase.from('review_qr_codes').update({ name: name.trim() }).eq('id', id);
+  if (error) throw new Error('Could not rename it. Please try again.');
+}
+
+export async function deleteReviewQr(id: string) {
+  const { error } = await supabase.from('review_qr_codes').delete().eq('id', id);
+  if (error) throw new Error('Could not delete it. Please try again.');
 }

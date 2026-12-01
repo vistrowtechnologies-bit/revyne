@@ -17,6 +17,8 @@ export const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as
 // VITE_REVIEW_BASE_URL (or change this) once the domain is pointed at Vercel.
 export const REVIEW_BASE_URL = (import.meta.env.VITE_REVIEW_BASE_URL as string | undefined) ?? 'https://revyne-pied.vercel.app';
 export const reviewLink = (slug: string) => `${REVIEW_BASE_URL}/r/${slug}`;
+/** Link for one named QR code; the page reads ?q= to count the visit for that QR. */
+export const reviewQrLink = (slug: string, code: string) => `${REVIEW_BASE_URL}/r/${slug}?q=${code}`;
 
 /**
  * Calls an edge function. Returns its JSON body; on a non-2xx reply throws

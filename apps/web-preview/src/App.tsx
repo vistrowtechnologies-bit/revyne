@@ -10,6 +10,7 @@ import { GradientButton, Icon, ToastContext } from './ui';
 import { PageSkeleton } from './widgets';
 // Screens load on first use (code splitting): the first visit downloads the
 // shell and the current screen only; charts, PDF and calendar code come later.
+import { t, useLang } from './i18n';
 const SignInScreen = lazy(() => import('./screens/SignIn'));
 const OnboardingScreen = lazy(() => import('./screens/Onboarding'));
 const HomeScreen = lazy(() => import('./screens/Home'));
@@ -38,21 +39,22 @@ const NAV: { route: Route; icon: string; label: string }[] = [
 ];
 
 const TITLES: Record<Route, string> = {
-  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', posts: 'Posts', photos: 'Photos', keywords: 'Keywords', google: 'Manage Google Profile', account: 'Account', stats: 'Google stats',
-  report: 'Reports', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
+  home: 'nav.home', reviews: 'nav.reviews', 'get-reviews': 'nav.getReviews', posts: 'nav.posts', photos: 'nav.photos', keywords: 'nav.keywords', google: 'title.manageGoogleProfile', account: 'nav.account', stats: 'nav.googleStats',
+  report: 'nav.reports', 'new-post': 'title.createPost', activity: 'nav.activityLog', notifications: 'title.notifications', templates: 'nav.replyTemplates',
 };
 
 export function Shell() {
+  const lang = useLang();
   const s = useStore();
   const main = useRef<HTMLElement>(null);
   const first = useRef(true);
   // Screen readers hear where they are: the tab title names the page, and focus moves to the
   // page content after a menu click (not on first load).
   useEffect(() => {
-    document.title = `${TITLES[s.route]} · RevYne`;
+    document.title = `${t(TITLES[s.route])} · RevYne`;
     if (first.current) { first.current = false; return; }
     main.current?.focus({ preventScroll: true });
-  }, [s.route]);
+  }, [s.route, lang]);
 
   const screen = {
     home: <HomeScreen />,

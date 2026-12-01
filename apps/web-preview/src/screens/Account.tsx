@@ -10,9 +10,12 @@ import { UserAvatar } from '../widgets';
 import { Preferences } from '../components/Preferences';
 import { SPLIT_QUERY, useMedia } from '../lib/useMedia';
 import { FieldCard, FillSection } from '../components/kit';
+import { FestivalToggles } from '../components/FestivalPosts';
+import { useFestivalReligions } from '../lib/festivalReligions';
 import { usePostingTime } from '../lib/postingTimeStore';
 import { SLOTS } from '../lib/postingTime';
 import { billingHistory, filledCount, googleItems, planView, reviewPageItems, type FillItem } from '../lib/account';
+import { getLang, setLang, t, useLang, type Lang } from '../i18n';
 import { REPLY_TONES, REVIEW_LANGUAGES } from '../lib/options';
 
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
@@ -44,12 +47,13 @@ function Group({ rows }: { rows: ReactNode[] }) {
 }
 
 export default function AccountScreen() {
+  useLang();
   const s = useStore();
   const b = useBusiness();
   const user = useUser();
   const photo = useMyPhoto();
   const toast = useToast();
-  const [sheet, setSheet] = useState<'theme' | 'photo' | null>(null);
+  const [sheet, setSheet] = useState<'theme' | 'photo' | 'lang' | null>(null);
   const [dialog, setDialog] = useState<'delete' | null>(null);
   const [help, setHelp] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -98,13 +102,13 @@ export default function AccountScreen() {
       </Card>
   );
   const helpRows = [
-    <Row icon="support_agent" label="Help & contact" onClick={() => setHelp(true)} />,
-    <Row icon="privacy_tip" label="Privacy policy" onClick={() => window.open('https://vistrow.com/privacy-policy', '_blank', 'noopener')} />,
-    <Row icon="description" label="Terms of service" onClick={() => window.open('https://vistrow.com/terms', '_blank', 'noopener')} />,
+    <Row icon="support_agent" label={t('account.helpContact')} onClick={() => setHelp(true)} />,
+    <Row icon="privacy_tip" label={t('account.privacyPolicy')} onClick={() => window.open('https://vistrow.com/privacy-policy', '_blank', 'noopener')} />,
+    <Row icon="description" label={t('account.termsOfService')} onClick={() => window.open('https://vistrow.com/terms', '_blank', 'noopener')} />,
   ];
   const accountRows = [
-    <Row icon="logout" label="Sign out" onClick={() => supabase.auth.signOut()} />,
-    <Row icon="delete" label={deleting ? 'Deleting…' : 'Delete account'} color="var(--danger)" onClick={deleting ? undefined : () => setDialog('delete')} />,
+    <Row icon="logout" label={t('nav.signOut')} onClick={() => supabase.auth.signOut()} />,
+    <Row icon="delete" label={deleting ? 'Deleting…' : t('account.deleteAccount')} color="var(--danger)" onClick={deleting ? undefined : () => setDialog('delete')} />,
   ];
   const footer = (
     <>
@@ -119,14 +123,14 @@ export default function AccountScreen() {
         {SECTIONS.map(([id, icon, label]) => (
           <button key={id} className={`acct-nav-item${section === id ? ' on' : ''}`} aria-current={section === id ? 'page' : undefined} onClick={() => s.go('account', `section=${id}`)}>
             <Icon name={icon} fill={section === id} />
-            {label}
+            {t(label)}
           </button>
         ))}
       </nav>
       <section className="acct-pane">
         {section === 'profile' && (
           <>
-            <h2 className="h-small">Profile</h2>
+            <h2 className="h-small">{t('account.profile')}</h2>
             <Gap h={16} />
             {profileCard}
             <Gap h={16} />
@@ -135,7 +139,7 @@ export default function AccountScreen() {
         )}
         {section === 'preferences' && (
           <>
-            <h2 className="h-small">Preferences</h2>
+            <h2 className="h-small">{t('nav.preferences')}</h2>
             <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>What RevYne uses for your review page, AI drafts and Google profile.</div>
             <Gap h={20} />
             <PreferencesPanel />
@@ -143,29 +147,31 @@ export default function AccountScreen() {
         )}
         {section === 'plan' && (
           <>
-            <h2 className="h-small">Plan & billing</h2>
+            <h2 className="h-small">{t('account.planBilling')}</h2>
             <Gap h={16} />
             <PlanPanel />
           </>
         )}
         {section === 'appearance' && (
           <>
-            <h2 className="h-small">App colour</h2>
+            <h2 className="h-small">{t('account.appearance')}</h2>
             <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
             <Gap h={16} />
             <ThemeList onPick={(id) => s.setPalette(id)} />
+            <Gap h={24} />
+            <Group rows={[<Row icon="language" label={t('account.appLanguage')} value={t(getLang() === 'hi' ? 'lang.hindi' : 'lang.english')} onClick={() => setSheet('lang')} />]} />
           </>
         )}
         {section === 'legal' && (
           <>
-            <h2 className="h-small">Help & legal</h2>
+            <h2 className="h-small">{t('account.helpLegal')}</h2>
             <Gap h={16} />
             <Group rows={helpRows} />
           </>
         )}
         {section === 'account' && (
           <>
-            <h2 className="h-small">Sign out & delete</h2>
+            <h2 className="h-small">{t('account.signOutDelete')}</h2>
             <Gap h={16} />
             <Group rows={accountRows} />
             <Gap h={16} />
@@ -181,28 +187,29 @@ export default function AccountScreen() {
       <Gap h={24} />
       {profileCard}
       <Gap h={24} />
-      <SectionHeader title="Business" />
+      <SectionHeader title={t('account.business')} />
       <Gap h={8} />
       <Group
         rows={[
           <Row icon="storefront" label={b.name} value={b.city ?? undefined} />,
-          <Row icon="description" label="Monthly reports" onClick={() => s.go('report')} />,
-          <Row icon="bookmarks" label="Reply templates" onClick={() => s.go('templates')} />,
-          <Row icon="palette" label="App colour" value={current.name} onClick={() => setSheet('theme')} />,
-          <Row icon="history" label="Activity log" onClick={() => s.go('activity')} />,
-          <Row icon="notifications" label="Notifications" onClick={() => s.go('notifications')} />,
+          <Row icon="description" label={t('account.monthlyReports')} onClick={() => s.go('report')} />,
+          <Row icon="bookmarks" label={t('nav.replyTemplates')} onClick={() => s.go('templates')} />,
+          <Row icon="palette" label={t('account.appColour')} value={current.name} onClick={() => setSheet('theme')} />,
+          <Row icon="language" label={t('account.appLanguage')} value={t(getLang() === 'hi' ? 'lang.hindi' : 'lang.english')} onClick={() => setSheet('lang')} />,
+          <Row icon="history" label={t('nav.activityLog')} onClick={() => s.go('activity')} />,
+          <Row icon="notifications" label={t('account.notifications')} onClick={() => s.go('notifications')} />,
         ]}
       />
       <Gap h={24} />
-      <div id="acct-preferences" style={{ scrollMarginTop: 12 }}><SectionHeader title="Preferences" /></div>
+      <div id="acct-preferences" style={{ scrollMarginTop: 12 }}><SectionHeader title={t('nav.preferences')} /></div>
       <Gap h={8} />
       <PreferencesPanel />
       <Gap h={24} />
-      <div id="acct-plan" style={{ scrollMarginTop: 12 }}><SectionHeader title="Plan & billing" /></div>
+      <div id="acct-plan" style={{ scrollMarginTop: 12 }}><SectionHeader title={t('account.planBilling')} /></div>
       <Gap h={8} />
       <PlanPanel />
       <Gap h={24} />
-      <SectionHeader title="Help & legal" />
+      <SectionHeader title={t('account.helpLegal')} />
       <Gap h={8} />
       <Group rows={helpRows} />
       <Gap h={24} />
@@ -251,9 +258,23 @@ export default function AccountScreen() {
       )}
 
 
+      {sheet === 'lang' && (
+        <Sheet label={t('account.appLanguage')} onClose={() => setSheet(null)}>
+          <h2 className="h-small">{t('account.appLanguage')}</h2>
+          <Gap h={12} />
+          {(['en', 'hi'] as Lang[]).map((l) => (
+            <button key={l} className="list-row tap" style={{ cursor: 'pointer' }} onClick={() => { setLang(l); setSheet(null); }} aria-pressed={getLang() === l}>
+              <span className="grow" style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{t(l === 'hi' ? 'lang.hindi' : 'lang.english', undefined, l)}</span>
+              {getLang() === l && <Icon name="check" color="var(--violet)" />}
+            </button>
+          ))}
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 12 }}>{t('lang.betaNote')}</div>
+        </Sheet>
+      )}
+
       {sheet === 'theme' && (
         <Sheet label="App colour" onClose={() => setSheet(null)}>
-          <h2 className="h-small">App colour</h2>
+          <h2 className="h-small">{t('account.appColour')}</h2>
           <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
           <Gap h={16} />
           <ThemeList onPick={(id) => { setSheet(null); s.setPalette(id); }} />
@@ -285,12 +306,12 @@ export default function AccountScreen() {
 
 type Section = 'profile' | 'preferences' | 'plan' | 'appearance' | 'legal' | 'account';
 const SECTIONS: [Section, string, string][] = [
-  ['profile', 'person', 'Profile'],
-  ['preferences', 'tune', 'Preferences'],
-  ['plan', 'stars', 'Plan & billing'],
-  ['appearance', 'palette', 'App colour'],
-  ['legal', 'support_agent', 'Help & legal'],
-  ['account', 'logout', 'Sign out & delete'],
+  ['profile', 'person', 'account.profile'],
+  ['preferences', 'tune', 'nav.preferences'],
+  ['plan', 'stars', 'account.planBilling'],
+  ['appearance', 'palette', 'account.appearance'],
+  ['legal', 'support_agent', 'account.helpLegal'],
+  ['account', 'logout', 'account.signOutDelete'],
 ];
 
 /** The five colour themes (phone sheet and desktop pane). */
@@ -397,6 +418,7 @@ function PreferencesPanel() {
   const toast = useToast();
   const [replyOpen, setReplyOpen] = useState(false);
   const [slot, setSlot] = usePostingTime();
+  const [religions] = useFestivalReligions();
   const review = reviewPageItems(b, toneLabel, langLabel);
   const google = profile.data ? googleItems(profile.data.profile) : null;
   return (
@@ -428,6 +450,9 @@ function PreferencesPanel() {
             toast(v === 'none' ? 'No preferred posting time.' : 'Posting time saved. Nothing is posted by itself; you still confirm every post.');
           }}
         />
+      </FillSection>
+      <FillSection icon="campaign" title="Festival posts" description="Greeting drafts before the festivals you choose" done={religions.length} total={6} unit="on">
+        <FestivalToggles />
       </FillSection>
       {b.isVerified && (google ? (
         <FillSection icon="storefront" title="Google profile basics" description="What customers see first on Google" done={filledCount(google)} total={google.length}>

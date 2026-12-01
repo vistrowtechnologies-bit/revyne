@@ -1,0 +1,62 @@
+/* RevYne motion (CLONE_SPEC section 7, build step 8): short and calm.
+   120-220 ms, ease-out in, ease-in out, transform and opacity only. No bounce, no spring.
+   All rules live here; it loads after the other styles, so equal-specificity rules win.
+   Reduced motion: every transform animation is removed, enter/exit fades stay opacity-only. */
+:root { --m-quick: 120ms; --m-base: 160ms; --m-enter: 200ms; --m-out: cubic-bezier(.2, .8, .2, 1); --m-in: cubic-bezier(.4, 0, 1, 1); }
+
+@keyframes m-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes m-sheet-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+@keyframes m-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes m-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes m-toast-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Scrim, sheets and dialogs: scrim fades, the panel rises a little. Exit is quicker. */
+.scrim { animation: m-fade var(--m-base) var(--m-out) both; }
+.scrim[data-exiting] { animation: m-fade 140ms var(--m-in) reverse both; }
+.sheet, .dialog { animation: m-sheet-in var(--m-enter) var(--m-out) both; }
+.scrim[data-exiting] .sheet, .scrim[data-exiting] .dialog { animation: m-sheet-out 140ms var(--m-in) both; }
+@media (min-width: 900px) { .sheet { animation: m-sheet-in var(--m-enter) var(--m-out) both; } }
+
+/* Page change: <main> is re-keyed per route (App.tsx), so this runs once per page. */
+main { animation: m-page-in 170ms var(--m-out) backwards; }
+
+/* Toast: in at once, out is timed to the 3.2 s removal in App.tsx (starts 3.02 s, ends 3.2 s). */
+.toast { animation: m-toast-in var(--m-base) var(--m-out) both, m-toast-out 180ms var(--m-in) 3020ms forwards; }
+
+/* Chips, tabs and status pills: colour, border and background only. */
+.chip, .kit-chip, .pill { transition: background-color var(--m-base) ease, color var(--m-base) ease, border-color var(--m-base) ease; }
+
+/* Buttons: soft press. */
+.btn-primary, .gbtn, .obtn, .btn-card, .tbtn { transition: transform var(--m-quick) var(--m-out), opacity var(--m-quick) ease, background-color var(--m-quick) ease, box-shadow var(--m-quick) ease, border-color var(--m-quick) ease; }
+.btn-primary:active, .gbtn:not(:disabled):active, .obtn:active { transform: scale(.98); }
+
+/* Cards: only clickable ones lift. Plain .card stays still. */
+.card, .gcard { transition: transform var(--m-base) var(--m-out), box-shadow var(--m-base) var(--m-out), border-color var(--m-base) ease; }
+@media (hover: hover) { .card.tap:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(43, 17, 116, .10); } }
+.card.tap:active { transform: translateY(0) scale(.995); box-shadow: var(--shadow-card); transition-duration: var(--m-quick); }
+
+/* Desktop sidebar: hover/active fade, and the active bar fades and grows in. */
+@media (min-width: 900px) {
+  .sb-item { transition: background-color var(--m-base) ease, color var(--m-base) ease; }
+  .sb-item::before { content: ''; position: absolute; left: -14px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--violet); opacity: 0; transform: scaleY(.4); transition: opacity var(--m-base) var(--m-out), transform var(--m-base) var(--m-out); }
+  .sb-item.on::before { opacity: 1; transform: none; }
+}
+
+/* Skeleton shimmer already exists (.sk, styles.css); soften its speed only. */
+.sk { animation-duration: 1.6s; }
+
+/* Never animate the phone notice. */
+.phone-notice, .phone-notice * { animation: none !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes m-sheet-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes m-sheet-out { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes m-page-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes m-toast-in { from { opacity: 0; transform: translate(-50%, 0); } to { opacity: 1; transform: translate(-50%, 0); } }
+  main { animation-duration: 120ms; }
+  .card, .gcard, .btn-primary, .gbtn, .obtn, .btn-card, .tbtn, .sb-item::before { transition-property: background-color, color, border-color, opacity; }
+  .card.tap:hover, .card.tap:active, .btn-primary:active, .gbtn:not(:disabled):active, .obtn:active { transform: none; }
+  .sb-item::before { transform: none; }
+  .sk { animation: none; }
+}

@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildSuggestionBrief, cleanDraft, draftWithRetry, evergreenOrder, isoWeek, ruleViolation, skipTopicsForAnother, suggestTopic,
-  upcomingFestival, weekStart,
+  buildSuggestionBrief, cleanDraft, cleanReligions, RELIGIONS, draftWithRetry, evergreenOrder, isoWeek, ruleViolation, skipTopicsForAnother, suggestTopic,
+  upcomingFestival, weekStart, festivalsForYears,
 } from "./post_suggestions.ts";
 import { buildPostPrompt } from "./post_edit.ts";
 
@@ -37,15 +37,57 @@ test("festival within 10 days is greeted", () => {
 });
 
 test("look-ahead crosses the year end", () => {
-  assert.equal(upcomingFestival("2026-12-24")?.name, "Christmas");
+  assert.equal(upcomingFestival("2026-12-24", ["christian"])?.name, "Christmas");
   assert.equal(upcomingFestival("2026-12-28")?.name, "New Year");
 });
 
 test("lunar festivals only where listed", () => {
-  assert.equal(upcomingFestival("2026-11-02")?.name, "Diwali");
-  assert.equal(upcomingFestival("2026-02-25")?.name, "Holi");
+  assert.equal(upcomingFestival("2026-11-02", ["hindu"])?.name, "Diwali");
+  assert.equal(upcomingFestival("2026-02-25", ["hindu"])?.name, "Holi");
   // 2028 lunar dates are not in the table: nothing is guessed
-  assert.equal(upcomingFestival("2028-10-20"), null);
+  assert.equal(upcomingFestival("2028-10-20", [...RELIGIONS]), null);
+});
+
+test("religious festivals follow the owner's choice; national days do not", () => {
+  // Nothing switched on: no religious festival at all, national days unchanged.
+  assert.equal(upcomingFestival("2026-11-02"), null);
+  assert.equal(upcomingFestival("2026-12-24"), null);
+  assert.equal(upcomingFestival("2026-08-10")?.name, "Independence Day");
+  const t = suggestTopic({ category: "Bakery", today: at("2026-11-02") });
+  assert.equal(t.kind, "evergreen");
+  // Only the chosen religions
+  assert.equal(upcomingFestival("2026-11-02", ["muslim"]), null);
+  assert.equal(upcomingFestival("2026-11-02", ["jain"])?.name, "Diwali");
+  assert.equal(upcomingFestival("2026-11-02", ["sikh"])?.name, "Diwali");
+  assert.equal(upcomingFestival("2026-03-16", ["muslim"])?.name, "Eid ul-Fitr");
+  assert.equal(upcomingFestival("2026-03-16", ["hindu"]), null);
+  assert.equal(upcomingFestival("2026-11-20", ["sikh"])?.name, "Guru Nanak Jayanti");
+  assert.equal(upcomingFestival("2026-03-26", ["jain"])?.name, "Mahavir Jayanti");
+  assert.equal(upcomingFestival("2026-04-27", ["buddhist"])?.name, "Buddha Purnima");
+  const on = suggestTopic({ category: "Bakery", today: at("2026-11-02"), religions: ["hindu"] });
+  assert.equal(on.festival, "Diwali");
+  assert.equal(on.topic, "Diwali greetings");
+  const skip = skipTopicsForAnother({ currentTopic: on.topic, category: "Bakery", today: at("2026-11-02"), refreshCount: 0, religions: ["hindu"] });
+  assert.ok(skip.includes("Diwali greetings"));
+});
+
+test("lunar dates match the published calendars (timeanddate.com India, drikpanchang.com; checked 1 Dec 2026)", () => {
+  const dates = new Map(festivalsForYears([2026, 2027]).map((f) => [`${f.name} ${f.date.slice(0, 4)}`, f.date]));
+  const want: Record<string, string> = {
+    "Holi 2026": "2026-03-04", "Raksha Bandhan 2026": "2026-08-28", "Ganesh Chaturthi 2026": "2026-09-14",
+    "Dussehra 2026": "2026-10-20", "Diwali 2026": "2026-11-08", "Guru Nanak Jayanti 2026": "2026-11-24",
+    "Mahavir Jayanti 2026": "2026-03-31", "Buddha Purnima 2026": "2026-05-01", "Christmas 2026": "2026-12-25",
+    "Holi 2027": "2027-03-22", "Diwali 2027": "2027-10-29", "Dussehra 2027": "2027-10-09",
+    "Raksha Bandhan 2027": "2027-08-17", "Ganesh Chaturthi 2027": "2027-09-04", "Guru Nanak Jayanti 2027": "2027-11-14",
+    "Mahavir Jayanti 2027": "2027-04-19", "Buddha Purnima 2027": "2027-05-20",
+  };
+  for (const [k, d] of Object.entries(want)) assert.equal(dates.get(k), d, k);
+});
+
+test("cleanReligions keeps only known keys", () => {
+  assert.deepEqual(cleanReligions(["jain", "bogus", "hindu", "hindu"]), ["hindu", "jain"]);
+  assert.deepEqual(cleanReligions(null), []);
+  assert.deepEqual(cleanReligions("hindu"), []);
 });
 
 test("no festival: evergreen, rotating by ISO week", () => {
@@ -70,7 +112,7 @@ test("skipTopics are passed over, including a festival", () => {
 });
 
 test("brief: festival is a greeting without offers; feeds buildPostPrompt as STANDARD", () => {
-  const t = suggestTopic({ category: "Bakery", today: at("2026-11-02") });
+  const t = suggestTopic({ category: "Bakery", today: at("2026-11-02"), religions: ["hindu"] });
   assert.equal(t.festival, "Diwali");
   const brief = buildSuggestionBrief(t, "Bakery");
   assert.match(brief, /Diwali/);
@@ -98,12 +140,13 @@ test("cleanDraft and ruleViolation", () => {
 
 /** Walks the real "Another idea" loop the way gbp-suggestions/index.ts does. */
 function weekOfIdeas(category: string | null, today: Date, presses: number): string[] {
-  let row = suggestTopic({ category, today });
+  const religions = [...RELIGIONS];
+  let row = suggestTopic({ category, today, religions });
   let refreshCount = 0;
   const seen = [row.topic];
   for (let i = 0; i < presses; i++) {
-    const skip = skipTopicsForAnother({ currentTopic: row.topic, category, today, refreshCount });
-    row = suggestTopic({ category, today, skipTopics: skip });
+    const skip = skipTopicsForAnother({ currentTopic: row.topic, category, today, refreshCount, religions });
+    row = suggestTopic({ category, today, skipTopics: skip, religions });
     refreshCount++;
     seen.push(row.topic);
   }
@@ -132,7 +175,7 @@ test("a festival greets in exactly one weekly row", () => {
   const weeksByFestival = new Map<string, Set<string>>();
   for (let d = Date.parse("2026-01-01T00:00:00Z"); d < Date.parse("2028-01-01T00:00:00Z"); d += 86400_000) {
     const iso = new Date(d).toISOString().slice(0, 10);
-    const f = upcomingFestival(iso);
+    const f = upcomingFestival(iso, [...RELIGIONS]);
     if (!f) continue;
     const key = `${f.name} ${f.date}`;
     (weeksByFestival.get(key) ?? weeksByFestival.set(key, new Set()).get(key)!).add(weekStart(at(iso)));

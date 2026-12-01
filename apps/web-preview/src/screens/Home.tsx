@@ -3,14 +3,15 @@
 import { useState, type ReactNode } from 'react';
 import { weeklyProgress, weeklyTasks } from '../lib/weekly';
 import '../styles.home.css';
-import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, usePhotos, useProfile, useScheduled, useMediaLink, useReviewRequests, useStore, useUser } from '../store';
+import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, useProfile, useScheduled, useMediaLink, useReviewRequests, useStore, useUser } from '../store';
 import { activityDisplay, cancelScheduled, weekDelta, type DashboardStats } from '../lib/api';
-import { clock, count, dayLabel, firstName, greeting, MONTHS, shortDate, timeAgo, whenLabel } from '../lib/format';
+import { t, useLang } from '../i18n';
+import { clock, count, dayLabel, firstName, MONTHS, shortDate, timeAgo, whenLabel } from '../lib/format';
 import { invalidate } from '../lib/query';
 import { DateFilter } from '../components/kit';
 import WeeklyIdea from '../components/WeeklyIdea';
 import WeeklyTargetsSheet from '../components/WeeklyTargets';
-import { completionSteps, progress } from '../lib/completion';
+import ProfileSteps from '../components/ProfileSteps';
 import { useTargets } from '../lib/weeklyTargets';
 import { Sheet } from '../ui';
 import { postTypeLabel } from '../lib/api';
@@ -50,12 +51,15 @@ export default function HomeScreen() {
   const gRev = useGoogleReviews();
   const needsReconnect = b.isVerified && (isReconnect(gIns.error) || isReconnect(gRev.error));
   const name = firstName(user.user_metadata?.full_name as string | undefined);
+  useLang();
+  const hour = new Date().getHours();
+  const hello = t(hour < 12 ? 'home.greeting.morning' : hour < 17 ? 'home.greeting.afternoon' : 'home.greeting.evening');
 
   return (
     <div className="page home wide">
       <div className="row home-head">
         <div className="grow" style={{ minWidth: 0 }}>
-          <h1 className="h-medium">{name ? `${greeting()}, ${name}` : greeting()}</h1>
+          <h1 className="h-medium">{name ? `${hello}, ${name}` : hello}</h1>
           <div className="row" style={{ gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
             {/* Icon and text stay together; a long line wraps inside its own box instead of leaving the icon alone. */}
             <span className="row" style={{ gap: 6, minWidth: 0, alignItems: 'flex-start', flex: '0 1 auto' }}>
@@ -107,7 +111,7 @@ function Dashboard({ stats: d, verified }: { stats: DashboardStats; verified: bo
           {verified && <WeeklyIdea />}
           {verified && <NextPost />}
           <RecentActivity />
-          <CompleteProfile verified={verified} />
+          <ProfileSteps />
         </div>
         <div className="span-5 col" style={{ gap: 20 }}>
           {/* Two-column layout (> 1150 px): top of the right column. */}
@@ -681,39 +685,5 @@ function QuickAction({ icon, label, onClick }: { icon: string; label: string; on
       <div style={{ display: 'flex', justifyContent: 'center' }}><IconTile icon={icon} size={48} /></div>
       <div style={{ marginTop: 10, fontWeight: 700, fontSize: 'var(--fs-body)', lineHeight: 1.25, whiteSpace: 'pre-line' }}>{label}</div>
     </SpotlightCard>
-  );
-}
-
-/** "Complete your profile": 6 segments, "x of 6 steps, Next: ...", hidden once everything is done. */
-function CompleteProfile({ verified }: { verified: boolean }) {
-  const s = useStore();
-  const b = useBusiness();
-  const profile = useProfile();
-  const photos = usePhotos();
-  // Wait for the data so the bar does not flash steps that turn out to be done.
-  if (verified && (!profile.data || !photos.data)) return null;
-  const steps = completionSteps({
-    linked: verified,
-    profile: profile.data?.profile ?? null,
-    products: b.products.length,
-    photos: photos.data?.total,
-  });
-  const p = progress(steps);
-  if (p.complete || !p.next) return null;
-  const next = p.next;
-  return (
-    <Card pad={18}>
-      <div className="row" style={{ gap: 12 }}>
-        <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Complete your profile</div>
-        <span className="post-count">{p.done} of {p.total}</span>
-      </div>
-      <div className="complete-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done} aria-label="Profile steps done">
-        {steps.map((st) => <span key={st.key} className={st.done ? 'on' : ''} />)}
-      </div>
-      <div className="row" style={{ gap: 12, marginTop: 10 }}>
-        <div className="grow muted" style={{ fontSize: 'var(--fs-body)' }}>Next: {next.label}</div>
-        <button className="btn-card" onClick={() => s.go(next.route, next.query)}>Do it</button>
-      </div>
-    </Card>
   );
 }
