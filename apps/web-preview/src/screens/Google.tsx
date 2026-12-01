@@ -9,6 +9,7 @@ import { connectGoogleProfile, GoogleCancelled } from '../lib/google';
 import { count } from '../lib/format';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientCard, Icon, IconTile, ScoreRing, SectionHeader, Sheet, StatusPill, useToast } from '../ui';
 import { CardLoading } from '../widgets';
+import { ReconnectButton, isReconnect } from '../components/ReconnectGoogle';
 import { ProfileEditor, type EditorKind } from './Editors';
 import { openStatus, weekRows } from '../lib/hours';
 
@@ -219,7 +220,10 @@ function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
   const p = useProfile();
   const act = useScoreAction(onEdit);
   const [all, setAll] = useState(false);
-  if (p.error) return <EmptyState icon="cloud_off" title="Couldn't load your profile" body={p.error.message || 'Please try again.'} />;
+  if (p.error) {
+    if (isReconnect(p.error)) return <div className="col" style={{ gap: 12, alignItems: 'center' }}><EmptyState icon="link_off" title="Reconnect Google" body="Google access for your profile expired. Connect again to see and edit your profile." /><ReconnectButton /></div>;
+    return <EmptyState icon="cloud_off" title="Couldn't load your profile" body={p.error.message || 'Please try again.'} />;
+  }
   if (!p.data) return <CardLoading />;
   const v = p.data;
   const tasks = v.tasks;

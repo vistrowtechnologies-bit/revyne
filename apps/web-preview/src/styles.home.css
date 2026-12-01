@@ -44,3 +44,4 @@
 .target-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
 .target-row:first-child { border-top: 0; }
 .target-n { min-width: 36px; text-align: center; font-size: var(--fs-section); font-weight: 800; }
+.reconnect-card { background: var(--amber-soft); border: 1px solid var(--amber-ink); }
