@@ -8,6 +8,7 @@ import { connectGoogleProfile, GoogleCancelled } from '../lib/google';
 import { openWhatsApp, reviewRequestMessage } from '../lib/options';
 import { Card, Gap, GradientButton, Icon, useToast } from '../ui';
 import { usePalette } from '../store';
+import { t, useLang } from '../i18n';
 import { Preferences } from '../components/Preferences';
 import StatusMark from '../components/reactbits/StatusMark';
 import ShinyText from '../components/reactbits/ShinyText';
@@ -16,6 +17,7 @@ type Step = 'connect' | 'choose' | 'preferences' | 'done';
 const STEPS: Step[] = ['connect', 'choose', 'preferences', 'done'];
 
 export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
+  useLang();
   const [step, setStep] = useState<Step>('connect');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<api.ConnectStatus | null>(null);
@@ -50,7 +52,7 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
       apply(await call());
     } catch (e) {
       setBusy(false);
-      if (!(e instanceof GoogleCancelled)) setError((e as Error).message || 'Could not connect to Google. Check your connection and try again.');
+      if (!(e instanceof GoogleCancelled)) setError((e as Error).message || t('onb.connectFailed'));
     }
   };
 
@@ -67,13 +69,13 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
         setLanguages(r.business.reviewLanguages);
         setStep('preferences');
       } else if (r.status === 'already_has_business') onDone();
-      else if (r.status === 'location_taken') setError('This business is already connected to another RevYne account.');
+      else if (r.status === 'location_taken') setError(t('onb.locationTaken'));
       else if (r.status === 'api_not_approved' || r.status === 'reconnect') {
         setStatus(r.status);
         setStep('connect');
-      } else setError('Google could not confirm you manage this business. Try reconnecting.');
+      } else setError(t('onb.notManager'));
     } catch (e) {
-      setError((e as Error).message || 'Could not connect this business. Please try again.');
+      setError((e as Error).message || t('onb.claimFailed'));
     } finally {
       setClaiming(null);
     }
@@ -87,7 +89,7 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
       setBusiness(await api.updatePreferences(business.id, { products, reviewLanguages: languages, replyTone: tone }));
       setStep('done');
     } catch {
-      setError('Could not save. Check your connection and try again.');
+      setError(t('onb.saveFailed'));
     } finally {
       setBusy(false);
     }
@@ -96,9 +98,9 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
   return (
     <div style={{ minHeight: '100vh' }}>
       <header className="appbar" style={{ maxWidth: 640 }}>
-        {step === 'choose' && <button className="ibtn" aria-label="Back" onClick={() => setStep('connect')}><Icon name="arrow_back" /></button>}
-        <h1 style={{ paddingLeft: 8 }}>Set up your business</h1>
-        {step !== 'done' && <button className="ibtn" title="Sign out" onClick={() => supabase.auth.signOut()}><Icon name="logout" /></button>}
+        {step === 'choose' && <button className="ibtn" aria-label={t('common.back')} onClick={() => setStep('connect')}><Icon name="arrow_back" /></button>}
+        <h1 style={{ paddingLeft: 8 }}>{t('onb.title')}</h1>
+        {step !== 'done' && <button className="ibtn" title={t('nav.signOut')} onClick={() => supabase.auth.signOut()}><Icon name="logout" /></button>}
       </header>
       <div className="page pushed" style={{ maxWidth: 640 }}>
         <div className="row" style={{ gap: 6 }}>
@@ -110,8 +112,8 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
         {step === 'connect' && <ConnectStep busy={busy} status={status} error={error} onConnect={() => run(connectGoogleProfile)} onRetry={() => run(api.gbpLocations)} />}
         {step === 'choose' && (
           <>
-            <h2 className="h-small">Choose your business</h2>
-            <div className="muted" style={{ marginTop: 4 }}>These are the Business Profiles your Google account manages.</div>
+            <h2 className="h-small">{t('onb.choose.title')}</h2>
+            <div className="muted" style={{ marginTop: 4 }}>{t('onb.choose.sub')}</div>
             <Gap h={16} />
             <div className="col" style={{ gap: 8 }}>
               {locations.map((l) => (
@@ -119,8 +121,8 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
                   <div className="row" style={{ gap: 16 }}>
                     <Icon name="storefront" fill color="var(--violet)" />
                     <div className="grow">
-                      <div style={{ fontWeight: 600 }}>{l.title || 'Unnamed business'}</div>
-                      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{l.takenByOther ? 'Already connected to another RevYne account' : l.city ?? ''}</div>
+                      <div style={{ fontWeight: 600 }}>{l.title || t('google.choose.unnamed')}</div>
+                      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{l.takenByOther ? t('onb.choose.taken') : l.city ?? ''}</div>
                     </div>
                     {claiming === l.location ? <span className="spinner" style={{ color: 'var(--violet)' }} /> : <Icon name="chevron_right" />}
                   </div>
@@ -129,7 +131,7 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
             </div>
             {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
             <div style={{ textAlign: 'center', marginTop: 8 }}>
-              <button className="tbtn" onClick={() => setStep('connect')}>Use a different Google account</button>
+              <button className="tbtn" onClick={() => setStep('connect')}>{t('onb.choose.otherAccount')}</button>
             </div>
           </>
         )}
@@ -150,13 +152,13 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
           <>
             <StatusMark status="done" size={44} strokeWidth={2.4} color={pal.primary} doneColor={pal.primary} fillOpacity={0.1} label="" />
             <h2 className="h-small" style={{ marginTop: 8 }}>
-              {business.name} <ShinyText text="is connected!" color={pal.primary} shineColor={pal.shade200} speed={2.4} />
+              {business.name} <ShinyText text={t('onb.done.connected')} color={pal.primary} shineColor={pal.shade200} speed={2.4} />
             </h2>
-            <div className="muted" style={{ marginTop: 4 }}>Customers scan this QR code to share their experience and post it on Google themselves.</div>
+            <div className="muted" style={{ marginTop: 4 }}>{t('onb.done.qr')}</div>
             <Gap h={16} />
             <ReviewLinkCard business={business} />
             <Gap h={24} />
-            <GradientButton label="Go to my dashboard" onClick={onDone} />
+            <GradientButton label={t('onb.done.dashboard')} onClick={onDone} />
           </>
         )}
       </div>
@@ -165,38 +167,39 @@ export default function OnboardingScreen({ onDone }: { onDone: () => void }) {
 }
 
 function ConnectStep({ busy, status, error, onConnect, onRetry }: { busy: boolean; status: api.ConnectStatus | null; error: string | null; onConnect: () => void; onRetry: () => void }) {
+  useLang();
   const access: [string, string][] = [
-    ['reviews', 'Read your Google reviews'],
-    ['reply', 'Post replies — only the ones you approve'],
-    ['photo_library', 'Publish posts, offers and photos you create'],
-    ['insights', 'Show calls, directions and searches insights'],
+    ['reviews', t('onb.access.reviews')],
+    ['reply', t('onb.access.reply')],
+    ['photo_library', t('onb.access.posts')],
+    ['insights', t('onb.access.insights')],
   ];
   const notice: [string, string, string] | null =
     status === 'api_not_approved'
-      ? ['hourglass_top', 'Google is still reviewing RevYne', 'Your account is connected. Google is reviewing RevYne\'s access to Business Profiles — once approved, tap "Check again" to finish setup.']
+      ? ['hourglass_top', t('onb.notice.pending.title'), t('onb.notice.pending.body')]
       : status === 'ok'
-        ? ['search_off', 'No Business Profile on this account', "This Google account doesn't manage any Business Profile. Connect the account that does."]
+        ? ['search_off', t('onb.notice.none.title'), t('onb.notice.none.body')]
         : status === 'missing_scope'
-          ? ['lock', 'Permission needed', 'RevYne needs permission to manage your Business Profile. Please connect again and allow access.']
+          ? ['lock', t('onb.notice.scope.title'), t('onb.notice.scope.body')]
           : status === 'no_refresh_token'
-            ? ['refresh', 'Reconnect needed', 'Remove RevYne at myaccount.google.com/permissions, then connect again.']
+            ? ['refresh', t('onb.notice.token.title'), t('onb.notice.token.body')]
             : status === 'reconnect'
-              ? ['link_off', 'Please connect again', 'Your Google connection expired.']
+              ? ['link_off', t('onb.notice.reconnect.title'), t('onb.notice.reconnect.body')]
               : null;
   return (
     <>
-      <h2 className="h-small">Connect your Google Business Profile</h2>
-      <div className="muted" style={{ marginTop: 4 }}>Choose the Google account that manages your business on Google. It can be different from the one you signed in with.</div>
+      <h2 className="h-small">{t('onb.connect.title')}</h2>
+      <div className="muted" style={{ marginTop: 4 }}>{t('onb.connect.sub')}</div>
       <Gap h={16} />
       <Card>
-        <div style={{ fontWeight: 700, marginBottom: 8 }}>RevYne will be able to:</div>
+        <div style={{ fontWeight: 700, marginBottom: 8 }}>{t('onb.connect.willBeAble')}</div>
         {access.map(([icon, text]) => (
           <div key={icon} className="row" style={{ gap: 12, marginBottom: 8 }}>
             <Icon name={icon} fill size={20} color="var(--violet)" />
             <span>{text}</span>
           </div>
         ))}
-        <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 4 }}>Nothing is changed on Google without your approval. You can disconnect anytime.</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 4 }}>{t('onb.connect.note')}</div>
       </Card>
       {notice && (
         <>
@@ -214,11 +217,11 @@ function ConnectStep({ busy, status, error, onConnect, onRetry }: { busy: boolea
       )}
       {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
       <Gap h={24} />
-      <GradientButton label={status == null ? 'Connect Google Business Profile' : 'Connect a different account'} icon="storefront" busy={busy} onClick={onConnect} />
+      <GradientButton label={status == null ? t('onb.connect.button') : t('onb.connect.different')} icon="storefront" busy={busy} onClick={onConnect} />
       {status === 'api_not_approved' && (
         <>
           <Gap h={8} />
-          <button className="obtn" disabled={busy} onClick={onRetry}>Check again</button>
+          <button className="obtn" disabled={busy} onClick={onRetry}>{t('onb.checkAgain')}</button>
         </>
       )}
     </>
@@ -227,6 +230,7 @@ function ConnectStep({ busy, status, error, onConnect, onRetry }: { busy: boolea
 
 /** QR code + link for the review page, with copy and WhatsApp (review_link_card.dart). */
 function ReviewLinkCard({ business }: { business: api.Business }) {
+  useLang();
   const toast = useToast();
   const link = reviewLink(business.publicSlug);
   return (
@@ -235,7 +239,7 @@ function ReviewLinkCard({ business }: { business: api.Business }) {
       <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 8, userSelect: 'all' }}>{link}</div>
       <Gap h={16} />
       <div className="row" style={{ gap: 12 }}>
-        <button className="obtn" style={{ flex: 1 }} onClick={() => { navigator.clipboard?.writeText(link); toast('Link copied'); }}><Icon name="content_copy" />Copy</button>
+        <button className="obtn" style={{ flex: 1 }} onClick={() => { navigator.clipboard?.writeText(link); toast(t('onb.linkCopied')); }}><Icon name="content_copy" />{t('onb.copy')}</button>
         <div style={{ flex: 1 }}><GradientButton label="WhatsApp" icon="share" onClick={() => openWhatsApp(reviewRequestMessage(business.name, link))} /></div>
       </div>
     </Card>

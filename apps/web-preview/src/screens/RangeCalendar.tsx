@@ -16,6 +16,7 @@ import {
 } from 'react-aria-components';
 import { CalendarDate, getLocalTimeZone, today as todayIn } from '@internationalized/date';
 import { shortDate } from '../lib/format';
+import { getLang, t, useLang } from '../i18n';
 import { Gap, GradientButton, Icon, SelectChip, Sheet } from '../ui';
 
 export type Range = { start: Date; end: Date };
@@ -28,7 +29,8 @@ const toCal = (d: Date) => new CalendarDate(d.getFullYear(), d.getMonth() + 1, d
 const toDate = (c: CalendarDate) => new Date(c.year, c.month - 1, c.day);
 const sameCal = (a?: CalendarDate | null, b?: CalendarDate | null) => !!a && !!b && a.compare(b) === 0;
 
-export default function RangeCalendar({ first, last, initial, title = 'Pick dates', onClose }: { first: Date; last: Date; initial?: Range | null; title?: string; onClose: (r: Range | null) => void }) {
+export default function RangeCalendar({ first, last, initial, title = t('stats.pickDates'), onClose }: { first: Date; last: Date; initial?: Range | null; title?: string; onClose: (r: Range | null) => void }) {
+  useLang();
   const f = toCal(day(first));
   const l = toCal(day(last));
   const [value, setValue] = useState<CalRange | null>(initial ? { start: toCal(day(initial.start)), end: toCal(day(initial.end)) } : null);
@@ -41,9 +43,9 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
   const lastEnd = thisStart.subtract({ days: 1 });
   const presets: [string, CalendarDate, CalendarDate][] = (
     [
-      ['This month', thisStart, l],
-      ['Last month', lastStart, lastEnd],
-      ['Last 3 months', thisStart.subtract({ months: 3 }), lastEnd],
+      [t('posts.range.month'), thisStart, l],
+      [t('cal.lastMonth'), lastStart, lastEnd],
+      [t('cal.last3Months'), thisStart.subtract({ months: 3 }), lastEnd],
     ] as [string, CalendarDate, CalendarDate][]
   )
     .filter(([, s, e]) => e.compare(f) >= 0 && s.compare(l) <= 0)
@@ -51,7 +53,7 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
 
   const days = value ? value.end.compare(value.start) + 1 : 0;
   const summary = !value
-    ? 'Tap a start date, then an end date'
+    ? t('cal.tapStart')
     : sameCal(value.start, value.end)
       ? shortDate(toDate(value.start))
       : `${shortDate(toDate(value.start))} – ${shortDate(toDate(value.end))}`;
@@ -63,13 +65,13 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
         {(value || initial) && (
           <button className="tbtn" style={{ padding: '6px 10px' }} onClick={() => onClose(CLEARED)}>
             <Icon name="close" />
-            Clear
+            {t('cal.clear')}
           </button>
         )}
       </div>
       <div className="row" style={{ alignItems: 'flex-end', marginTop: 2 }}>
         <span className="grow" style={{ fontSize: value ? 22 : 19, fontWeight: 800, lineHeight: 1.2 }}>{summary}</span>
-        {value && days > 1 && <span style={{ color: 'var(--violet)', fontWeight: 800, paddingBottom: 3 }}>{days} days</span>}
+        {value && days > 1 && <span style={{ color: 'var(--violet)', fontWeight: 800, paddingBottom: 3 }}>{t('stats.days', { n: days })}</span>}
       </div>
       <Gap h={16} />
       <div className="row no-scrollbar" style={{ gap: 8, overflowX: 'auto' }}>
@@ -86,7 +88,7 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
         ))}
       </div>
       <Gap h={16} />
-      <I18nProvider locale="en-IN">
+      <I18nProvider locale={getLang() === 'hi' ? 'hi-IN' : 'en-IN'}>
         <AriaRangeCalendar
           aria-label={title}
           className="rac-cal"
@@ -99,9 +101,9 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
           firstDayOfWeek="sun"
         >
           <header className="row">
-            <Button slot="previous" className="ibtn" aria-label="Previous month"><Icon name="chevron_left" /></Button>
+            <Button slot="previous" className="ibtn" aria-label={t('report.prevMonth')}><Icon name="chevron_left" /></Button>
             <Heading className="grow cal-title" />
-            <Button slot="next" className="ibtn" aria-label="Next month"><Icon name="chevron_right" /></Button>
+            <Button slot="next" className="ibtn" aria-label={t('report.nextMonth')}><Icon name="chevron_right" /></Button>
           </header>
           <Gap h={4} />
           <CalendarGrid className="cal-table" weekdayStyle="narrow">
@@ -132,9 +134,9 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
       </I18nProvider>
       <Gap h={16} />
       <div className="row" style={{ gap: 12 }}>
-        <div style={{ flex: 1 }}><button className="obtn" onClick={() => onClose(null)}>Cancel</button></div>
+        <div style={{ flex: 1 }}><button className="obtn" onClick={() => onClose(null)}>{t('common.cancel')}</button></div>
         <div style={{ flex: 2 }}>
-          <GradientButton label="Show stats" onClick={value ? () => onClose({ start: toDate(value.start), end: toDate(value.end) }) : undefined} />
+          <GradientButton label={t('cal.showStats')} onClick={value ? () => onClose({ start: toDate(value.start), end: toDate(value.end) }) : undefined} />
         </div>
       </div>
     </Sheet>

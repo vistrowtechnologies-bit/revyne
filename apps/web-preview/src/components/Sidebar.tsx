@@ -47,7 +47,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="sidebar" aria-label="Main menu">
+    <aside className="sidebar" aria-label={t('app.mainMenu')}>
       <div className="sb-brand row"><BrandMark size={30} /><div className="grow" /><NotificationBell /></div>
       <div className="sb-biz">
         <div className="sb-biz-name ellipsis" title={b.name}>{b.name}</div>

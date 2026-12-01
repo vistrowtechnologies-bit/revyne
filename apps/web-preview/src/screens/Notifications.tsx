@@ -3,6 +3,7 @@ import { useNotifications, useStore } from '../store';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { timeAgo } from '../lib/format';
+import { t, useLang } from '../i18n';
 import { Card, EmptyState, Gap, Icon, IconTile } from '../ui';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import '../styles.notifications.css';
@@ -10,6 +11,7 @@ import { ListSkeleton, LoadError } from '../widgets';
 import { AppBar } from './AppBar';
 
 function MarkAllRead() {
+  useLang();
   const q = useNotifications();
   const unread = q.data?.filter((n) => n.unread).length ?? 0;
   if (!unread) return null;
@@ -21,15 +23,16 @@ function MarkAllRead() {
         invalidate('notifications');
       }}
     >
-      Mark all read
+      {t('notif.markAllRead')}
     </button>
   );
 }
 
 export default function NotificationsScreen() {
+  useLang();
   return (
     <>
-      <AppBar title="Notifications" maxWidth={680} action={<MarkAllRead />} />
+      <AppBar title={t('title.notifications')} maxWidth={680} action={<MarkAllRead />} />
       <div className="page pushed" style={{ maxWidth: 680 }}>
         <Gap h={8} />
         <NotificationList />
@@ -41,15 +44,16 @@ export default function NotificationsScreen() {
 /** Desktop: the same list in a panel that slides in from the right. Esc, the close
  *  button or a click outside closes it; opening a notification goes to its screen. */
 export function NotificationsPanel() {
+  useLang();
   const s = useStore();
   return (
     <ModalOverlay className="scrim side-scrim" isOpen={s.notifOpen} isDismissable onOpenChange={(o) => !o && s.setNotifOpen(false)}>
       <Modal className="side-modal">
-        <Dialog className="side-panel" aria-label="Notifications">
+        <Dialog className="side-panel" aria-label={t('title.notifications')}>
           <div className="row side-panel-head">
-            <Heading slot="title" className="h-small grow" style={{ margin: 0 }}>Notifications</Heading>
+            <Heading slot="title" className="h-small grow" style={{ margin: 0 }}>{t('title.notifications')}</Heading>
             <MarkAllRead />
-            <button className="ibtn" title="Close (Esc)" onClick={() => s.setNotifOpen(false)}><Icon name="close" color="var(--muted)" /></button>
+            <button className="ibtn" title={t('common.closeEsc')} onClick={() => s.setNotifOpen(false)}><Icon name="close" color="var(--muted)" /></button>
           </div>
           <div className="side-panel-body"><NotificationList onOpened={() => s.setNotifOpen(false)} /></div>
         </Dialog>
@@ -59,6 +63,7 @@ export function NotificationsPanel() {
 }
 
 function NotificationList({ onOpened }: { onOpened?: () => void }) {
+  useLang();
   const s = useStore();
   const q = useNotifications();
 
@@ -74,11 +79,11 @@ function NotificationList({ onOpened }: { onOpened?: () => void }) {
   return (
     <>
         {q.error ? (
-          <LoadError title="Couldn't load notifications" error={q.error} onRetry={q.reload} />
+          <LoadError title={t('notif.loadError')} error={q.error} onRetry={q.reload} />
         ) : !q.data ? (
-          <ListSkeleton rows={4} label="Loading notifications" />
+          <ListSkeleton rows={4} label={t('notif.loading')} />
         ) : q.data.length === 0 ? (
-          <EmptyState icon="notifications" title="No notifications yet" body="New Google reviews, private messages and scheduled posts will show up here." />
+          <EmptyState icon="notifications" title={t('notif.empty.title')} body={t('notif.empty.body')} />
         ) : (
           <div className="col" style={{ gap: 8 }}>
             {q.data.map((n) => (
@@ -96,7 +101,7 @@ function NotificationList({ onOpened }: { onOpened?: () => void }) {
                 </div>
               </Card>
             ))}
-            <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', paddingTop: 8 }}>Notifications are kept for 30 days.</div>
+            <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', paddingTop: 8 }}>{t('notif.kept')}</div>
           </div>
         )}
     </>

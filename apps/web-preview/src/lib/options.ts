@@ -1,4 +1,6 @@
 // lib/features/onboarding/options.dart
+import { t } from '../i18n';
+
 export const REVIEW_LANGUAGES: [string, string][] = [
   ['en', 'English'], ['hi', 'Hindi'], ['hinglish', 'Hinglish'], ['mr', 'Marathi'], ['gu', 'Gujarati'],
   ['ta', 'Tamil'], ['te', 'Telugu'], ['kn', 'Kannada'], ['ml', 'Malayalam'], ['bn', 'Bengali'],
@@ -11,6 +13,11 @@ export const REPLY_TONES: [string, string, string][] = [
   ['warm', 'Warm', 'This made our day — thank you for choosing us!'],
   ['formal', 'Formal', 'We sincerely thank you for your valuable review.'],
 ];
+
+/** Owner-facing name of a reply tone (the English table above stays the source; the example sentences are sample replies and stay English). */
+export const toneName = (id: string, fallback = id) => (REPLY_TONES.some(([v]) => v === id) ? t(`account.tone.${id}`) : fallback);
+/** Owner-facing name of a review language code. */
+export const reviewLangName = (code: string, fallback = code) => (REVIEW_LANGUAGES.some(([c]) => c === code) ? t(`replyset.lang.${code}`) : fallback);
 
 export const MAX_PRODUCTS = 20;
 export const MAX_REVIEW_LANGUAGES = 10;

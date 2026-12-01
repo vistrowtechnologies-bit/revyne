@@ -2,15 +2,15 @@
 // Hours come from the Business Profile as { day: 'MONDAY', open: 'HH:MM', close: 'HH:MM' },
 // possibly several periods per day; a close at or before the open runs past midnight;
 // 00:00 to 24:00 is open all day. Times are read in the viewer's local time (owners in India).
-import { timeLabel } from './format';
+import { timeLabel, weekdayName } from './format';
 import { t } from '../i18n';
 
 export type Period = { day: string; open: string; close: string };
 export type Special = { date: string; closed: boolean; open?: string; close?: string };
 
 export const WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-const SHORT: Record<string, string> = { MONDAY: 'Mon', TUESDAY: 'Tue', WEDNESDAY: 'Wed', THURSDAY: 'Thu', FRIDAY: 'Fri', SATURDAY: 'Sat', SUNDAY: 'Sun' };
 const JS_DAY = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const short = (day: string) => weekdayName(JS_DAY.indexOf(day));
 
 const mins = (t: string) => {
   const [h, m] = t.split(':').map(Number);
@@ -24,7 +24,7 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 export function weekRows(hours: Period[]): { day: string; short: string; text: string; closed: boolean }[] {
   return WEEK.map((day) => {
     const ps = hours.filter((p) => p.day === day).sort((a, b) => mins(a.open) - mins(b.open));
-    return { day, short: SHORT[day], text: ps.length ? ps.map(range).join(', ') : t('hours.closed'), closed: ps.length === 0 };
+    return { day, short: short(day), text: ps.length ? ps.map(range).join(', ') : t('hours.closed'), closed: ps.length === 0 };
   });
 }
 
@@ -67,7 +67,7 @@ export function openStatus(hours: Period[], special: Special[], now: Date): Open
     if (next !== undefined) {
       const hh = String(Math.floor(next / 60) % 24).padStart(2, '0');
       const mm = String(next % 60).padStart(2, '0');
-      const when = i === 0 ? '' : i === 1 ? `${t('hours.tomorrow')} ` : `${SHORT[JS_DAY[d.getDay()]]} `;
+      const when = i === 0 ? '' : i === 1 ? `${t('hours.tomorrow')} ` : `${weekdayName(d.getDay())} `;
       return { state: 'closed', text: t('hours.closedOpens', { when, time: timeLabel(`${hh}:${mm}`) }) };
     }
   }

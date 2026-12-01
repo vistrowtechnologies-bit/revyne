@@ -102,7 +102,7 @@ export function FillSection({ icon, title, description, done, total, unit = 'fil
             <span className="kit-fill-title">{title}</span>
             {description && <span className="kit-fill-desc">{description}</span>}
           </span>
-          <span className={`kit-fill-count${complete ? ' done' : ''}`}>{done}/{total} {unit}</span>
+          <span className={`kit-fill-count${complete ? ' done' : ''}`}>{done}/{total} {unit === 'on' ? t('kit.on') : t('kit.filled')}</span>
           <Icon name="expand_more" size={22} style={{ transition: 'transform var(--t-fast)' }} />
         </Button>
       </Heading>

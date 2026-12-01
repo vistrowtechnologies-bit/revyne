@@ -4,11 +4,12 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { BrandMark, Icon, useToast } from '../ui';
+import { t, useLang } from '../i18n';
 
 const POINTS: [string, string][] = [
-  ['qr_code_2', 'More genuine Google reviews from a QR code and WhatsApp'],
-  ['auto_awesome', 'AI reply drafts in Hindi, Hinglish or English'],
-  ['verified_user', 'Nothing is posted to Google without your approval'],
+  ['qr_code_2', 'signin.point.qr'],
+  ['auto_awesome', 'signin.point.ai'],
+  ['verified_user', 'signin.point.approval'],
 ];
 
 const REPLY = 'Thank you so much, Ananya! So glad the Diwali box made your day — see you again soon.';
@@ -29,6 +30,7 @@ function GoogleG() {
  * the owner approves → posted. Static (final frame) for reduced motion.
  */
 function ReviewDemo() {
+  useLang();
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // 0 empty · 1 review in · 2 drafting · 3 typing · 4 posted
   const [phase, setPhase] = useState(reduce ? 4 : 0);
@@ -54,21 +56,21 @@ function ReviewDemo() {
           <span className="demo-avatar">AK</span>
           <div className="grow">
             <div style={{ fontWeight: 800, fontSize: 'var(--fs-body)' }}>Ananya K.</div>
-            <div className="demo-stars">★★★★★ <span>just now</span></div>
+            <div className="demo-stars">★★★★★ <span>{t('time.justNow')}</span></div>
           </div>
-          <span className="demo-pill">New Google review</span>
+          <span className="demo-pill">{t('signin.demo.newReview')}</span>
         </div>
         <div className="demo-text">Best kaju katli in Pune! The team packed our Diwali gift box beautifully.</div>
       </div>
 
       <div className={`demo-card reply${phase >= 2 ? ' in' : ''}`}>
         <div className="row" style={{ gap: 8 }}>
-          <span className={`demo-ai${phase === 2 ? ' busy' : ''}`}><Icon name="auto_awesome" fill size={15} /> AI draft</span>
+          <span className={`demo-ai${phase === 2 ? ' busy' : ''}`}><Icon name="auto_awesome" fill size={15} /> {t('signin.demo.aiDraft')}</span>
           <span className="grow" />
           {phase === 4 ? (
-            <span className="demo-posted"><Icon name="check_circle" fill size={15} /> Approved &amp; posted</span>
+            <span className="demo-posted"><Icon name="check_circle" fill size={15} /> {t('signin.demo.posted')}</span>
           ) : (
-            <span className="demo-wait">You approve before posting</span>
+            <span className="demo-wait">{t('signin.demo.youApprove')}</span>
           )}
         </div>
         <div className="demo-text reply-text">
@@ -78,13 +80,14 @@ function ReviewDemo() {
       </div>
 
       <div className={`demo-stat${phase >= 4 ? ' in' : ''}`}>
-        <Icon name="trending_up" size={16} /> 23 customers went to Google this week
+        <Icon name="trending_up" size={16} /> {t('signin.demo.stat', { n: 23 })}
       </div>
     </div>
   );
 }
 
 export default function SignInScreen() {
+  useLang();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -93,7 +96,7 @@ export default function SignInScreen() {
     const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
     if (error) {
       setBusy(false);
-      toast(error.message || 'Could not sign in with Google. Please check your connection and try again.');
+      toast(error.message || t('signin.toast.failed'));
     }
     // Otherwise the browser leaves for Google and comes back signed in.
   };
@@ -107,37 +110,37 @@ export default function SignInScreen() {
             <span>RevYne</span>
           </div>
           <h1 className="auth-title">
-            More Google reviews.
+            {t('signin.title1')}
             <br />
-            Replies in seconds.
+            {t('signin.title2')}
           </h1>
-          <p className="auth-sub">RevYne helps local businesses collect genuine reviews, reply with AI drafts you approve, and keep their Google profile strong.</p>
+          <p className="auth-sub">{t('signin.sub')}</p>
           <ReviewDemo />
         </div>
-        <div className="auth-foot">Made in India for local businesses · Vistrow Technologies</div>
+        <div className="auth-foot">{t('signin.foot')}</div>
       </section>
 
       <section className="auth-panel">
         <div className="auth-panel-inner">
           <div className="hide-wide-auth"><BrandMark size={34} /></div>
-          <h2 className="auth-h2">Sign in to RevYne</h2>
-          <p className="muted" style={{ margin: '6px 0 24px', fontSize: 'var(--fs-card-title)' }}>Use the Google account you want for RevYne. New here? Your account is set up when you first sign in.</p>
+          <h2 className="auth-h2">{t('signin.h2')}</h2>
+          <p className="muted" style={{ margin: '6px 0 24px', fontSize: 'var(--fs-card-title)' }}>{t('signin.intro')}</p>
           <button className="google-btn" onClick={signIn} disabled={busy}>
             {busy ? <span className="spinner" style={{ color: 'var(--violet)' }} /> : <GoogleG />}
-            <span>{busy ? 'Opening Google…' : 'Continue with Google'}</span>
+            <span>{busy ? t('signin.opening') : t('signin.continue')}</span>
           </button>
-          <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', fontWeight: 600, marginTop: 12 }}>Free to start. No sales calls, ever.</div>
+          <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', fontWeight: 600, marginTop: 12 }}>{t('signin.free')}</div>
           <div className="auth-points">
             {POINTS.map(([icon, text]) => (
               <div key={icon} className="row" style={{ gap: 12 }}>
                 <span className="auth-point-icon"><Icon name={icon} size={18} /></span>
-                <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>{text}</span>
+                <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>{t(text)}</span>
               </div>
             ))}
           </div>
           <div className="auth-legal">
-            By continuing you agree to the <a href="https://vistrow.com/terms" target="_blank" rel="noopener">Terms</a> and{' '}
-            <a href="https://vistrow.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.
+            {t('signin.legalPre')}<a href="https://vistrow.com/terms" target="_blank" rel="noopener">{t('signin.terms')}</a>{t('signin.legalAnd')}{' '}
+            <a href="https://vistrow.com/privacy-policy" target="_blank" rel="noopener">{t('signin.privacy')}</a>{t('signin.legalPost')}
           </div>
         </div>
       </section>

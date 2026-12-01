@@ -6,7 +6,8 @@ import '../styles.home.css';
 import { useActivity, useBusiness, useDashboard, useFeedback, useGoogleReviews, useInsights, usePalette, useProfile, useScheduled, useMediaLink, useReviewRequests, useStore, useUser } from '../store';
 import { activityDisplay, cancelScheduled, weekDelta, type DashboardStats } from '../lib/api';
 import { t, tn, useLang } from '../i18n';
-import { clock, dayLabel, firstName, MONTHS, shortDate, timeAgo, whenLabel } from '../lib/format';
+import { scoreLabel } from '../lib/scoreText';
+import { clock, dayLabel, firstName, monthName, shortDate, timeAgo, weekdayName, whenLabel } from '../lib/format';
 import { invalidate } from '../lib/query';
 import { DateFilter } from '../components/kit';
 import WeeklyIdea from '../components/WeeklyIdea';
@@ -131,7 +132,7 @@ function Dashboard({ stats: d, verified }: { stats: DashboardStats; verified: bo
               <div className="row" style={{ gap: 16 }}>
                 <IconTile icon="description" />
                 <div className="grow">
-                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('home.report.title', { month: MONTHS[lastMonth.getMonth()], year: lastMonth.getFullYear() })}</div>
+                  <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('home.report.title', { month: monthName(lastMonth.getMonth()), year: lastMonth.getFullYear() })}</div>
                   <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{t('home.report.sub')}</div>
                 </div>
                 <Icon name="chevron_right" color="var(--muted)" />
@@ -530,10 +531,10 @@ function ScorePeek() {
                 <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{v.tasks.length ? tn('home.score.ways', v.tasks.length) : t('home.score.nothingLeft')}</div>
               </div>
             </div>
-            {v.tasks.slice(0, 2).map((t) => (
-              <div key={t.key} className="row" style={{ gap: 10, marginTop: 12 }}>
-                <span style={{ padding: '2px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 'var(--fs-chip)', borderRadius: 999 }}>+{t.max - t.earned}</span>
-                <span className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }}>{t.label}</span>
+            {v.tasks.slice(0, 2).map((k) => (
+              <div key={k.key} className="row" style={{ gap: 10, marginTop: 12 }}>
+                <span style={{ padding: '2px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 'var(--fs-chip)', borderRadius: 999 }}>+{k.max - k.earned}</span>
+                <span className="ellipsis" style={{ fontWeight: 700, fontSize: 'var(--fs-body)' }}>{scoreLabel(k)}</span>
               </div>
             ))}
           </>
@@ -629,7 +630,6 @@ function RecentActivity() {
 function WeekHero({ stats: d }: { stats: DashboardStats }) {
   const s = useStore();
   useLang();
-  const wd = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
   const up = d.google7d >= d.googlePrev7d;
   return (
     <GradientCard onClick={() => s.go('reviews', 'tab=visits')}>
@@ -651,8 +651,8 @@ function WeekHero({ stats: d }: { stats: DashboardStats }) {
       <Gap h={24} />
       {(() => {
         const week: Point[] = d.daily.map((x) => ({
-          label: wd[x.day.getDay()],
-          title: `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.day.getDay()]} ${x.day.getDate()} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][x.day.getMonth()]}`,
+          label: weekdayName(x.day.getDay(), 'narrow'),
+          title: `${weekdayName(x.day.getDay())} ${shortDate(x.day)}`,
           value: x.visits,
           lines: [tn('home.hero.visit', x.visits), t('home.hero.nWentToGoogle', { n: x.google })],
         }));
