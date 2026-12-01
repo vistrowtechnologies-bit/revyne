@@ -12,6 +12,7 @@ import { db, json } from "../_shared/http.ts";
 import { signedMediaUrl } from "../_shared/media.ts";
 import { PostInput, postBody } from "../_shared/post_edit.ts";
 import { EditError } from "../_shared/profile_edit.ts";
+import { notifyOwnerWhatsApp } from "../_shared/whatsapp_notify.ts";
 
 type Due = { id: string; business_id: string; post: PostInput; media_path: string | null };
 type Business = { id: string; owner_id: string; gbp_account: string | null; gbp_location: string | null };
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
     const failed = async (error: string) => {
       await finish(item.id, { status: "failed", error });
       if (ownerId) await notifyUser(ownerId, { kind: "post", title: "Scheduled post not published", body: error, route: "/google" });
+      // Optional WhatsApp copy (off unless opted in and configured; never throws).
+      if (ownerId) await notifyOwnerWhatsApp(item.business_id, /Connect your Google profile again/.test(error) ? "google_reconnect_needed" : "failed_post");
     };
     try {
       const bRes = await db(`businesses?id=eq.${item.business_id}&select=id,owner_id,gbp_account,gbp_location`);
