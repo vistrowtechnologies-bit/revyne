@@ -303,4 +303,9 @@ Verified = on the sample page (Sample Sweets) at desktop width, plus code checks
 ## After APK applied the two 28 Nov migrations and redeployed gbp-reviews (v10), 1 Dec
 - [x] Weekly targets sync, real account: set Photos to 2, cleared the browser copy, reload still showed "0 of 2 photos" (so it comes from the account); put back to 1
 - [x] Reply languages live: MORE_LANGUAGES_LIVE = true; saved Tamil on the real account ("Reply settings saved."), then set the language back to "Review's language"
-- [ ] Posting time sync not tested on the real account; Android side not tested by me
+- [x] Posting time sync, real account (1 Dec): chose Evening, cleared the browser copy, reload still showed "Evening, around 6 pm"; set back to No preference. Android side not tested by me
+
+## After APK applied the QR and festival migrations and redeployed review-page v10 and gbp-suggestions v3 (1 Dec)
+- [x] E3 QR codes, real account: Add, Rename and Delete (with confirm) all worked; test row removed. Not tested: a scan being counted (needs the review page reachable), "Use on poster"
+- [x] E2 festival switches, real account: Hindu on -> "1/6 on" survived clearing the browser copy and a reload; set back to off. Suggestions themselves not exercised
+- [ ] OPEN (corrected 1 Dec): revyne-pied.vercel.app IS the website's host (Vercel project `revyne`), but that project auto-deploys main from the repo root, so it serves the legacy root index.html and /r/<slug>, /privacy, /delete-account return 404. Fix is a project setting (Root Directory = apps/website, or Git deploys off + CLI deploy), owner's call. No VITE_REVIEW_BASE_URL or env.dart change needed. Do not merge to main until settled
