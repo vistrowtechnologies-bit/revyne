@@ -4,7 +4,8 @@
 // IP + business + day, never the raw IP) and per business per day.
 //
 // Actions (POST JSON):
-//   draft    { slug, sessionId?, rating, highlights, words, language } → { sessionId, draft }
+//   draft    { slug, sessionId?, qr?, rating, highlights, words, language } → { sessionId, draft }
+//   (qr = the ?q= code from a per-QR link; only used when a new session is created, so visits count per QR)
 //   event    { slug, sessionId?, type: copied|opened_google, rating?, highlights?, words?, language?, text? } → { sessionId }
 //   feedback { slug, sessionId?, rating?, message, contactName?, contact? } → { ok }
 //
@@ -87,6 +88,20 @@ async function sessionFor(businessId: string, sessionId: string): Promise<{ id: 
   return rows[0] ?? null;
 }
 
+/** The QR code (if any) this visit came from: the ?q= code must belong to this business, else the visit counts as "no QR". */
+async function qrIdFor(businessId: string, code: string): Promise<string | null> {
+  if (!/^[a-z0-9]{6,12}$/.test(code)) return null;
+  const res = await db(`review_qr_codes?code=eq.${code}&business_id=eq.${businessId}&select=id&limit=1`);
+  const rows = res.ok ? await res.json() as { id: string }[] : [];
+  return rows[0]?.id ?? null;
+}
+
+/** {qr_code_id} only when the visit really came from one of this business's QR codes; {} otherwise. */
+async function qrFields(businessId: string, code: string): Promise<{ qr_code_id?: string }> {
+  const id = await qrIdFor(businessId, code);
+  return id ? { qr_code_id: id } : {};
+}
+
 async function upsertSession(existingId: string | null, values: Record<string, unknown>): Promise<string> {
   const res = existingId
     ? await db(`review_sessions?id=eq.${existingId}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(values) })
@@ -150,6 +165,8 @@ Deno.serve(async (req) => {
           draft,
           drafts_generated: (existing?.drafts_generated ?? 0) + 1,
           visitor_hash: visitor,
+          // Only sent when a QR matched, so this still works before the qr_code_id column exists.
+          ...(existing ? {} : await qrFields(business.id, str(body.qr, 12))),
         });
         return reply({ sessionId, draft });
       }
@@ -166,6 +183,7 @@ Deno.serve(async (req) => {
         };
         // Customers who write without AI still get a session, so owners see the visit.
         if (!existing) Object.assign(values, { rating: input.rating, highlights: input.highlights, customer_words: input.words || null, language: input.language });
+        if (!existing) Object.assign(values, await qrFields(business.id, str(body.qr, 12)));
         if (text) values.draft = text;
         return reply({ sessionId: await upsertSession(existing?.id ?? null, values) });
       }

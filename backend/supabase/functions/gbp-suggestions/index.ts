@@ -19,14 +19,14 @@ import { db, getUserId, json, str, serveOwner } from "../_shared/http.ts";
 import { AiUnavailable, generateText } from "../_shared/openai.ts";
 import { buildPostPrompt } from "../_shared/post_edit.ts";
 import {
-  buildSuggestionBrief, draftWithRetry, skipTopicsForAnother, suggestTopic, weekStart,
+  buildSuggestionBrief, cleanReligions, draftWithRetry, skipTopicsForAnother, suggestTopic, weekStart,
 } from "../_shared/post_suggestions.ts";
 import { EditError } from "../_shared/profile_edit.ts";
 
 const GENERATIONS_PER_DAY = 6;
 const REFRESHES_PER_WEEK = 3;
 
-type LinkedBusiness = { id: string; name: string; category: string | null; city: string | null };
+type LinkedBusiness = { id: string; name: string; category: string | null; city: string | null; religions: string[] };
 
 type Row = {
   id: string; business_id: string; week_start: string; topic: string | null; kind: string | null; festival: string | null;
@@ -34,9 +34,12 @@ type Row = {
 };
 
 async function linkedBusiness(userId: string): Promise<LinkedBusiness | null> {
-  const res = await db(`businesses?owner_id=eq.${userId}&gbp_location=not.is.null&select=id,name,category,city&limit=1`);
-  const rows = res.ok ? await res.json() as LinkedBusiness[] : [];
-  return rows[0] ?? null;
+  // festival_religions comes from a newer migration: until it is applied, ask without it (no religion = no religious festival).
+  let res = await db(`businesses?owner_id=eq.${userId}&gbp_location=not.is.null&select=id,name,category,city,festival_religions&limit=1`);
+  if (!res.ok) res = await db(`businesses?owner_id=eq.${userId}&gbp_location=not.is.null&select=id,name,category,city&limit=1`);
+  const rows = res.ok ? await res.json() as (Omit<LinkedBusiness, "religions"> & { festival_religions?: unknown })[] : [];
+  const r = rows[0];
+  return r ? { id: r.id, name: r.name, category: r.category, city: r.city, religions: cleanReligions(r.festival_religions) } : null;
 }
 
 async function countToday(businessId: string, kind: string): Promise<number> {
@@ -83,7 +86,7 @@ async function writeDraft(b: LinkedBusiness, brief: string, label: string): Prom
 }
 
 async function generate(b: LinkedBusiness, skipTopics: string[], today: Date) {
-  const topic = suggestTopic({ category: b.category, today, skipTopics });
+  const topic = suggestTopic({ category: b.category, today, skipTopics, religions: b.religions });
   const summary = await writeDraft(b, buildSuggestionBrief(topic, b.category), topic.topic);
   return { topic, summary };
 }
@@ -159,7 +162,7 @@ serveOwner(async (req) => {
       if (await countToday(b.id, "suggestion_generated") >= GENERATIONS_PER_DAY) {
         return json({ status: "limit", message: "You've used today's AI suggestions. Please check back tomorrow." });
       }
-      const skip = skipTopicsForAnother({ currentTopic: row.topic, category: b.category, today: now, refreshCount: row.refresh_count });
+      const skip = skipTopicsForAnother({ currentTopic: row.topic, category: b.category, today: now, refreshCount: row.refresh_count, religions: b.religions });
       const { topic, summary } = await generate(b, skip, now);
       // Only succeeds if nobody else refreshed in between.
       const patched = await db(`post_suggestions?id=eq.${id}&business_id=eq.${b.id}&refresh_count=eq.${row.refresh_count}`, {

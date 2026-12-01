@@ -292,3 +292,15 @@ Verified = on the sample page (Sample Sweets) at desktop width, plus code checks
 - [x] 12 N4 Notifications removed from desktop sidebar (bell in sidebar header)
 - [x] 13 D4 My plan: current plan, billing history, Cancel via Google Play, no prices, "Plans coming soon"
 - [x] Phone notice: real phones see "RevYne is better in the app" (Android link empty until APK gives URL)
+
+## Remaining features E2 to E6 (1 Dec) — built on web, uncommitted. Verified = sample page + code checks; nothing tested on real Google or a real database.
+- [x] E2 Festival posts: six religion switches in Preferences (all off), feed gbp-suggestions; religious festivals only for chosen religions (behaviour change: none suggested until the owner picks); Eid dates tentative. Migration 20261201000100_festival_religions.sql NOT applied
+- [x] E3 Several QR codes: Get Reviews list with scan counts, Add, Rename, Delete (confirm), "Use on poster"; review page reads ?q=. Migration 20261201000000_review_qr_codes.sql NOT applied; review-page not deployed; review page copy synced into apps/website
+- [x] E4 Profile completion steps: shared component on Home and Google Profile; seen part-way (demo.html?empty=profile) and complete
+- [x] E5 App language: i18n layer, English / Hindi (beta) switch in Account; 45 keys; I18N_REVIEW.md for a native speaker; Hindi unreviewed
+- [x] E6 Motion: src/styles.motion.css; reduced motion honoured; exit animations, hover lift and toast-out not watched frame by frame
+
+## After APK applied the two 28 Nov migrations and redeployed gbp-reviews (v10), 1 Dec
+- [x] Weekly targets sync, real account: set Photos to 2, cleared the browser copy, reload still showed "0 of 2 photos" (so it comes from the account); put back to 1
+- [x] Reply languages live: MORE_LANGUAGES_LIVE = true; saved Tamil on the real account ("Reply settings saved."), then set the language back to "Review's language"
+- [ ] Posting time sync not tested on the real account; Android side not tested by me

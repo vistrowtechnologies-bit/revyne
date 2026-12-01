@@ -22,7 +22,7 @@ export const LANGUAGE_OPTIONS: { value: ReplyLanguage; label: string }[] = [
 ];
 /** Flip to true once the owner has applied migration 20261128000000 and gbp-reviews is redeployed; until then the
  *  ten extra languages are hidden so nobody picks one the server would refuse. */
-export const MORE_LANGUAGES_LIVE = false;
+export const MORE_LANGUAGES_LIVE = true;
 
 /** Behind the "More languages" sheet (same ten as the review page). Needs migration 20261128000000 applied and gbp-reviews deployed. */
 export const MORE_LANGUAGES: { value: ReplyLanguage; label: string; native: string }[] = [

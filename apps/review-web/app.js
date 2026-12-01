@@ -15,6 +15,7 @@
 
   const state = {
     slug: slugFromUrl(),
+    qr: qrFromUrl(),
     page: null,
     rating: 0,
     highlights: [],
@@ -26,6 +27,12 @@
     busy: false,
     error: "",
   };
+
+  // ?q=<code> comes from one of the owner's named QR codes (Counter, Table 4); it only labels where the visit came from.
+  function qrFromUrl() {
+    const q = new URLSearchParams(location.search).get("q");
+    return q && /^[a-z0-9]{6,12}$/.test(q) ? q : null;
+  }
 
   function slugFromUrl() {
     const m = location.pathname.match(/^\/r\/([a-z0-9]{6,32})\/?$/);
@@ -51,7 +58,7 @@
     const res = await fetch(`${cfg.supabaseUrl}/functions/v1/review-page`, {
       method: "POST",
       headers: { apikey: cfg.publishableKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ action, slug: state.slug, sessionId: state.sessionId, ...payload }),
+      body: JSON.stringify({ action, slug: state.slug, sessionId: state.sessionId, qr: state.qr, ...payload }),
     });
     const body = await res.json().catch(() => ({}));
     if (body.sessionId) state.sessionId = body.sessionId;

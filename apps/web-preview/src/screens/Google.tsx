@@ -11,6 +11,7 @@ import { Card, ConfirmDialog, EmptyState, Gap, GradientCard, Icon, IconTile, Sco
 import { CardLoading } from '../widgets';
 import { ReconnectButton, isReconnect } from '../components/ReconnectGoogle';
 import { ProfileEditor, type EditorKind } from './Editors';
+import ProfileSteps from '../components/ProfileSteps';
 import { openStatus, weekRows } from '../lib/hours';
 
 const UNLOCKS: [string, string, string][] = [
@@ -136,7 +137,7 @@ export default function GoogleScreen() {
               <section className="gp-details"><ProfileDetailsSection onEdit={setEditor} /></section>
             </div>
             <aside className="gp-rail" aria-label="Google Score and shortcuts">
-              <section className="gp-score"><ProfilePanel onEdit={setEditor} /></section>
+              <section className="gp-score"><ProfilePanel onEdit={setEditor} /><Gap h={16} /><ProfileSteps full /></section>
               <section className="gp-stats">
                 <SectionHeader title="Google stats" />
                 <Gap h={8} />

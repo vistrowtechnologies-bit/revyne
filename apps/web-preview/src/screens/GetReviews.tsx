@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useBusiness } from '../store';
-import { reviewLink } from '../lib/supabase';
+import { reviewLink, reviewQrLink } from '../lib/supabase';
+import { QrCodesCard } from '../components/QrCodes';
 import { openWhatsApp, reviewRequestMessage, shareLink } from '../lib/options';
 import { downloadPoster } from '../lib/pdf';
 import { BrandMark, Card, EmptyState, Gap, GradientButton, Icon, IconTile, SectionHeader, SelectChip, useToast } from '../ui';
@@ -16,6 +17,7 @@ import { timeAgo } from '../lib/format';
 import { ConfirmDialog } from '../ui';
 
 export default function GetReviewsScreen() {
+  const [qr, setQr] = useState<string | null>(null); // code of the QR chosen for the poster; null = the main link
   return (
     <div className="page">
       <h1 className="h-medium">Get Reviews</h1>
@@ -24,7 +26,7 @@ export default function GetReviewsScreen() {
       </div>
       <Gap h={24} />
       <div className="wide-2">
-        <PosterCard />
+        <PosterCard qr={qr} />
         <div className="col">
           <div className="hide-wide"><Gap h={24} /></div>
           <SectionHeader title="Ask a customer on WhatsApp" />
@@ -39,6 +41,7 @@ export default function GetReviewsScreen() {
             <Gap h={8} />
             <LinkCard />
             <Gap h={24} />
+            <QrCodesCard selected={qr} onSelect={setQr} />
             <SectionHeader title="Review page" />
             <Gap h={8} />
             <ReviewPageCard />
@@ -60,10 +63,10 @@ async function share(name: string, link: string, toast: (m: string) => void) {
   else if (r === 'failed') toast('Could not share the link. Copy it from the review link box.');
 }
 
-function PosterCard() {
+function PosterCard({ qr }: { qr: string | null }) {
   const b = useBusiness();
   const toast = useToast();
-  const link = reviewLink(b.publicSlug);
+  const link = qr ? reviewQrLink(b.publicSlug, qr) : reviewLink(b.publicSlug);
   const [format, setFormat] = useState<'A5' | 'A4'>('A5');
   const [busy, setBusy] = useState(false);
   return (

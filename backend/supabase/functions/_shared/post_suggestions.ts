@@ -44,10 +44,24 @@ export function isoWeek(iso: string): number {
 
 // ── Festival calendar ────────────────────────────────────────────────────────
 
+export const RELIGIONS = ["hindu", "muslim", "christian", "sikh", "jain", "buddhist"] as const;
+export type Religion = typeof RELIGIONS[number];
+
+/** Keeps only known religion keys (the owner's festival_religions column), de-duplicated. */
+export function cleanReligions(v: unknown): Religion[] {
+  if (!Array.isArray(v)) return [];
+  return RELIGIONS.filter((r) => v.includes(r));
+}
+
+// A festival with `religions` is a religious occasion: it is only suggested when the owner switched on at
+// least one of those religions in Preferences. A festival without `religions` (national or secular days)
+// is suggested for everyone, as before.
+type Festival = { name: string; religions?: Religion[] };
+
 /** Same date every year. */
-const FIXED_FESTIVALS: { month: number; day: number; name: string }[] = [
+const FIXED_FESTIVALS: (Festival & { month: number; day: number })[] = [
   { month: 1, day: 1, name: "New Year" },
-  { month: 1, day: 14, name: "Makar Sankranti / Pongal" },
+  { month: 1, day: 14, name: "Makar Sankranti / Pongal", religions: ["hindu"] },
   { month: 1, day: 26, name: "Republic Day" },
   { month: 2, day: 14, name: "Valentine's Day" },
   { month: 3, day: 8, name: "Women's Day" },
@@ -55,21 +69,39 @@ const FIXED_FESTIVALS: { month: number; day: number; name: string }[] = [
   { month: 9, day: 5, name: "Teachers' Day" },
   { month: 10, day: 2, name: "Gandhi Jayanti" },
   { month: 11, day: 14, name: "Children's Day" },
-  { month: 12, day: 25, name: "Christmas" },
+  { month: 12, day: 25, name: "Christmas", religions: ["christian"] },
 ];
 
-// LUNAR FESTIVALS: these dates move every year. Only dates we are highly
-// confident about are listed. Dates for years not listed MUST be filled in from
-// an official panchang (never guessed). A festival missing here is simply not
-// suggested, and the weekly post falls back to an evergreen topic.
-const LUNAR_FESTIVALS: { date: string; name: string }[] = [
-  { date: "2026-03-04", name: "Holi" },
-  { date: "2026-08-28", name: "Raksha Bandhan" },
-  { date: "2026-09-14", name: "Ganesh Chaturthi" },
-  { date: "2026-10-20", name: "Dussehra" },
-  { date: "2026-11-08", name: "Diwali" },
-  { date: "2027-03-22", name: "Holi" },
-  { date: "2027-10-29", name: "Diwali" },
+// LUNAR FESTIVALS: these dates move every year. Only dates checked against a published calendar
+// (timeanddate.com India, drikpanchang.com) are listed, checked 1 Dec 2026. Dates for years not listed MUST be
+// filled in from an official panchang (never guessed). A festival missing here is simply not suggested, and the
+// weekly post falls back to an evergreen topic.
+// Eid and Muharram depend on moon sighting and can land a day later than listed; the greeting window is
+// 10 days, so a one-day shift still greets in the right week. Eid 2027 and Bakrid 2027 are "tentative" at the source.
+const LUNAR_FESTIVALS: (Festival & { date: string })[] = [
+  { date: "2026-03-04", name: "Holi", religions: ["hindu"] },
+  { date: "2026-03-21", name: "Eid ul-Fitr", religions: ["muslim"] },
+  { date: "2026-03-31", name: "Mahavir Jayanti", religions: ["jain"] },
+  { date: "2026-04-14", name: "Baisakhi", religions: ["sikh", "hindu"] },
+  { date: "2026-05-01", name: "Buddha Purnima", religions: ["buddhist"] },
+  { date: "2026-05-28", name: "Eid al-Adha", religions: ["muslim"] },
+  { date: "2026-08-28", name: "Raksha Bandhan", religions: ["hindu"] },
+  { date: "2026-09-14", name: "Ganesh Chaturthi", religions: ["hindu"] },
+  { date: "2026-10-20", name: "Dussehra", religions: ["hindu"] },
+  { date: "2026-11-08", name: "Diwali", religions: ["hindu", "jain", "sikh"] },
+  { date: "2026-11-24", name: "Guru Nanak Jayanti", religions: ["sikh"] },
+  { date: "2027-01-15", name: "Guru Gobind Singh Jayanti", religions: ["sikh"] },
+  { date: "2027-03-10", name: "Eid ul-Fitr", religions: ["muslim"] },
+  { date: "2027-03-22", name: "Holi", religions: ["hindu"] },
+  { date: "2027-04-14", name: "Baisakhi", religions: ["sikh", "hindu"] },
+  { date: "2027-04-19", name: "Mahavir Jayanti", religions: ["jain"] },
+  { date: "2027-05-17", name: "Eid al-Adha", religions: ["muslim"] },
+  { date: "2027-05-20", name: "Buddha Purnima", religions: ["buddhist"] },
+  { date: "2027-08-17", name: "Raksha Bandhan", religions: ["hindu"] },
+  { date: "2027-09-04", name: "Ganesh Chaturthi", religions: ["hindu"] },
+  { date: "2027-10-09", name: "Dussehra", religions: ["hindu"] },
+  { date: "2027-10-29", name: "Diwali", religions: ["hindu", "jain", "sikh"] },
+  { date: "2027-11-14", name: "Guru Nanak Jayanti", religions: ["sikh"] },
 ];
 
 export const FESTIVAL_LOOKAHEAD_DAYS = 10;
@@ -77,10 +109,10 @@ export const FESTIVAL_LOOKAHEAD_DAYS = 10;
 const PAD = (n: number) => String(n).padStart(2, "0");
 
 /** All known festivals for the given years, as {date, name}. */
-export function festivalsForYears(years: number[]): { date: string; name: string }[] {
-  const out: { date: string; name: string }[] = [];
+export function festivalsForYears(years: number[]): { date: string; name: string; religions?: Religion[] }[] {
+  const out: { date: string; name: string; religions?: Religion[] }[] = [];
   for (const y of years) {
-    for (const f of FIXED_FESTIVALS) out.push({ date: `${y}-${PAD(f.month)}-${PAD(f.day)}`, name: f.name });
+    for (const f of FIXED_FESTIVALS) out.push({ date: `${y}-${PAD(f.month)}-${PAD(f.day)}`, name: f.name, religions: f.religions });
   }
   for (const f of LUNAR_FESTIVALS) if (years.includes(Number(f.date.slice(0, 4)))) out.push(f);
   return out;
@@ -99,11 +131,12 @@ function mondayOf(iso: string): string {
  * are greeted in their own week, and Monday to Wednesday festivals in the week
  * before (some lead time). This stops one festival greeting two weeks running.
  */
-export function upcomingFestival(todayIso: string): { date: string; name: string } | null {
+export function upcomingFestival(todayIso: string, religions: readonly string[] = []): { date: string; name: string } | null {
   const y = Number(todayIso.slice(0, 4));
   const t = dayNumber(todayIso);
   const thisWeek = mondayOf(todayIso);
   const hits = festivalsForYears([y, y + 1])
+    .filter((f) => !f.religions || f.religions.some((r) => religions.includes(r)))
     .filter((f) => dayNumber(f.date) - t >= 0 && dayNumber(f.date) - t <= FESTIVAL_LOOKAHEAD_DAYS)
     .filter((f) => mondayOf(new Date((dayNumber(f.date) - 3) * DAY_MS).toISOString().slice(0, 10)) === thisWeek)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -144,8 +177,8 @@ export function evergreenOrder(category: string | null, today: Date): string[] {
  * evergreen topic already used (they are served in rotation order), and the
  * festival greeting (a festival is only ever the first pick of a week).
  */
-export function skipTopicsForAnother(o: { currentTopic: string | null; category: string | null; today: Date; refreshCount: number }): string[] {
-  const fest = upcomingFestival(istDate(o.today));
+export function skipTopicsForAnother(o: { currentTopic: string | null; category: string | null; today: Date; refreshCount: number; religions?: readonly string[] }): string[] {
+  const fest = upcomingFestival(istDate(o.today), o.religions);
   return [
     ...(o.currentTopic ? [o.currentTopic] : []),
     ...(fest ? [`${fest.name} greetings`] : []),
@@ -162,11 +195,12 @@ function hash(s: string): number {
 /**
  * Picks this week's topic. A festival within the next 10 days gets a greeting
  * (never an invented offer). Otherwise an evergreen topic, rotated by ISO week
- * and business category. Topics listed in skipTopics are passed over.
+ * and business category. Topics listed in skipTopics are passed over. Religious festivals are only
+ * considered for the religions the owner switched on (none by default); national days always are.
  */
-export function suggestTopic(o: { category: string | null; today: Date; skipTopics?: string[] }): Topic {
+export function suggestTopic(o: { category: string | null; today: Date; skipTopics?: string[]; religions?: readonly string[] }): Topic {
   const skip = new Set(o.skipTopics ?? []);
-  const fest = upcomingFestival(istDate(o.today));
+  const fest = upcomingFestival(istDate(o.today), o.religions);
   if (fest) {
     const topic = `${fest.name} greetings`;
     if (!skip.has(topic)) {
