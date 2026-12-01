@@ -33,3 +33,8 @@ export function t(key: Key | (string & {}), params?: Record<string, string | num
   }
   return s;
 }
+
+/** Plural helper: tn('x.reviews', n) reads 'x.reviews.one' when n is 1, otherwise 'x.reviews.other'. {n} is filled in unless params overrides it. */
+export function tn(base: string, n: number, params?: Record<string, string | number>): string {
+  return t(`${base}.${n === 1 ? 'one' : 'other'}`, { n, ...params });
+}

@@ -3,6 +3,8 @@
 // Built only from data Home already loads (RevYne's activity log, its review request log, Google reviews), so it adds
 // no Google calls. Every task is something the owner does and approves; nothing here posts anything.
 
+import { t, tn } from '../i18n';
+
 export type Targets = { reply: number; ask: number; photo: number; post: number };
 /** Starting targets (a small, calm number each); the owner changes them in the sheet. */
 export const DEFAULT_TARGETS: Targets = { reply: 3, ask: 5, photo: 1, post: 1 };
@@ -43,75 +45,75 @@ const WEEK_MS = 7 * 86_400_000;
 const within = (d: Date, now: Date) => now.getTime() - d.getTime() <= WEEK_MS && d.getTime() <= now.getTime() + 60_000;
 const countKinds = (activity: WeeklyInput['activity'], kinds: string[], now: Date): number | null =>
   activity ? activity.filter((a) => kinds.includes(a.kind) && within(a.at, now)).length : null;
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
 
 export function weeklyTasks(i: WeeklyInput): WeeklyTask[] {
   const tasks: WeeklyTask[] = [];
   if (i.verified) {
     const w = i.reviewsWaiting;
     const replies = countKinds(i.activity, ['reply_posted'], i.now);
-    const t = i.targets.reply;
+    const tg = i.targets.reply;
     tasks.push({
       key: 'reply',
       icon: 'rate_review',
-      title: 'Reply to reviews',
+      title: t('week.reply.title'),
       detail:
         replies == null || w == null
-          ? 'Checking your reviews…'
+          ? t('week.reply.checking')
           : w === 0
-            ? 'No reviews are waiting for a reply'
-            : `${replies} of ${t} ${plural(t, 'reply', 'replies')} · ${w} waiting`,
+            ? t('week.reply.none')
+            : tn('week.reply.progress', tg, { done: replies, target: tg, waiting: w }),
       count: replies,
-      target: t,
+      target: tg,
       // Nothing waiting counts as done: there is nobody left to answer.
-      done: replies == null || w == null ? null : w === 0 || replies >= t,
-      action: { label: 'Reply', route: 'reviews', query: 'tab=google' },
+      done: replies == null || w == null ? null : w === 0 || replies >= tg,
+      action: { label: t('week.reply.action'), route: 'reviews', query: 'tab=google' },
     });
   } else {
     tasks.push({
       key: 'connect',
       icon: 'link',
-      title: 'Connect your Google profile',
-      detail: 'Needed to read reviews, post and add photos',
+      title: t('week.connect.title'),
+      detail: t('week.connect.detail'),
       count: 0,
       target: 1,
       done: false,
-      action: { label: 'Connect', route: 'google' },
+      action: { label: t('week.connect.action'), route: 'google' },
     });
   }
   const asked = i.requests ? i.requests.filter((d) => within(d, i.now)).length : null;
   tasks.push({
     key: 'ask',
     icon: 'qr_code_2',
-    title: 'Ask customers for reviews',
-    detail: asked == null ? 'Checking your requests…' : `${asked} of ${i.targets.ask} ${plural(i.targets.ask, 'request', 'requests')} sent this week`,
+    title: t('week.ask.title'),
+    detail: asked == null ? t('week.ask.checking') : tn('week.ask.progress', i.targets.ask, { done: asked, target: i.targets.ask }),
     count: asked,
     target: i.targets.ask,
     done: asked == null ? null : asked >= i.targets.ask,
-    action: { label: 'Ask', route: 'get-reviews' },
+    action: { label: t('week.ask.action'), route: 'get-reviews' },
   });
   if (i.verified) {
     const photos = countKinds(i.activity, ['photo_added'], i.now);
     tasks.push({
       key: 'photo',
       icon: 'add_a_photo',
-      title: 'Add a photo',
-      detail: photos == null ? 'Checking…' : `${photos} of ${i.targets.photo} ${plural(i.targets.photo, 'photo', 'photos')} added this week`,
+      title: t('week.photo.title'),
+      detail: photos == null ? t('common.checking') : tn('week.photo.progress', i.targets.photo, { done: photos, target: i.targets.photo }),
       count: photos,
       target: i.targets.photo,
       done: photos == null ? null : photos >= i.targets.photo,
-      action: { label: 'Add', route: 'photos' },
+      action: { label: t('week.photo.action'), route: 'photos' },
     });
     const posts = countKinds(i.activity, ['post_created', 'post_scheduled'], i.now);
     tasks.push({
       key: 'post',
       icon: 'campaign',
-      title: "Approve this week's post",
-      detail: posts == null ? 'Checking…' : `${posts} of ${i.targets.post} ${plural(i.targets.post, 'post', 'posts')} approved this week`,
+      title: t('week.post.title'),
+      detail: posts == null ? t('common.checking') : tn('week.post.progress', i.targets.post, { done: posts, target: i.targets.post }),
       count: posts,
       target: i.targets.post,
       done: posts == null ? null : posts >= i.targets.post,
-      action: { label: 'Review', route: 'posts' },
+      action: { label: t('week.post.action'), route: 'posts' },
     });
   }
   return tasks;

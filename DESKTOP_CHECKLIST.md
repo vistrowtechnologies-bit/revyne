@@ -309,3 +309,9 @@ Verified = on the sample page (Sample Sweets) at desktop width, plus code checks
 - [x] E3 QR codes, real account: Add, Rename and Delete (with confirm) all worked; test row removed. Not tested: a scan being counted (needs the review page reachable), "Use on poster"
 - [x] E2 festival switches, real account: Hindu on -> "1/6 on" survived clearing the browser copy and a reload; set back to off. Suggestions themselves not exercised
 - [ ] OPEN (corrected 1 Dec): revyne-pied.vercel.app IS the website's host (Vercel project `revyne`), but that project auto-deploys main from the repo root, so it serves the legacy root index.html and /r/<slug>, /privacy, /delete-account return 404. Fix is a project setting (Root Directory = apps/website, or Git deploys off + CLI deploy), owner's call. No VITE_REVIEW_BASE_URL or env.dart change needed. Do not merge to main until settled
+
+## Real-account read-only checks, 1 Dec (nothing posted or saved to Google)
+- [x] D2 Reports on real Google data: November 2026 shows Profile views 65 (up 16%), Calls 0, Directions 4, Website clicks 1; daily line, Search 32 + Maps 33 = 65, "What they did" bars all agree. Growth tab bars are empty for zero values. Download PDF done with the owner's OK: vistrow-technologies-2026-11.pdf (1 page, 1.1 MB) matches the screen (65 views +16%, Search 32, Maps 33, Directions 4, Website 1, rating 5.0 from 1)
+- [x] A2 weekly idea on Home loads a real AI draft (generic wording for this business), editable, "Nothing is posted until you review it and confirm"
+- [ ] R4/A7 reply draft following saved length and language: not tested, no review is waiting for a reply on this account
+- [x] G1 Share link, real account: intercepted navigator.share (so no system sheet opened): title "Review Vistrow Technologies", neutral thank-you text with no star ask, url = the real review link (still 404 until the Vercel setting is fixed)

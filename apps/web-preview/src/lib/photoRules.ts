@@ -36,26 +36,25 @@ export type PhotoCheck = {
   warnings: string[];
 };
 
+import { t } from '../i18n';
+
 const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`;
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
 
 /** Subjective rules code cannot judge. Shown as a reminder, never as a block. */
-export const PHOTO_REMINDERS: string[] = [
-  'RevYne cannot tell whether a photo is in focus, well lit, a stock photo or heavily filtered. Google decides.',
-  'Use a photo you took at the place. Avoid stock photos, screenshots, collages, added text or borders.',
-];
+export const photoReminders = (): string[] => [t('photoRules.reminder.1'), t('photoRules.reminder.2')];
 
 export function checkPhoto(m: PhotoMeta): PhotoCheck {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const t = m.type.toLowerCase();
-  if (t !== 'image/jpeg' && t !== 'image/png') errors.push('Google accepts JPG or PNG photos only.');
-  if (m.size > PHOTO_LIMITS.maxBytes) errors.push(`This photo is ${mb(m.size)}. Google's limit is 5 MB.`);
-  else if (m.size < PHOTO_LIMITS.minBytes) errors.push(`This photo is only ${kb(m.size)}. Google needs at least 10 KB.`);
+  const mime = m.type.toLowerCase();
+  if (mime !== 'image/jpeg' && mime !== 'image/png') errors.push(t('photoRules.err.format'));
+  if (m.size > PHOTO_LIMITS.maxBytes) errors.push(t('photoRules.err.tooBig', { size: mb(m.size) }));
+  else if (m.size < PHOTO_LIMITS.minBytes) errors.push(t('photoRules.err.tooSmall', { size: kb(m.size) }));
   if (m.width < PHOTO_LIMITS.minPx || m.height < PHOTO_LIMITS.minPx) {
-    errors.push(`This photo is ${m.width} x ${m.height} px. Google needs at least 250 x 250 px.`);
+    errors.push(t('photoRules.err.px', { w: m.width, h: m.height }));
   } else if (m.width < PHOTO_LIMITS.recommendedPx || m.height < PHOTO_LIMITS.recommendedPx) {
-    warnings.push(`This photo is ${m.width} x ${m.height} px. Google recommends 720 x 720 px or more.`);
+    warnings.push(t('photoRules.warn.px', { w: m.width, h: m.height }));
   }
   return { errors, warnings };
 }
@@ -74,6 +73,6 @@ export async function checkPhotoFile(file: File): Promise<PhotoCheck> {
     return checkPhoto(await readPhotoMeta(file));
   } catch {
     const base = checkPhoto({ type: file.type, size: file.size, width: PHOTO_LIMITS.recommendedPx, height: PHOTO_LIMITS.recommendedPx });
-    return { errors: [...base.errors, 'This file could not be read as a photo.'], warnings: [] };
+    return { errors: [...base.errors, t('photoRules.err.unreadable')], warnings: [] };
   }
 }

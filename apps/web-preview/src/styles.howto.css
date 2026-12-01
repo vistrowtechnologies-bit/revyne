@@ -1,0 +1,13 @@
+/* How-to video bubble (A26). Sits above the page, below sheets and dialogs (.scrim is 50). */
+.howto-btn { position: fixed; right: 24px; bottom: 96px; z-index: 40; width: 48px; height: 48px; border-radius: 50%; background: var(--violet); color: #fff; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(22, 17, 46, .25); transition: transform .15s ease-out; }
+.howto-btn:hover { transform: scale(1.06); }
+.howto-panel { position: fixed; right: 24px; bottom: 96px; z-index: 40; width: 280px; background: #fff; border-radius: 16px; box-shadow: 0 12px 36px rgba(22, 17, 46, .28); overflow: hidden; animation: howto-in .18s ease-out; }
+.howto-head { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 12px; }
+.howto-title { flex: 1; font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.howto-x { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.howto-video { display: block; width: 280px; height: 180px; background: #000; object-fit: contain; }
+.howto-actions { display: flex; justify-content: space-between; padding: 6px 8px; }
+.howto-link { padding: 6px 8px; border-radius: 8px; font-weight: 600; font-size: 12px; color: var(--violet); }
+.howto-btn:focus-visible, .howto-x:focus-visible, .howto-link:focus-visible { outline: 3px solid var(--violet200); outline-offset: 2px; }
+@keyframes howto-in { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .howto-panel { animation: none; } .howto-btn { transition: none; } .howto-btn:hover { transform: none; } }

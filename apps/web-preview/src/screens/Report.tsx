@@ -12,6 +12,7 @@ import { DateFilter, FilterChips, PageHead } from '../components/kit';
 import { Card, EmptyState, Gap, Icon, useToast } from '../ui';
 import { ChangeBadge, LoadError, Sk, StatsSkeleton } from '../widgets';
 import '../components/kit/kit.css';
+import { t, tn, useLang } from '../i18n';
 
 const TrendArea = lazy(() => import('../charts').then((m) => ({ default: m.TrendArea })));
 
@@ -20,6 +21,7 @@ type Metric = 'views' | 'actions';
 
 export default function ReportScreen() {
   const toast = useToast();
+  useLang();
   const now = new Date();
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const oldest = new Date(now.getFullYear(), now.getMonth() - 17, 1);
@@ -36,7 +38,7 @@ export default function ReportScreen() {
     try {
       await downloadReport(q.data);
     } catch {
-      toast('Could not create the PDF. Please try again.');
+      toast(t('report.toast.pdfFailed'));
     } finally {
       setSharing(false);
     }
@@ -45,30 +47,30 @@ export default function ReportScreen() {
   return (
     <div className="page report-page">
       <PageHead
-        title="Reports"
-        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>How your profile and reviews did, month by month.</div>}
+        title={t('nav.reports')}
+        subtitle={<div className="muted" style={{ fontSize: 'var(--fs-card-title)', marginTop: 6 }}>{t('report.subtitle')}</div>}
         action={
           <button className="btn-primary" disabled={!q.data || sharing} onClick={download}>
-            {sharing ? <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : <Icon name="download" />}Download PDF
+            {sharing ? <span className="spinner" style={{ width: 18, height: 18, borderWidth: 2 }} /> : <Icon name="download" />}{t('report.download')}
           </button>
         }
       />
       <Gap h={16} />
       <Card pad={4}>
         <div className="row">
-          <button className="ibtn" title="Previous month" disabled={month <= oldest} onClick={() => shift(-1)}><Icon name="chevron_left" /></button>
+          <button className="ibtn" title={t('report.prevMonth')} disabled={month <= oldest} onClick={() => shift(-1)}><Icon name="chevron_left" /></button>
           <div className="grow" style={{ textAlign: 'center' }}>
             <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{monthLabel(month)}</div>
-            {isThis && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>So far this month</div>}
+            {isThis && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('report.soFar')}</div>}
           </div>
-          <button className="ibtn" title="Next month" disabled={month >= thisMonth} onClick={() => shift(1)}><Icon name="chevron_right" /></button>
+          <button className="ibtn" title={t('report.nextMonth')} disabled={month >= thisMonth} onClick={() => shift(1)}><Icon name="chevron_right" /></button>
         </div>
       </Card>
       <Gap h={16} />
       {q.data ? (
         <Content r={q.data} tab={tab} setTab={setTab} />
       ) : q.error ? (
-        <LoadError title="Couldn't load the report" error={q.error} onRetry={q.reload} />
+        <LoadError title={t('report.loadError')} error={q.error} onRetry={q.reload} />
       ) : (
         <StatsSkeleton />
       )}
@@ -113,6 +115,7 @@ function Kpi({ label, value, now, before }: { label: string; value: string; now?
 }
 
 function Content({ r, tab, setTab }: { r: MonthlyReport; tab: Tab; setTab: (t: Tab) => void }) {
+  useLang();
   const g = r.google;
   const pg = r.previousGoogle;
   const nothing = !g && !r.reviews && r.pageVisits == null && r.postsPublished == null;
@@ -120,27 +123,27 @@ function Content({ r, tab, setTab }: { r: MonthlyReport; tab: Tab; setTab: (t: T
   // Month summary: the figures people ask about first. Only cards with real data are shown.
   const kpis: ReactNode[] = [];
   if (g) {
-    kpis.push(<Kpi key="v" label="Profile views" value={g.views.toLocaleString('en-IN')} now={g.views} before={pg?.views} />);
-    kpis.push(<Kpi key="c" label="Calls" value={`${g.calls}`} now={g.calls} before={pg?.calls} />);
-    kpis.push(<Kpi key="d" label="Directions" value={`${g.directions}`} now={g.directions} before={pg?.directions} />);
-    kpis.push(<Kpi key="w" label="Website clicks" value={`${g.websiteClicks}`} now={g.websiteClicks} before={pg?.websiteClicks} />);
+    kpis.push(<Kpi key="v" label={t('home.kpi.profileViews')} value={g.views.toLocaleString('en-IN')} now={g.views} before={pg?.views} />);
+    kpis.push(<Kpi key="c" label={t('report.kpi.calls')} value={`${g.calls}`} now={g.calls} before={pg?.calls} />);
+    kpis.push(<Kpi key="d" label={t('report.kpi.directions')} value={`${g.directions}`} now={g.directions} before={pg?.directions} />);
+    kpis.push(<Kpi key="w" label={t('report.kpi.websiteClicks')} value={`${g.websiteClicks}`} now={g.websiteClicks} before={pg?.websiteClicks} />);
   }
   if (r.reviews) {
-    kpis.push(<Kpi key="r" label="New Google reviews" value={`${r.reviews.received}`} />);
-    kpis.push(<Kpi key="rr" label="Replied" value={`${r.reviews.replied} of ${r.reviews.received}`} />);
+    kpis.push(<Kpi key="r" label={t('report.kpi.newReviews')} value={`${r.reviews.received}`} />);
+    kpis.push(<Kpi key="rr" label={t('report.kpi.replied')} value={t('report.kpi.repliedOf', { replied: r.reviews.replied, received: r.reviews.received })} />);
   }
-  if (r.postsPublished != null) kpis.push(<Kpi key="p" label="Posts published" value={`${r.postsPublished}`} />);
-  if (r.pageVisits != null) kpis.push(<Kpi key="pv" label="Review page opened" value={`${r.pageVisits}`} />);
+  if (r.postsPublished != null) kpis.push(<Kpi key="p" label={t('report.kpi.posts')} value={`${r.postsPublished}`} />);
+  if (r.pageVisits != null) kpis.push(<Kpi key="pv" label={t('report.kpi.pageOpened')} value={`${r.pageVisits}`} />);
 
   return (
     <>
-      {kpis.length > 0 && <div className="report-kpis" aria-label="Month summary">{kpis}</div>}
+      {kpis.length > 0 && <div className="report-kpis" aria-label={t('report.summaryAria')}>{kpis}</div>}
       {nothing ? (
-        <EmptyState icon="insert_chart" title="Nothing to report yet" body="Activity for this month will show here." />
+        <EmptyState icon="insert_chart" title={t('report.nothing.title')} body={t('report.nothing.body')} />
       ) : (
         <>
           <Gap h={16} />
-          <FilterChips label="Report part" options={[{ value: 'growth', label: 'Growth' }, { value: 'performance', label: 'Performance' }]} value={tab} onChange={setTab} />
+          <FilterChips label={t('report.partLabel')} options={[{ value: 'growth', label: t('report.tab.growth') }, { value: 'performance', label: t('report.tab.performance') }]} value={tab} onChange={setTab} />
           <Gap h={16} />
           {tab === 'growth' ? <Growth r={r} /> : <Performance r={r} />}
         </>
@@ -148,8 +151,8 @@ function Content({ r, tab, setTab }: { r: MonthlyReport; tab: Tab; setTab: (t: T
       <Gap h={12} />
       <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
         {r.statsThrough
-          ? `Google figures up to ${r.statsThrough.getDate()} ${MONTHS[r.statsThrough.getMonth()]}.${r.complete ? '' : ' Search terms appear once the month ends.'}`
-          : "Google stats for this month aren't available yet — they run 2–3 days behind."}
+          ? `${t('report.statsThrough', { day: r.statsThrough.getDate(), month: MONTHS[r.statsThrough.getMonth()] })}${r.complete ? '' : ` ${t('report.statsAfter')}`}`
+          : t('report.statsNone')}
       </div>
     </>
   );
@@ -157,15 +160,16 @@ function Content({ r, tab, setTab }: { r: MonthlyReport; tab: Tab; setTab: (t: T
 
 /** Growth: what customers did around reviews, posts and your review page. */
 function Growth({ r }: { r: MonthlyReport }) {
+  useLang();
   const cards: ReactNode[] = [];
   if (r.reviews) {
     cards.push(
       <Bars
         key="rev"
-        title="Reviews"
+        title={t('report.growth.reviews')}
         icon="star"
-        rows={[{ label: 'New reviews', value: r.reviews.received }, { label: 'Replied', value: r.reviews.replied }]}
-        note={[r.reviews.averageRating != null ? `Average this month ${r.reviews.averageRating} ★` : '', r.ratingAverage != null ? `Overall now ${Number(r.ratingAverage).toFixed(1)} ★ from ${r.ratingTotal}` : ''].filter(Boolean).join(' · ') || undefined}
+        rows={[{ label: t('report.growth.newReviews'), value: r.reviews.received }, { label: t('report.kpi.replied'), value: r.reviews.replied }]}
+        note={[r.reviews.averageRating != null ? t('report.growth.avgMonth', { avg: r.reviews.averageRating }) : '', r.ratingAverage != null ? t('report.growth.overall', { avg: Number(r.ratingAverage).toFixed(1), total: r.ratingTotal ?? '' }) : ''].filter(Boolean).join(' · ') || undefined}
       />,
     );
   }
@@ -173,21 +177,22 @@ function Growth({ r }: { r: MonthlyReport }) {
     cards.push(
       <Bars
         key="page"
-        title="Your RevYne review page"
+        title={t('report.growth.page')}
         icon="qr_code_2"
-        rows={[{ label: 'Opened your link', value: r.pageVisits }, { label: 'Went on to Google', value: r.wentToGoogle ?? 0 }, { label: 'Private messages', value: r.privateMessages ?? 0 }]}
+        rows={[{ label: t('report.growth.openedLink'), value: r.pageVisits }, { label: t('report.growth.wentOn'), value: r.wentToGoogle ?? 0 }, { label: t('report.growth.private'), value: r.privateMessages ?? 0 }]}
       />,
     );
   }
   if (r.postsPublished != null) {
-    cards.push(<Bars key="posts" title="Posts" icon="campaign" rows={[{ label: 'Published', value: r.postsPublished }, { label: 'Offers', value: r.offers }, { label: 'Events', value: r.events }]} />);
+    cards.push(<Bars key="posts" title={t('report.growth.posts')} icon="campaign" rows={[{ label: t('report.growth.published'), value: r.postsPublished }, { label: t('report.growth.offers'), value: r.offers }, { label: t('report.growth.events'), value: r.events }]} />);
   }
-  if (cards.length === 0) return <EmptyState icon="insert_chart" title="No growth numbers yet" body="Reviews, posts and review page visits show here once there is activity." />;
+  if (cards.length === 0) return <EmptyState icon="insert_chart" title={t('report.growth.none.title')} body={t('report.growth.none.body')} />;
   return <div className="wide-2" style={{ rowGap: 12 }}>{cards}</div>;
 }
 
 /** Performance: how people found you on Google, a daily line for the month (with a filter), and top searches. */
 function Performance({ r }: { r: MonthlyReport }) {
+  useLang();
   const g = r.google;
   const [metric, setMetric] = useState<Metric>('views');
   const start = new Date(r.month.getFullYear(), r.month.getMonth(), 1);
@@ -199,35 +204,35 @@ function Performance({ r }: { r: MonthlyReport }) {
     label: shortDate(d.date),
     title: shortDate(d.date),
     value: metric === 'views' ? d.views : d.actions,
-    lines: [metric === 'views' ? `${d.views} profile view${d.views === 1 ? '' : 's'}` : `${d.actions} action${d.actions === 1 ? '' : 's'} on Google`],
+    lines: [metric === 'views' ? tn('report.perf.viewLine', d.views) : tn('report.perf.actionLine', d.actions)],
   }));
-  if (!g) return <EmptyState icon="insert_chart" title="No Google numbers yet" body="Google reports views, calls and directions a few days after they happen." />;
+  if (!g) return <EmptyState icon="insert_chart" title={t('report.perf.none.title')} body={t('report.perf.none.body')} />;
   return (
     <div className="wide-2" style={{ rowGap: 12 }}>
       <Card pad={16} className="rline">
         <div className="row" style={{ gap: 8 }}>
-          <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{metric === 'views' ? 'Profile views per day' : 'Actions per day'}</div>
-          <DateFilter<Metric> title="Show" icon="insights" options={[{ value: 'views', label: 'Profile views' }, { value: 'actions', label: 'Actions' }]} value={metric} onChange={setMetric} />
+          <div className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{metric === 'views' ? t('report.perf.viewsPerDay') : t('report.perf.actionsPerDay')}</div>
+          <DateFilter<Metric> title={t('report.perf.show')} icon="insights" options={[{ value: 'views', label: t('home.kpi.profileViews') }, { value: 'actions', label: t('report.perf.actions') }]} value={metric} onChange={setMetric} />
         </div>
         {ins.error && !ins.data ? (
-          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '12px 0' }}>Couldn't load the daily numbers. <button className="tbtn" onClick={ins.reload}>Try again</button></div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '12px 0' }}>{t('report.perf.dailyError')} <button className="tbtn" onClick={ins.reload}>{t('common.tryAgain')}</button></div>
         ) : !ins.data ? (
           <Sk h={180} r={12} style={{ marginTop: 12 }} />
         ) : points.length === 0 ? (
-          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '12px 0' }}>No daily numbers for {monthLabel(r.month)} yet.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '12px 0' }}>{t('report.perf.dailyNone', { month: monthLabel(r.month) })}</div>
         ) : (
           <Suspense fallback={<Sk h={180} r={12} style={{ marginTop: 12 }} />}>
-            <div style={{ marginTop: 8 }}><TrendArea data={points} height={180} ariaLabel={`${metric === 'views' ? 'Profile views' : 'Actions'} per day, ${monthLabel(r.month)}, ${isoDate(start)} to ${isoDate(end)}`} /></div>
+            <div style={{ marginTop: 8 }}><TrendArea data={points} height={180} ariaLabel={t('report.perf.chartLabel', { what: metric === 'views' ? t('home.kpi.profileViews') : t('report.perf.actions'), month: monthLabel(r.month), from: isoDate(start), to: isoDate(end) })} /></div>
           </Suspense>
         )}
       </Card>
-      <Bars title="Where they found you" icon="travel_explore" rows={[{ label: 'Google Search', value: g.searchViews }, { label: 'Google Maps', value: g.mapsViews }]} />
-      <Bars title="What they did" icon="call" rows={[{ label: 'Calls', value: g.calls }, { label: 'Directions', value: g.directions }, { label: 'Website clicks', value: g.websiteClicks }, { label: 'Chats', value: g.chats }]} />
+      <Bars title={t('report.perf.found')} icon="travel_explore" rows={[{ label: t('report.perf.search'), value: g.searchViews }, { label: t('report.perf.maps'), value: g.mapsViews }]} />
+      <Bars title={t('report.perf.did')} icon="call" rows={[{ label: t('report.kpi.calls'), value: g.calls }, { label: t('report.kpi.directions'), value: g.directions }, { label: t('report.kpi.websiteClicks'), value: g.websiteClicks }, { label: t('report.perf.chats'), value: g.chats }]} />
       {r.searches.length > 0 && (
         <Card pad="14px 16px 10px">
           <div className="row" style={{ gap: 8 }}>
             <Icon name="search" size={20} color="var(--violet)" />
-            <span style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Top searches</span>
+            <span style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('report.perf.top')}</span>
           </div>
           <Gap h={6} />
           {r.searches.map((k) => (

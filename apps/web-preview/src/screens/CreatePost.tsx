@@ -9,12 +9,7 @@ import { whenLabel } from '../lib/format';
 import { ConfirmDialog, Gap, GradientButton, Icon, SectionHeader, SelectChip, useToast } from '../ui';
 import { AppBar } from './AppBar';
 import PosterStudio from '../components/PosterStudio';
-
-const HINT: Record<api.PostTypeApi, string> = {
-  STANDARD: 'News, new work, or anything customers should know.',
-  OFFER: 'A discount or deal, with dates. Only offer what you will honour.',
-  EVENT: 'Something happening on set dates.',
-};
+import { t, useLang } from '../i18n';
 
 function Counted({ value, max, rows, onChange, placeholder }: { value: string; max: number; rows?: number; onChange: (v: string) => void; placeholder: string }) {
   return (
@@ -30,10 +25,11 @@ function Counted({ value, max, rows, onChange, placeholder }: { value: string; m
 }
 
 const localInput = (d: Date) => `${api.isoDate(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-const pretty = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN') : 'Pick date');
+const pretty = (iso: string) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN') : t('createPost.pickDate'));
 
 export default function CreatePostScreen() {
   const s = useStore();
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   // From Home's "This week's idea": ?suggestion=<id> prefills the form (the owner still edits and confirms).
@@ -71,15 +67,15 @@ export default function CreatePostScreen() {
     setForm((f) => ({ ...f, type: 'STANDARD', summary: sug.summary }));
     setBrief(sug.topic);
   }
-  const t = form.type;
+  const kind = form.type;
   const needsLink = api.POST_BUTTONS.find((x) => x.api === form.button)?.needsLink;
   const today = api.isoDate(new Date());
 
   const draft = async () => {
-    if (!brief.trim()) return toast('Write a line about what you want to share.');
+    if (!brief.trim()) return toast(t('createPost.toast.needBrief'));
     setDrafting(true);
     try {
-      set({ summary: await api.draftPost(t, brief, form.title.trim()) });
+      set({ summary: await api.draftPost(kind, brief, form.title.trim()) });
     } catch (e) {
       toast((e as Error).message);
     } finally {
@@ -95,11 +91,11 @@ export default function CreatePostScreen() {
       if (!scheduleAt) {
         await api.createPost(form, path);
         invalidate('posts', 'profile', 'activity');
-        toast('Posted. Google checks posts first — usually a few minutes.');
+        toast(t('createPost.toast.posted'));
       } else {
         await api.schedulePost(form, scheduleAt, path);
         invalidate('scheduled', 'activity');
-        toast('Scheduled. RevYne will post it at the time you picked.');
+        toast(t('createPost.toast.scheduled'));
       }
       if (editing) await api.cancelScheduled(editing.id).catch(() => {}); // best effort: the new post already went through
       invalidate('scheduled');
@@ -110,55 +106,55 @@ export default function CreatePostScreen() {
       }
       s.back();
     } catch (e) {
-      toast((e as Error).message || 'Could not post right now. Please try again.');
+      toast((e as Error).message || t('reviews.toast.postFailed'));
       setPosting(false);
     }
   };
 
   return (
     <>
-      <AppBar title="New Google post" maxWidth={680} />
+      <AppBar title={t('createPost.appBar')} maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680 }}>
         <Gap h={8} />
         {editing && (
           <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '10px 14px', background: 'var(--violet50)', borderRadius: 12, marginBottom: 12 }}>
-            You are changing a scheduled post. The old one is cancelled when you schedule this one.{editing.mediaPath ? ' Add its photo again if you want one.' : ''}
+            {t('createPost.editing')}{editing.mediaPath ? ` ${t('createPost.editingPhoto')}` : ''}
           </div>
         )}
         <div className="row" style={{ gap: 8 }}>
-          {api.POST_TYPES.map((x) => <SelectChip key={x.api} label={x.label} selected={t === x.api} onClick={() => set({ type: x.api })} />)}
+          {api.POST_TYPES.map((x) => <SelectChip key={x.api} label={t(`posts.type.${x.api}`)} selected={kind === x.api} onClick={() => set({ type: x.api })} />)}
         </div>
-        <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{HINT[t]}</div>
-        {t !== 'STANDARD' && (
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{t(`createPost.hint.${kind}`)}</div>
+        {kind !== 'STANDARD' && (
           <>
             <Gap h={16} />
-            <Counted value={form.title} max={58} onChange={(v) => set({ title: v })} placeholder={t === 'OFFER' ? 'Offer title, e.g. Diwali offer' : 'Event title'} />
+            <Counted value={form.title} max={58} onChange={(v) => set({ title: v })} placeholder={kind === 'OFFER' ? t('createPost.offerTitle') : t('createPost.eventTitle')} />
             <div className="row" style={{ gap: 8 }}>
               <label className="obtn" style={{ flex: 1, cursor: 'pointer', position: 'relative' }}>
-                <Icon name="event" />From {pretty(form.startDate)}
+                <Icon name="event" />{t('createPost.from', { date: pretty(form.startDate) })}
                 <input type="date" min={today} value={form.startDate} onChange={(e) => set({ startDate: e.target.value, endDate: form.endDate && form.endDate < e.target.value ? e.target.value : form.endDate })} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
               </label>
               <label className="obtn" style={{ flex: 1, cursor: 'pointer', position: 'relative' }}>
-                <Icon name="event" />To {pretty(form.endDate)}
+                <Icon name="event" />{t('createPost.to', { date: pretty(form.endDate) })}
                 <input type="date" min={form.startDate || today} value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }} />
               </label>
             </div>
           </>
         )}
         <Gap h={24} />
-        <SectionHeader title="Write it with AI" />
+        <SectionHeader title={t('createPost.writeAi')} />
         <Gap h={8} />
-        <Counted value={brief} max={600} rows={2} onChange={setBrief} placeholder="In a line: e.g. new designs of safety grills are ready" />
+        <Counted value={brief} max={600} rows={2} onChange={setBrief} placeholder={t('createPost.briefPlaceholder')} />
         <button className="tbtn" onClick={draft} disabled={drafting} style={{ marginLeft: -12 }}>
           {drafting ? <span className="spinner" style={{ width: 16, height: 16, borderWidth: 2 }} /> : <Icon name="auto_awesome" fill />}
-          {form.summary ? 'Rewrite with AI' : 'Write with AI'}
+          {form.summary ? t('createPost.rewriteAi') : t('createPost.writeWithAi')}
         </button>
         <Gap h={8} />
-        <SectionHeader title="Post text" />
+        <SectionHeader title={t('createPost.postText')} />
         <Gap h={8} />
-        <Counted value={form.summary} max={1500} rows={5} onChange={(v) => set({ summary: v })} placeholder="What customers will read. No phone numbers or links — use a button." />
+        <Counted value={form.summary} max={1500} rows={5} onChange={(v) => set({ summary: v })} placeholder={t('createPost.textPlaceholder')} />
         <Gap h={16} />
-        <SectionHeader title="Photo" />
+        <SectionHeader title={t('createPost.photo')} />
         <Gap h={8} />
         <input
           ref={file}
@@ -174,53 +170,53 @@ export default function CreatePostScreen() {
         {sug?.imageHint && (
           <div className="row" style={{ gap: 8, marginBottom: 10, alignItems: 'flex-start' }}>
             <Icon name="photo_camera" size={18} color="var(--violet)" />
-            <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>Photo idea: {sug.imageHint}</span>
+            <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>{t('idea.photoIdea', { hint: sug.imageHint })}</span>
           </div>
         )}
         {!photo ? (
           <>
-            <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />Add a photo (recommended)</button>
+            <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />{t('createPost.addPhoto')}</button>
             {/* Poster studio: returns a PNG into the same `photo` state; nothing is posted until the owner confirms below. */}
-            <button className="tbtn" onClick={() => setStudio(true)} style={{ marginTop: 6 }}><Icon name="auto_awesome" />Make an image</button>
+            <button className="tbtn" onClick={() => setStudio(true)} style={{ marginTop: 6 }}><Icon name="auto_awesome" />{t('createPost.makeImage')}</button>
           </>
         ) : (
           <div style={{ position: 'relative' }}>
             <img src={photo.url} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: 16, display: 'block' }} />
-            <button onClick={() => setPhoto(null)} className="ibtn" title="Remove photo" style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.54)', color: '#fff' }}><Icon name="close" /></button>
+            <button onClick={() => setPhoto(null)} className="ibtn" title={t('createPost.removePhoto')} style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.54)', color: '#fff' }}><Icon name="close" /></button>
           </div>
         )}
         <Gap h={24} />
-        {t === 'OFFER' ? (
+        {kind === 'OFFER' ? (
           <>
-            <SectionHeader title="Offer details (optional)" />
+            <SectionHeader title={t('createPost.offerDetails')} />
             <Gap h={8} />
-            <Counted value={form.couponCode} max={58} onChange={(v) => set({ couponCode: v })} placeholder="Coupon code" />
-            <Counted value={form.terms} max={500} rows={3} onChange={(v) => set({ terms: v })} placeholder="Terms and conditions" />
+            <Counted value={form.couponCode} max={58} onChange={(v) => set({ couponCode: v })} placeholder={t('createPost.coupon')} />
+            <Counted value={form.terms} max={500} rows={3} onChange={(v) => set({ terms: v })} placeholder={t('createPost.terms')} />
           </>
         ) : (
           <>
-            <SectionHeader title="Button" />
+            <SectionHeader title={t('createPost.button')} />
             <Gap h={8} />
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              {api.POST_BUTTONS.map((x) => <SelectChip key={x.api} label={x.label} selected={form.button === x.api} onClick={() => set({ button: x.api })} />)}
+              {api.POST_BUTTONS.map((x) => <SelectChip key={x.api} label={t(`posts.button.${x.api}`)} selected={form.button === x.api} onClick={() => set({ button: x.api })} />)}
             </div>
             {needsLink && (
               <>
                 <Gap h={8} />
                 <div className="field">
                   <span className="lead"><Icon name="link" /></span>
-                  <input className="input has-icon" inputMode="url" value={form.buttonUrl} onChange={(e) => set({ buttonUrl: e.target.value })} placeholder="Link, e.g. instagram.com/yourshop" />
+                  <input className="input has-icon" inputMode="url" value={form.buttonUrl} onChange={(e) => set({ buttonUrl: e.target.value })} placeholder={t('createPost.linkPlaceholder')} />
                 </div>
               </>
             )}
           </>
         )}
         <Gap h={24} />
-        <SectionHeader title="When" />
+        <SectionHeader title={t('createPost.when')} />
         <Gap h={8} />
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <SelectChip label="Post now" selected={!scheduleAt} onClick={() => setScheduleAt(null)} />
-          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : 'Schedule'} selected={!!scheduleAt} onClick={() => { if (!scheduleAt) setScheduleAt(nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3)); setPicking(true); }} />
+          <SelectChip label={t('createPost.postNow')} selected={!scheduleAt} onClick={() => setScheduleAt(null)} />
+          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : t('createPost.schedule')} selected={!!scheduleAt} onClick={() => { if (!scheduleAt) setScheduleAt(nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3)); setPicking(true); }} />
         </div>
         {picking && (
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
@@ -234,32 +230,32 @@ export default function CreatePostScreen() {
               onChange={(e) => {
                 if (!e.target.value) return;
                 const at = new Date(e.target.value);
-                if (at.getTime() < Date.now() + 10 * 60e3) return toast('Pick a time at least 10 minutes from now.');
+                if (at.getTime() < Date.now() + 10 * 60e3) return toast(t('createPost.tenMinutes'));
                 setScheduleAt(at);
               }}
             />
-            <button className="tbtn" onClick={() => setPicking(false)}>Done</button>
+            <button className="tbtn" onClick={() => setPicking(false)}>{t('common.done')}</button>
           </div>
         )}
         <div className="sticky-actions on-page">
           <GradientButton
-            label={scheduleAt ? 'Schedule post' : 'Post on Google'}
+            label={scheduleAt ? t('createPost.schedulePost') : t('createPost.postOnGoogle')}
             icon={scheduleAt ? 'schedule_send' : 'send'}
             busy={posting}
-            onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
+            onClick={() => (form.summary.trim() ? setConfirm(true) : toast(t('createPost.toast.needText')))}
           />
         </div>
       </div>
       {studio && <PosterStudio onClose={() => setStudio(false)} onUse={(img) => { setPhoto(img); setStudio(false); }} />}
       {confirm && (
         <ConfirmDialog
-          title={scheduleAt ? 'Schedule this post?' : 'Post this on Google?'}
+          title={scheduleAt ? t('createPost.confirmSchedule.title') : t('createPost.confirmPost.title')}
           body={
             scheduleAt
-              ? `RevYne will post it on your Google profile on ${whenLabel(scheduleAt)} (within 5 minutes of that time). You can cancel it until then.`
-              : 'It appears on your Google profile in Search and Maps. Google checks posts first — usually a few minutes.'
+              ? t('createPost.confirmSchedule.body', { when: whenLabel(scheduleAt) })
+              : t('createPost.confirmPost.body')
           }
-          action={scheduleAt ? 'Schedule' : 'Post'}
+          action={scheduleAt ? t('createPost.schedule') : t('createPost.confirmPost.action')}
           onCancel={() => setConfirm(false)}
           onConfirm={post}
         />

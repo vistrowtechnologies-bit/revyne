@@ -2,6 +2,7 @@
 // selects, RLS-backed writes and edge-function actions/status handling.
 import { invoke, supabase } from './supabase';
 import { normalizeSettings, toStored, type ReplySettings } from './replySettings';
+import { t } from '../i18n';
 
 // ── Business (business_repository.dart) ────────────────────────────────────
 export type Business = {
@@ -122,10 +123,10 @@ export async function dashboardStats(businessId: string): Promise<DashboardStats
 }
 
 export function weekDelta(cur: number, prev: number) {
-  if (cur === prev) return 'same as last week';
-  if (prev === 0) return 'new this week';
+  if (cur === prev) return t('common.sameAsLastWeek');
+  if (prev === 0) return t('common.newThisWeek');
   const d = cur - prev;
-  return `${d > 0 ? '+' : '−'}${Math.abs(d)} vs last week`;
+  return t('common.vsLastWeek', { d: `${d > 0 ? '+' : '−'}${Math.abs(d)}` });
 }
 
 // ── Private feedback + visits (reviews_repository.dart) ────────────────────
@@ -325,7 +326,7 @@ export const POST_TYPES = [
   { api: 'EVENT', label: 'Event' },
 ] as const;
 export type PostTypeApi = (typeof POST_TYPES)[number]['api'];
-export const postTypeLabel = (api?: string) => POST_TYPES.find((t) => t.api === api)?.label ?? 'Update';
+export const postTypeLabel = (api?: string) => t(`posts.type.${POST_TYPES.find((p) => p.api === api)?.api ?? 'STANDARD'}`);
 
 export const POST_BUTTONS = [
   { api: 'NONE', label: 'No button', needsLink: false },
@@ -582,42 +583,35 @@ export async function activity(businessId: string) {
   return (data ?? []).map((r: any) => ({ kind: r.kind as string, detail: r.detail as string | null, at: new Date(r.created_at) }));
 }
 
-const FIELDS: Record<string, string> = { description: 'description', hours: 'opening hours', specialHours: 'holiday hours', phone: 'phone number', website: 'website' };
-const PHOTO_TYPES: Record<string, string> = { COVER: 'cover', PROFILE: 'profile', LOGO: 'logo', EXTERIOR: 'outside', INTERIOR: 'inside', PRODUCT: 'product', AT_WORK: 'at-work', TEAMS: 'team' };
+const FIELDS: Record<string, string> = { description: 'description', hours: 'hours', specialHours: 'specialHours', phone: 'phone', website: 'website' };
+const PHOTO_TYPES: Record<string, string> = { COVER: 'cover', PROFILE: 'profile', LOGO: 'logo', EXTERIOR: 'outside', INTERIOR: 'inside', PRODUCT: 'product', AT_WORK: 'atWork', TEAMS: 'team' };
 const POST_NOUNS: Record<string, string> = { STANDARD: 'update', OFFER: 'offer', EVENT: 'event' };
-const postNoun = (d?: string | null) => {
-  const n = POST_NOUNS[(d ?? '').split(' ').pop() ?? ''] ?? 'post';
-  return n === 'post' ? 'a post' : `an ${n}`;
-};
-const photoNoun = (d?: string | null) => {
-  const t = PHOTO_TYPES[d ?? ''];
-  if (!t) return 'a photo';
-  return `${'aeiou'.includes(t[0]) ? 'an' : 'a'} ${t} photo`;
-};
+const postNoun = (d?: string | null) => t(`activity.noun.${POST_NOUNS[(d ?? '').split(' ').pop() ?? ''] ?? 'post'}`);
+const photoNoun = (d?: string | null) => t(`activity.photo.${PHOTO_TYPES[d ?? ''] ?? 'any'}`);
 
 /** Plain-language line + icon, e.g. "Updated opening hours on Google". */
 export function activityDisplay(kind: string, detail?: string | null): [string, string] {
   switch (kind) {
     case 'reply_posted':
-      return ['reply', 'Replied to a Google review'];
+      return ['reply', t('activity.replyPosted')];
     case 'reply_deleted':
-      return ['delete', 'Deleted a review reply'];
+      return ['delete', t('activity.replyDeleted')];
     case 'profile_edit':
-      return ['edit', `Updated ${FIELDS[detail ?? ''] ?? 'profile details'} on Google`];
+      return ['edit', t('activity.profileEdit', { field: t(`activity.field.${FIELDS[detail ?? ''] ?? 'other'}`) })];
     case 'post_created':
-      return (detail ?? '').startsWith('scheduled') ? ['schedule_send', 'Published a scheduled post on Google'] : ['campaign', `Posted ${postNoun(detail)} on Google`];
+      return (detail ?? '').startsWith('scheduled') ? ['schedule_send', t('activity.postPublished')] : ['campaign', t('activity.postedOnGoogle', { what: postNoun(detail) })];
     case 'post_deleted':
-      return ['delete', 'Deleted a Google post'];
+      return ['delete', t('activity.postDeleted')];
     case 'post_scheduled':
-      return ['event_available', `Scheduled ${postNoun(detail)}`];
+      return ['event_available', t('activity.postScheduled', { what: postNoun(detail) })];
     case 'post_schedule_cancelled':
-      return ['event_busy', 'Cancelled a scheduled post'];
+      return ['event_busy', t('activity.scheduleCancelled')];
     case 'photo_added':
-      return ['add_photo_alternate', `Added ${photoNoun(detail)} on Google`];
+      return ['add_photo_alternate', t('activity.photoAdded', { what: photoNoun(detail) })];
     case 'photo_deleted':
-      return ['hide_image', 'Deleted a photo'];
+      return ['hide_image', t('activity.photoDeleted')];
     default:
-      return ['history', 'Changed something on Google'];
+      return ['history', t('activity.changed')];
   }
 }
 

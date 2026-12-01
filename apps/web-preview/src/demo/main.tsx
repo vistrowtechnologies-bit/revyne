@@ -6,6 +6,7 @@ import { Shell } from '../App';
 import { demoBusiness, demoSession, primeDemoData } from './sampleData';
 import '../styles.css';
 import '../styles.motion.css';
+import '../styles.howto.css';
 
 primeDemoData();
 createRoot(document.getElementById('root')!).render(
