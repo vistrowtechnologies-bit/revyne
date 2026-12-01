@@ -10,7 +10,7 @@
 //   feedback { slug, sessionId?, rating?, message, contactName?, contact? } → { ok }
 //
 // Secrets: OPENAI_API_KEY (+ optional OPENAI_MODEL / OPENAI_REASONING_EFFORT),
-// REVIEW_PAGE_ORIGINS (comma list; defaults to revyneai.com + local dev).
+// REVIEW_PAGE_ORIGINS (comma list; defaults to the live site revyne-pied.vercel.app, revyneai.com and local dev).
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { notifyUser } from "../_shared/fcm.ts";
@@ -25,7 +25,7 @@ const LIMITS = {
   feedbackPerVisitorHour: 5,
 };
 
-const allowedOrigins = (Deno.env.get("REVIEW_PAGE_ORIGINS") ?? "https://revyneai.com,https://www.revyneai.com,http://localhost:5173")
+const allowedOrigins = (Deno.env.get("REVIEW_PAGE_ORIGINS") ?? "https://revyne-pied.vercel.app,https://revyneai.com,https://www.revyneai.com,http://localhost:5173")
   .split(",")
   .map((o) => o.trim());
 
