@@ -46,6 +46,17 @@ const en = {
   'account.deleteAccount': 'Delete account',
   'account.appLanguage': 'App language',
   'common.cancel': 'Cancel',
+  'nav.sub.googleProfile': 'Edit your profile',
+  'nav.sub.reports': 'Monthly growth report',
+  'nav.sub.googleStats': 'Views, actions, searches',
+  'nav.sub.keywords': 'Search terms you can use',
+  'nav.sub.myPlan': 'Subscription & billing',
+  'nav.sub.preferences': 'Business and replies',
+  'nav.sub.replyTemplates': 'Saved replies',
+  'nav.sub.activityLog': 'What you and RevYne did',
+  'nav.sub.account': 'Photo, theme, help',
+  'nav.googleProfileShort': 'Google profile',
+  'common.exitHint': 'Press back again to exit',
 } as const;
 export type Key = keyof typeof en;
 export default en as Record<Key, string>;

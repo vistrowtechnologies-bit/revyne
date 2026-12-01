@@ -9,7 +9,7 @@ Rules:
 - RevYne and Google stay in Latin script. Use plain everyday Hindi a shop owner uses.
 - Placeholders like {n} must stay exactly as written.
 
-46 strings.
+57 strings.
 
 | key | English | Hindi | status | note |
 | --- | --- | --- | --- | --- |
@@ -59,3 +59,14 @@ Rules:
 | `account.deleteAccount` | Delete account | अकाउंट डिलीट करें | needs native check |  |
 | `account.appLanguage` | App language | ऐप की भाषा | needs native check |  |
 | `common.cancel` | Cancel | रद्द करें | needs native check |  |
+| `nav.sub.googleProfile` | Edit your profile | अपनी प्रोफ़ाइल बदलें | needs native check |  |
+| `nav.sub.reports` | Monthly growth report | मासिक ग्रोथ रिपोर्ट | needs native check |  |
+| `nav.sub.googleStats` | Views, actions, searches | व्यू, एक्शन, सर्च | needs native check |  |
+| `nav.sub.keywords` | Search terms you can use | आप ये सर्च शब्द इस्तेमाल कर सकते हैं | needs native check |  |
+| `nav.sub.myPlan` | Subscription & billing | सब्सक्रिप्शन और बिलिंग | needs native check |  |
+| `nav.sub.preferences` | Business and replies | बिज़नेस और जवाब | needs native check |  |
+| `nav.sub.replyTemplates` | Saved replies | सहेजे हुए जवाब | needs native check |  |
+| `nav.sub.activityLog` | What you and RevYne did | आपने और RevYne ने क्या किया | needs native check |  |
+| `nav.sub.account` | Photo, theme, help | फ़ोटो, थीम, मदद | needs native check |  |
+| `nav.googleProfileShort` | Google profile | Google प्रोफ़ाइल | needs native check |  |
+| `common.exitHint` | Press back again to exit | बाहर निकलने के लिए फिर से बैक दबाएँ | needs native check |  |

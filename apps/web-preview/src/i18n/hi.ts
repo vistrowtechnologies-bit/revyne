@@ -49,5 +49,16 @@ const hi: Record<Key, string> = {
   'account.deleteAccount': 'अकाउंट डिलीट करें',
   'account.appLanguage': 'ऐप की भाषा',
   'common.cancel': 'रद्द करें',
+  'nav.sub.googleProfile': 'अपनी प्रोफ़ाइल बदलें',
+  'nav.sub.reports': 'मासिक ग्रोथ रिपोर्ट',
+  'nav.sub.googleStats': 'व्यू, एक्शन, सर्च',
+  'nav.sub.keywords': 'आप ये सर्च शब्द इस्तेमाल कर सकते हैं',
+  'nav.sub.myPlan': 'सब्सक्रिप्शन और बिलिंग',
+  'nav.sub.preferences': 'बिज़नेस और जवाब',
+  'nav.sub.replyTemplates': 'सहेजे हुए जवाब',
+  'nav.sub.activityLog': 'आपने और RevYne ने क्या किया',
+  'nav.sub.account': 'फ़ोटो, थीम, मदद',
+  'nav.googleProfileShort': 'Google प्रोफ़ाइल',
+  'common.exitHint': 'बाहर निकलने के लिए फिर से बैक दबाएँ',
 };
 export default hi;
