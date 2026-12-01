@@ -32,7 +32,7 @@ export function HeroBars({ data, height = 110, highlightLast = true, ariaLabel }
             axisLine={false}
             interval={data.length > 10 ? 'preserveStartEnd' : 0}
             minTickGap={18}
-            tick={{ fill: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: 700 }}
+            tick={{ fill: 'rgba(255,255,255,0.85)', fontSize: 'var(--fs-chip)', fontWeight: 700 }}
             height={22}
           />
           <YAxis hide domain={[0, max]} />
@@ -70,8 +70,8 @@ export function TrendArea({ data, height = 180, ariaLabel }: { data: Point[]; he
             </linearGradient>
           </defs>
           <CartesianGrid stroke={p.line} vertical={false} />
-          <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} tick={{ fill: '#5B5577', fontSize: 12 }} />
-          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={44} tick={{ fill: '#5B5577', fontSize: 12 }} />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} tick={{ fill: '#5B5577', fontSize: 'var(--fs-chip)' }} />
+          <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={44} tick={{ fill: '#5B5577', fontSize: 'var(--fs-chip)' }} />
           <Tooltip content={<Tip />} cursor={{ stroke: p.shade200, strokeWidth: 2 }} />
           <Area type="monotone" dataKey="value" stroke={p.primary} strokeWidth={2.5} fill={`url(#${id})`} activeDot={{ r: 5, fill: p.primary, stroke: '#fff', strokeWidth: 2 }} animationDuration={500} />
         </AreaChart>

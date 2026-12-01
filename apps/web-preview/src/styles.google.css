@@ -1,0 +1,37 @@
+/* Google profile page (D1.3). Phones: one column in a fixed order. Desktop
+   (>= 1100 px): main column + sticky right rail. */
+.gp-layout { display: flex; flex-direction: column; gap: 24px; margin-top: 24px; }
+.gp-main, .gp-rail { display: contents; }
+.gp-stats { order: 1; }
+.gp-score { order: 2; }
+.gp-details { order: 3; }
+.gp-reviews { order: 4; }
+.gp-posts { order: 5; }
+.gp-photos { order: 6; }
+
+@media (min-width: 1100px) {
+  .page.google-page { max-width: 1200px; }
+  .gp-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 24px; align-items: start; margin-top: 28px; }
+  .gp-main, .gp-rail { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+  .gp-rail { position: sticky; top: 24px; }
+  .gp-layout section { order: 0; }
+  .gp-posts .post-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .gp-photos .photo-grid { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Step 5: profile header, opening hours */
+.profile-head { overflow: hidden; }
+.ph-cover { height: 88px; background: var(--gradient); }
+.ph-body { padding: 0 20px 18px; }
+.ph-logo { width: 64px; height: 64px; margin-top: -32px; margin-bottom: 10px; border-radius: 18px; background: #fff; border: 3px solid #fff; box-shadow: var(--shadow-card); display: grid; place-items: center; }
+.ai-btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--violet200); background: var(--violet50); color: var(--violet); font: inherit; font-size: var(--fs-body); font-weight: 800; cursor: pointer; }
+.ai-btn:hover { border-color: var(--violet); }
+.ai-btn:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.open-pill { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: var(--fs-chip); font-weight: 800; }
+.open-pill.open { background: var(--success-soft); color: var(--success); }
+.open-pill.closed { background: var(--danger-soft); color: var(--danger); }
+.open-pill.unknown { background: var(--amber-soft); color: var(--amber-ink); }
+.week-hours { margin-top: 10px; display: grid; gap: 2px; }
+.wh-row { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 5px 8px; border-radius: 8px; font-size: var(--fs-body); color: var(--ink); }
+.wh-row.closed span:last-child { color: var(--muted); }
+.wh-row.today { background: var(--violet50); font-weight: 800; }

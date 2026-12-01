@@ -1,0 +1,17 @@
+/* Keyword advice (components/KeywordAdvice.tsx) */
+.kwa-note { padding: 14px 16px; font-size: var(--fs-body); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.kwa-item { padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.kwa-item .row { width: 100%; }
+.kwa-kw { font-weight: 700; font-size: var(--fs-card-title); overflow-wrap: anywhere; }
+.kwa-seen { font-weight: 800; font-size: var(--fs-chip); color: var(--violet700); white-space: nowrap; }
+.kwa-where { font-size: var(--fs-chip); font-weight: 700; color: var(--amber-ink); background: var(--amber-soft); border-radius: 999px; padding: 2px 10px; }
+.kwa-reason { font-size: var(--fs-chip); }
+.kwa-go { padding-left: 0; }
+
+/* Two ticks per search term: in the description, in recent posts */
+.kwa-ticks { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; }
+.kwa-tick { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-chip); font-weight: 700; }
+.kwa-tick.yes { color: var(--success); }
+.kwa-tick.partly { color: var(--amber-ink); }
+.kwa-tick.no { color: var(--outline-text); font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

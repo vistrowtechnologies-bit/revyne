@@ -1,6 +1,7 @@
 // Mirrors the Dart repositories in apps/mobile/lib/features/*: same tables,
 // selects, RLS-backed writes and edge-function actions/status handling.
 import { invoke, supabase } from './supabase';
+import { normalizeSettings, toStored, type ReplySettings } from './replySettings';
 
 // ── Business (business_repository.dart) ────────────────────────────────────
 export type Business = {
@@ -18,6 +19,9 @@ export type Business = {
   products: string[];
   reviewLanguages: string[];
   replyTone: string;
+  replySettings: ReplySettings; // per-rating AI reply length and language
+  weeklyTargets: Record<string, unknown>; // {} until the owner sets them; shared by phone and web
+  postingTime: string | null; // none | morning | afternoon | evening; null until set
   isVerified: boolean;
 };
 
@@ -37,6 +41,9 @@ export function toBusiness(j: any): Business {
     products: j.products ?? [],
     reviewLanguages: j.review_languages ?? ['en'],
     replyTone: j.reply_tone ?? 'friendly',
+    replySettings: normalizeSettings(j.reply_settings),
+    weeklyTargets: j.weekly_targets && typeof j.weekly_targets === 'object' ? j.weekly_targets : {},
+    postingTime: j.posting_time ?? null,
     isVerified: j.verified_at != null,
   };
 }
@@ -57,6 +64,22 @@ export async function updatePreferences(id: string, p: { products: string[]; rev
     .eq('id', id)
     .select()
     .single();
+  if (error) throw error;
+  return toBusiness(data);
+}
+
+/** Weekly to-do targets and posting time, stored on the account (columns weekly_targets, posting_time). */
+export async function updateRhythm(id: string, p: { weeklyTargets?: Record<string, number>; postingTime?: string }) {
+  const row: Record<string, unknown> = {};
+  if (p.weeklyTargets) row.weekly_targets = p.weeklyTargets;
+  if (p.postingTime) row.posting_time = p.postingTime;
+  const { error } = await supabase.from('businesses').update(row).eq('id', id);
+  if (error) throw error;
+}
+
+/** Per-rating reply settings (owner-editable column, validated by the database). */
+export async function updateReplySettings(id: string, s: ReplySettings) {
+  const { data, error } = await supabase.from('businesses').update({ reply_settings: toStored(s) }).eq('id', id).select().single();
   if (error) throw error;
   return toBusiness(data);
 }
@@ -316,7 +339,7 @@ export const PHOTO_CATEGORIES = [
 ] as const;
 
 export type GbpPost = { name: string; type: string; summary: string; title?: string | null; state: string; createdAt: Date; photoUrl?: string | null; searchUrl?: string | null };
-export type ScheduledPost = { id: string; type: string; summary: string; title?: string | null; publishAt: Date; status: string; error?: string | null };
+export type ScheduledPost = { id: string; type: string; summary: string; title?: string | null; publishAt: Date; status: string; error?: string | null; mediaPath?: string | null };
 export type GbpPhoto = { name: string; url: string; thumbnailUrl?: string | null; category?: string | null };
 
 export type PostForm = {
@@ -346,6 +369,38 @@ async function contentCall(body: Record<string, unknown>) {
   return check(await invoke('gbp-content', body), { not_linked: LINK_FIRST, reconnect: RECONNECT, api_not_approved: 'Google has not switched on this feature for RevYne yet.' });
 }
 
+// ── Weekly post suggestion (gbp-suggestions) ──────────────────────────────
+export type Suggestion = { id: string; weekStart: string; topic: string; kind: string /* festival-linked or evergreen; plain string so the icon check ignores it */; festival?: string | null; summary: string; imageHint: string; status: 'new' | 'dismissed' | 'used' };
+
+/** Like contentCall, but 'limit' (weekly "another idea" cap) is passed back instead of thrown. */
+async function suggestionsCall(body: Record<string, unknown>): Promise<{ status: 'ok' | 'limit'; message?: string; suggestion?: Suggestion | null; suggestions?: Suggestion[] }> {
+  // invoke() throws the server's own message (503: AI unavailable, 401: sign in again, 502: something went wrong); only a call that never got an answer uses this fallback.
+  const data = await invoke('gbp-suggestions', body, "Couldn't reach RevYne. Check your connection and try again.");
+  if (data.status === 'limit') return { status: 'limit', message: data.message };
+  return check(data, { not_linked: LINK_FIRST, reconnect: RECONNECT, api_not_approved: 'Google has not switched on this feature for RevYne yet.' }) as { status: 'ok'; suggestion?: Suggestion | null };
+}
+
+/** This week's idea, or null when there is none, or it was dismissed or already used. */
+export async function currentSuggestion(): Promise<Suggestion | null> {
+  const r = await suggestionsCall({ action: 'current' });
+  if (r.status === 'limit') throw new Error(r.message ?? 'No suggestion available right now. Please check back tomorrow.');
+  const s = r.suggestion ?? null;
+  return s && s.status === 'new' ? s : null;
+}
+/** A fresh idea; `limit` is true when this week's allowance is used up. */
+export async function anotherSuggestion(id: string): Promise<{ suggestion: Suggestion | null; limit?: string }> {
+  const r = await suggestionsCall({ action: 'another', id });
+  return r.status === 'limit' ? { suggestion: null, limit: r.message ?? 'You have used this week\'s ideas. A new one arrives next week.' } : { suggestion: r.suggestion && r.suggestion.status === 'new' ? r.suggestion : null };
+}
+export const dismissSuggestion = (id: string) => suggestionsCall({ action: 'dismiss', id });
+/** The last 20 ideas with their outcome: new = pending, used = approved, dismissed = rejected. */
+export async function suggestionHistory(): Promise<Suggestion[]> {
+  const r = await suggestionsCall({ action: 'list' });
+  if (r.status === 'limit') throw new Error(r.message ?? "Couldn't load your ideas.");
+  return r.suggestions ?? [];
+}
+export const markSuggestionUsed = (id: string) => suggestionsCall({ action: 'used', id });
+
 export async function listPosts(): Promise<GbpPost[]> {
   const j = await contentCall({ action: 'posts' });
   return ((j.posts as any[]) ?? []).map((p) => ({ ...p, state: p.state ?? 'PROCESSING', summary: p.summary ?? '', createdAt: new Date(p.createdAt) }));
@@ -357,12 +412,14 @@ export const deletePost = (name: string) => contentCall({ action: 'post_delete',
 export const schedulePost = (form: PostForm, publishAt: Date, mediaPath?: string) =>
   contentCall({ action: 'post_schedule', post: postFormJson(form), publishAt: publishAt.toISOString(), ...(mediaPath ? { mediaPath } : {}) });
 export const cancelScheduled = (id: string) => contentCall({ action: 'schedule_cancel', id });
+/** A failed scheduled post goes back to pending and is published again by the scheduler (within about 5 minutes). */
+export const retryScheduled = (id: string) => contentCall({ action: 'schedule_retry', id });
 
 export async function scheduledPosts(businessId: string): Promise<ScheduledPost[]> {
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const { data, error } = await supabase
     .from('scheduled_posts')
-    .select('id,post,publish_at,status,error')
+    .select('id,post,publish_at,status,error,media_path')
     .eq('business_id', businessId)
     .or(`status.in.(pending,publishing),and(status.eq.failed,publish_at.gte.${weekAgo})`)
     .order('publish_at');
@@ -375,7 +432,14 @@ export async function scheduledPosts(businessId: string): Promise<ScheduledPost[
     publishAt: new Date(j.publish_at),
     status: j.status,
     error: j.error,
+    mediaPath: j.media_path ?? null,
   }));
+}
+
+/** A short-lived link to an image RevYne holds for a scheduled post (private bucket). Null when it cannot be read. */
+export async function signedMediaLink(path: string): Promise<string | null> {
+  const { data, error } = await supabase.storage.from('gbp-media').createSignedUrl(path, 3600);
+  return error ? null : data.signedUrl;
 }
 
 export type PhotoPage = { photos: GbpPhoto[]; total: number; nextPageToken: string | null };
@@ -665,4 +729,40 @@ export async function shrinkImage(file: File, max: number): Promise<{ blob: Blob
   canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   const blob = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not read the photo.'))), png ? 'image/png' : 'image/jpeg', 0.85));
   return { blob, png, url: URL.createObjectURL(blob) };
+}
+
+// ── Review request log (build order step 4) ────────────────────────────────
+// Rows record that the owner opened WhatsApp with a request (not that it was delivered).
+// Owner-only, kept 90 days (see migration 20261127001000_review_requests.sql).
+export type ReviewRequest = { id: string; name: string | null; phone: string; country: string; createdAt: Date };
+
+export async function logReviewRequest(businessId: string, r: { name?: string; phone: string; country: string }) {
+  const name = (r.name ?? '').trim().slice(0, 80);
+  const { error } = await supabase.from('review_requests').insert({ business_id: businessId, customer_name: name || null, phone: r.phone, country: r.country });
+  if (error) throw error;
+}
+
+export async function reviewRequests(businessId: string): Promise<ReviewRequest[]> {
+  const { data, error } = await supabase
+    .from('review_requests')
+    .select('id,customer_name,phone,country,created_at')
+    .eq('business_id', businessId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []).map((j: any) => ({ id: j.id, name: j.customer_name, phone: j.phone, country: j.country, createdAt: new Date(j.created_at) }));
+}
+
+export async function deleteReviewRequest(id: string) {
+  const { error } = await supabase.from('review_requests').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ── Plan (build order step 6) ─────────────────────────────────────────────────
+// The owner's own subscriptions row (RLS: owner reads own; clients never write it).
+export async function mySubscription(): Promise<import('./account').Subscription | null> {
+  const { data, error } = await supabase.from('subscriptions').select('plan,status,current_period_end,provider').maybeSingle(); // not-an-icon
+  if (error) throw error;
+  if (!data) return null;
+  return { plan: data.plan, status: data.status, periodEnd: data.current_period_end ? new Date(data.current_period_end) : null, provider: data.provider ?? null };
 }

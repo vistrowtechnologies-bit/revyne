@@ -49,3 +49,6 @@ export function timeLabel(s: string) {
   const h = hh % 12 === 0 ? 12 : hh % 12;
   return `${h}${mm === 0 ? '' : `:${String(mm).padStart(2, '0')}`} ${hh < 12 ? 'am' : 'pm'}`;
 }
+
+/** "1 call", "2 calls" (English plural by adding s). */
+export const count = (n: number, word: string) => `${n.toLocaleString('en-IN')} ${word}${n === 1 ? '' : 's'}`;

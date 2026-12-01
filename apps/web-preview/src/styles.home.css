@@ -1,0 +1,46 @@
+/* Home "This week" card (D2). */
+.week-bar { height: 6px; border-radius: 3px; background: var(--violet50); margin-top: 8px; overflow: hidden; }
+.week-bar span { display: block; height: 100%; border-radius: 3px; background: var(--gradient); transition: width .3s ease; }
+.week-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 16px; border-top: 1px solid var(--line); }
+.week-title { font-weight: 700; font-size: var(--fs-body); }
+.week-row.done .week-title { color: var(--muted); }
+.week-go { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) { .week-bar span { transition: none; } }
+/* Shown once: first in the single column, or top of the right column when Home has two columns
+   (the .home-grid breakpoints in styles.css: two columns only above 1150 px). */
+.week-late { display: none; }
+@media (min-width: 1151px) {
+  .week-early { display: none; }
+  .week-late { display: block; }
+}
+/* Google performance + Next post (build order step 2) */
+.perf-totals { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: var(--fs-chip); color: var(--muted); }
+.perf-totals b { color: var(--ink); font-weight: 800; }
+.next-failed { gap: 8px; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--danger-soft); font-size: var(--fs-chip); font-weight: 700; color: var(--danger); text-align: left; }
+
+/* Complete your profile: one segment per step */
+.complete-bar { display: flex; gap: 4px; margin-top: 12px; }
+.complete-bar span { flex: 1; height: 8px; border-radius: 4px; background: var(--violet100); }
+.complete-bar span.on { background: var(--violet); }
+
+/* KPI: the figure first and biggest, its change (green up, red down) right beside it, label small and grey */
+.kpi-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+
+/* Weekly progress strip: calm, above the tab bar on phones; hidden on desktop (the to-do card is in view) */
+.week-strip { position: fixed; left: 16px; right: 16px; bottom: 106px; z-index: 17; display: flex; align-items: center; gap: 4px; max-width: 728px; margin: 0 auto; padding: 4px 4px 4px 14px; background: #fff; border: 1px solid var(--violet200); border-radius: 12px; box-shadow: var(--shadow-card); }
+.ws-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; min-height: 40px; text-align: left; font-size: var(--fs-chip); color: var(--ink); }
+.ws-line { display: flex; align-items: center; gap: 10px; }
+.ws-line b { font-weight: 800; white-space: nowrap; }
+.ws-more { margin-left: auto; color: var(--violet); font-weight: 700; white-space: nowrap; }
+.ws-bar { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--violet100); overflow: hidden; }
+.ws-bar span { display: block; height: 100%; background: var(--violet); border-radius: 2px; }
+@media (min-width: 900px) { .week-strip { display: none; } }
+@media (max-width: 899px) { .page.home { padding-bottom: 196px; } } /* room under the last card for the progress strip */
+
+/* Weekly to-do: a thin progress bar per row, and the targets sheet */
+.week-mini { height: 4px; border-radius: 2px; background: var(--violet100); overflow: hidden; margin-top: 6px; max-width: 220px; }
+.week-mini span { display: block; height: 100%; background: var(--violet); border-radius: 2px; }
+.week-row.done .week-mini span { background: var(--success); }
+.target-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.target-row:first-child { border-top: 0; }
+.target-n { min-width: 36px; text-align: center; font-size: var(--fs-section); font-weight: 800; }

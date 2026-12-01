@@ -1,11 +1,14 @@
 // lib/features/google_content/create_post_screen.dart
 import { useRef, useState } from 'react';
-import { useBusiness, useStore } from '../store';
+import { useBusiness, useScheduled, useStore, useSuggestion } from '../store';
+import { nextSlotTime } from '../lib/postingTime';
+import { usePostingTime } from '../lib/postingTimeStore';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { whenLabel } from '../lib/format';
 import { ConfirmDialog, Gap, GradientButton, Icon, SectionHeader, SelectChip, useToast } from '../ui';
 import { AppBar } from './AppBar';
+import PosterStudio from '../components/PosterStudio';
 
 const HINT: Record<api.PostTypeApi, string> = {
   STANDARD: 'News, new work, or anything customers should know.',
@@ -33,16 +36,41 @@ export default function CreatePostScreen() {
   const s = useStore();
   const b = useBusiness();
   const toast = useToast();
+  // From Home's "This week's idea": ?suggestion=<id> prefills the form (the owner still edits and confirms).
+  const sugId = s.query.get('suggestion');
+  const sugQ = useSuggestion();
+  const sug = sugId && sugQ.data?.id === sugId ? sugQ.data : null;
+  const filled = useRef(false);
+  // From the Next post card's Edit: ?edit=<scheduled id>. Google does not let apps edit a scheduled post, so the old one
+  // is cancelled only after the new one has been scheduled (the owner confirms it again like any other post).
+  const editId = s.query.get('edit');
+  const sched = useScheduled();
+  const editing = editId ? sched.data?.find((x) => x.id === editId && x.status === 'pending') ?? null : null;
+  const editFilled = useRef(false);
   const [form, setForm] = useState<api.PostForm>({ type: 'STANDARD', summary: '', title: '', startDate: '', endDate: '', couponCode: '', terms: '', button: 'CALL', buttonUrl: '' });
   const set = (p: Partial<api.PostForm>) => setForm((f) => ({ ...f, ...p }));
-  const [brief, setBrief] = useState('');
+  // ?topic=<text> (e.g. from a keyword's "Write a post about this") only prefills the brief, never the post text.
+  // URLSearchParams.get already URL-decodes, so no second decodeURIComponent (it would break a literal %).
+  const [brief, setBrief] = useState(() => (s.query.get('topic') ?? '').slice(0, 600)); // not-an-icon
+  const [studio, setStudio] = useState(false); // poster studio open
   const [drafting, setDrafting] = useState(false);
   const [photo, setPhoto] = useState<{ blob: Blob; png: boolean; url: string } | null>(null);
   const [scheduleAt, setScheduleAt] = useState<Date | null>(null);
   const [picking, setPicking] = useState(false);
+  const [slot] = usePostingTime();
   const [confirm, setConfirm] = useState(false);
   const [posting, setPosting] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  if (editing && !editFilled.current) {
+    editFilled.current = true;
+    setForm((f) => ({ ...f, type: (editing.type as api.PostForm['type']) ?? 'STANDARD', summary: editing.summary, title: editing.title ?? '' }));
+    setScheduleAt(editing.publishAt > new Date() ? editing.publishAt : null);
+  }
+  if (sug && !filled.current) {
+    filled.current = true;
+    setForm((f) => ({ ...f, type: 'STANDARD', summary: sug.summary }));
+    setBrief(sug.topic);
+  }
   const t = form.type;
   const needsLink = api.POST_BUTTONS.find((x) => x.api === form.button)?.needsLink;
   const today = api.isoDate(new Date());
@@ -73,6 +101,13 @@ export default function CreatePostScreen() {
         invalidate('scheduled', 'activity');
         toast('Scheduled. RevYne will post it at the time you picked.');
       }
+      if (editing) await api.cancelScheduled(editing.id).catch(() => {}); // best effort: the new post already went through
+      invalidate('scheduled');
+      if (sugId) {
+        // Best effort: the post already went through, so never fail it over this.
+        await api.markSuggestionUsed(sugId).catch(() => {});
+        invalidate('suggestion');
+      }
       s.back();
     } catch (e) {
       toast((e as Error).message || 'Could not post right now. Please try again.');
@@ -85,10 +120,15 @@ export default function CreatePostScreen() {
       <AppBar title="New Google post" maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680 }}>
         <Gap h={8} />
+        {editing && (
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '10px 14px', background: 'var(--violet50)', borderRadius: 12, marginBottom: 12 }}>
+            You are changing a scheduled post. The old one is cancelled when you schedule this one.{editing.mediaPath ? ' Add its photo again if you want one.' : ''}
+          </div>
+        )}
         <div className="row" style={{ gap: 8 }}>
           {api.POST_TYPES.map((x) => <SelectChip key={x.api} label={x.label} selected={t === x.api} onClick={() => set({ type: x.api })} />)}
         </div>
-        <div className="muted" style={{ fontSize: 14, marginTop: 6 }}>{HINT[t]}</div>
+        <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{HINT[t]}</div>
         {t !== 'STANDARD' && (
           <>
             <Gap h={16} />
@@ -131,8 +171,18 @@ export default function CreatePostScreen() {
             if (f) setPhoto(await api.shrinkImage(f, 2048).catch(() => null));
           }}
         />
+        {sug?.imageHint && (
+          <div className="row" style={{ gap: 8, marginBottom: 10, alignItems: 'flex-start' }}>
+            <Icon name="photo_camera" size={18} color="var(--violet)" />
+            <span style={{ fontSize: 'var(--fs-body)', fontWeight: 600 }}>Photo idea: {sug.imageHint}</span>
+          </div>
+        )}
         {!photo ? (
-          <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />Add a photo (recommended)</button>
+          <>
+            <button className="obtn" onClick={() => file.current?.click()}><Icon name="add_photo_alternate" />Add a photo (recommended)</button>
+            {/* Poster studio: returns a PNG into the same `photo` state; nothing is posted until the owner confirms below. */}
+            <button className="tbtn" onClick={() => setStudio(true)} style={{ marginTop: 6 }}><Icon name="auto_awesome" />Make an image</button>
+          </>
         ) : (
           <div style={{ position: 'relative' }}>
             <img src={photo.url} alt="" style={{ width: '100%', height: 200, objectFit: 'cover', borderRadius: 16, display: 'block' }} />
@@ -170,7 +220,7 @@ export default function CreatePostScreen() {
         <Gap h={8} />
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <SelectChip label="Post now" selected={!scheduleAt} onClick={() => setScheduleAt(null)} />
-          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : 'Schedule'} selected={!!scheduleAt} onClick={() => setPicking(true)} />
+          <SelectChip label={scheduleAt ? whenLabel(scheduleAt) : 'Schedule'} selected={!!scheduleAt} onClick={() => { if (!scheduleAt) setScheduleAt(nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3)); setPicking(true); }} />
         </div>
         {picking && (
           <div className="row" style={{ gap: 8, marginTop: 12 }}>
@@ -180,7 +230,7 @@ export default function CreatePostScreen() {
               style={{ maxWidth: 280 }}
               min={localInput(new Date(Date.now() + 10 * 60e3))}
               max={localInput(new Date(Date.now() + 90 * 864e5))}
-              defaultValue={localInput(scheduleAt ?? new Date(Date.now() + 3600e3))}
+              defaultValue={localInput(scheduleAt ?? nextSlotTime(slot, new Date()) ?? new Date(Date.now() + 3600e3))}
               onChange={(e) => {
                 if (!e.target.value) return;
                 const at = new Date(e.target.value);
@@ -191,14 +241,16 @@ export default function CreatePostScreen() {
             <button className="tbtn" onClick={() => setPicking(false)}>Done</button>
           </div>
         )}
-        <Gap h={24} />
-        <GradientButton
-          label={scheduleAt ? 'Schedule post' : 'Post on Google'}
-          icon={scheduleAt ? 'schedule_send' : 'send'}
-          busy={posting}
-          onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
-        />
+        <div className="sticky-actions on-page">
+          <GradientButton
+            label={scheduleAt ? 'Schedule post' : 'Post on Google'}
+            icon={scheduleAt ? 'schedule_send' : 'send'}
+            busy={posting}
+            onClick={() => (form.summary.trim() ? setConfirm(true) : toast('Write the post text, or use AI to draft it.'))}
+          />
+        </div>
       </div>
+      {studio && <PosterStudio onClose={() => setStudio(false)} onUse={(img) => { setPhoto(img); setStudio(false); }} />}
       {confirm && (
         <ConfirmDialog
           title={scheduleAt ? 'Schedule this post?' : 'Post this on Google?'}

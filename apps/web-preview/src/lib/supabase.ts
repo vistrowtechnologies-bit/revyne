@@ -13,7 +13,9 @@ export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing'
 export const GOOGLE_WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID as string | undefined;
 
 /** Public review page base (Env.reviewBaseUrl in the app). */
-export const REVIEW_BASE_URL = 'https://revyneai.com';
+// revyneai.com does not resolve yet, so default to the live website. Set
+// VITE_REVIEW_BASE_URL (or change this) once the domain is pointed at Vercel.
+export const REVIEW_BASE_URL = (import.meta.env.VITE_REVIEW_BASE_URL as string | undefined) ?? 'https://revyne-pied.vercel.app';
 export const reviewLink = (slug: string) => `${REVIEW_BASE_URL}/r/${slug}`;
 
 /**

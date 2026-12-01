@@ -9,13 +9,19 @@ APK: reviewed, confirmation pending in its own chat. Revyne: owner asked for the
 
 | Session | Owns (files it may edit) | Does not touch |
 |---|---|---|
-| **Revyne** (research and spec) | `COMPETITOR_STUDY.md`, `CLONE_SPEC.md`, `DHANDA_AUDIT_CHECKLIST.md`, `ROADMAP.md`, `TASK_SPLIT.md`, everything in `Revyen-tools/dhanda-spec/` and `Revyen-tools/shots/` | app code in `apps/`, `backend/` |
+| **Revyne** (research, spec and match verification) | `COMPETITOR_STUDY.md`, `CLONE_SPEC.md`, `DHANDA_AUDIT_CHECKLIST.md`, `ROADMAP.md`, `TASK_SPLIT.md`, everything in `Revyen-tools/dhanda-spec/` and `Revyen-tools/shots/` | app code in `apps/`, `backend/` |
 | **Browser** (desktop and web) | `apps/web-preview/`, `apps/review-web/` (source of truth) and `apps/website/` (synced from review-web), `DESKTOP_CHECKLIST.md`, `DESKTOP_WEB_PLAN.md`, `BUILD_LOG.md`, and the backend functions it built (`gbp-suggestions`, `gbp-keywords`, `_shared/post_suggestions*`, `_shared/keyword_gaps*`, the `post_suggestions` migration, the `account-delete` storage clean-up) | `apps/mobile/` |
 | **APK** (Android) | `apps/mobile/` in worktree `Revyen-worktrees/mobile` (branch `claude/mobile`), `ANDROID_CHECKLIST.md`, `Revyen/_old-pc-import/` | `apps/web-preview/`, backend function code |
 
 Rules for all three:
 - **API contracts** (`gbp-suggestions`, `gbp-keywords`, photo rules, poster rules): Browser owns them. Any change
   is announced to APK before it lands. APK asks Browser, it does not edit them.
+- **Match verification (owner, 27 Nov):** when a screen or feature is done, the builder tells Revyne; Revyne checks
+  it visually and in the code against `SCREEN_BRIEF.md` / `CLONE_SPEC.md` and marks `MATCH_CHECKLIST.md`. Not done
+  until it matches there.
+- **Dev servers:** Revyne's verification preview uses port 5175; Browser uses 5176 for its own checks (note:
+  HANDOFF lists 5176 for the website dev server, so Browser picks another port when it runs both). Stop servers by
+  their own task id only, never `pkill` by pattern.
 - **Feature parity:** a user-facing feature lands in both apps. Browser builds web first; APK follows from the
   same contract.
 - **The phone (adb):** one session at a time. Whoever needs it asks the owner first and tells the others when

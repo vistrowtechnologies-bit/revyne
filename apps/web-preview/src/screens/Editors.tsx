@@ -31,7 +31,7 @@ function Frame({ title, subtitle, field, value, canSave = true, onClose, childre
   return (
     <Sheet label={title} onClose={() => !saving && onClose()}>
       <h2 className="h-small">{title}</h2>
-      {subtitle && <div className="muted" style={{ fontSize: 14.5, marginTop: 4 }}>{subtitle}</div>}
+      {subtitle && <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{subtitle}</div>}
       <Gap h={16} />
       {children}
       <Gap h={16} />
@@ -130,7 +130,7 @@ function HoursEditor({ current, split, onClose }: { current: api.DayHours[]; spl
         const h = days[d];
         return (
           <div key={d} className="row" style={{ gap: 8, minHeight: 46 }}>
-            <span style={{ width: 96, fontWeight: 700, fontSize: 15 }}>{WEEK_LABEL[d]}</span>
+            <span style={{ width: 96, fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{WEEK_LABEL[d]}</span>
             <Switch className="switch-wrap" aria-label={`Open on ${WEEK_LABEL[d]}`} isSelected={!!h} onChange={(on) => set(d, on ? { day: d, open: '09:00', close: '18:00' } : null)}>
               {({ isSelected }) => <span className={`switch${isSelected ? ' on' : ''}`} />}
             </Switch>
@@ -168,7 +168,7 @@ function HolidayEditor({ current, onClose }: { current: api.SpecialDay[]; onClos
         {days.map((d, i) => (
           <Card key={d.date} pad="10px 4px 12px 14px">
             <div className="row">
-              <span className="grow" style={{ fontWeight: 800, fontSize: 15 }}>{pretty(d.date)}</span>
+              <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{pretty(d.date)}</span>
               <button className="ibtn" title="Remove" onClick={() => setDays((x) => x.filter((_, j) => j !== i))}><Icon name="delete" color="var(--muted)" /></button>
             </div>
             <div className="row" style={{ gap: 8 }}>
@@ -180,7 +180,7 @@ function HolidayEditor({ current, onClose }: { current: api.SpecialDay[]; onClos
                 <input type="time" className="time-input" value={d.open} onChange={(e) => upd(i, { ...d, open: e.target.value })} />
                 <span>–</span>
                 <input type="time" className="time-input" value={d.close} onChange={(e) => upd(i, { ...d, close: e.target.value })} />
-                <span className="muted" style={{ fontSize: 13 }}>{timeLabel(d.open ?? '10:00')} – {timeLabel(d.close ?? '14:00')}</span>
+                <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeLabel(d.open ?? '10:00')} – {timeLabel(d.close ?? '14:00')}</span>
               </div>
             )}
           </Card>

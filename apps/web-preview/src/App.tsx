@@ -1,10 +1,13 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
-import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, useUser, type Route } from './store';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { NotificationsPanel } from './screens/Notifications';
+import { Sidebar } from './components/Sidebar';
+import { MenuDrawer, PhoneHeader } from './components/PhoneMenu';
+import { BusinessContext, SessionContext, StoreProvider, TABS, useSession, useStore, type Route } from './store';
 import { useQuery } from './lib/query';
 import { fetchMyBusiness } from './lib/api';
 import { configMissing } from './lib/supabase';
-import { BrandMark, GradientButton, Icon, ToastContext } from './ui';
-import { PageSkeleton, UserAvatar } from './widgets';
+import { GradientButton, Icon, ToastContext } from './ui';
+import { PageSkeleton } from './widgets';
 // Screens load on first use (code splitting): the first visit downloads the
 // shell and the current screen only; charts, PDF and calendar code come later.
 const SignInScreen = lazy(() => import('./screens/SignIn'));
@@ -14,6 +17,9 @@ const ReviewsScreen = lazy(() => import('./screens/Reviews'));
 const GetReviewsScreen = lazy(() => import('./screens/GetReviews'));
 const GoogleScreen = lazy(() => import('./screens/Google'));
 const StatsScreen = lazy(() => import('./screens/Stats'));
+const PostsScreen = lazy(() => import('./screens/Posts'));
+const PhotosScreen = lazy(() => import('./screens/Photos'));
+const KeywordsScreen = lazy(() => import('./screens/Keywords'));
 const ReportScreen = lazy(() => import('./screens/Report'));
 const CreatePostScreen = lazy(() => import('./screens/CreatePost'));
 const AccountScreen = lazy(() => import('./screens/Account'));
@@ -22,22 +28,39 @@ const NotificationsScreen = lazy(() => import('./screens/Notifications'));
 const TemplatesScreen = lazy(() => import('./screens/Templates'));
 
 // lib/features/shell/home_shell.dart — Home · Reviews · [Get Reviews] · Google · Account.
+// Phone bottom bar only; the desktop menu lives in components/Sidebar.tsx.
 const NAV: { route: Route; icon: string; label: string }[] = [
   { route: 'home', icon: 'home', label: 'Home' },
   { route: 'reviews', icon: 'chat_bubble', label: 'Reviews' },
   { route: 'get-reviews', icon: 'qr_code_2', label: 'Get Reviews' },
-  { route: 'google', icon: 'storefront', label: 'Google' },
-  { route: 'account', icon: 'person', label: 'Account' },
+  { route: 'posts', icon: 'edit_note', label: 'Posts' },
+  { route: 'photos', icon: 'photo_library', label: 'Photos' },
 ];
 
-function Shell() {
+const TITLES: Record<Route, string> = {
+  home: 'Home', reviews: 'Reviews', 'get-reviews': 'Get Reviews', posts: 'Posts', photos: 'Photos', keywords: 'Keywords', google: 'Manage Google Profile', account: 'Account', stats: 'Google stats',
+  report: 'Reports', 'new-post': 'Create post', activity: 'Activity log', notifications: 'Notifications', templates: 'Reply templates',
+};
+
+export function Shell() {
   const s = useStore();
-  const user = useUser();
+  const main = useRef<HTMLElement>(null);
+  const first = useRef(true);
+  // Screen readers hear where they are: the tab title names the page, and focus moves to the
+  // page content after a menu click (not on first load).
+  useEffect(() => {
+    document.title = `${TITLES[s.route]} · RevYne`;
+    if (first.current) { first.current = false; return; }
+    main.current?.focus({ preventScroll: true });
+  }, [s.route]);
 
   const screen = {
     home: <HomeScreen />,
     reviews: <ReviewsScreen />,
     'get-reviews': <GetReviewsScreen />,
+    posts: <PostsScreen />,
+    photos: <PhotosScreen />,
+    keywords: <KeywordsScreen />,
     google: <GoogleScreen />,
     account: <AccountScreen />,
     stats: <StatsScreen />,
@@ -50,44 +73,28 @@ function Shell() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand"><BrandMark size={34} /></div>
-        {NAV.map((n) =>
-          n.route === 'get-reviews' ? (
-            <div key={n.route} className="side-cta">
-              <GradientButton label="Get Reviews" icon="qr_code_2" onClick={() => s.go('get-reviews')} />
-            </div>
-          ) : (
-            <button key={n.route} className={`side-item${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
-              <Icon name={n.icon} fill={s.tab === n.route} />
-              {n.label}
-            </button>
-          ),
-        )}
-        <button className="side-foot" onClick={() => s.go('account')} style={{ textAlign: 'left' }}>
-          <UserAvatar size={36} />
-          <div className="grow">
-            <div style={{ fontWeight: 800, fontSize: 14 }} className="ellipsis">{(user.user_metadata?.full_name as string) ?? 'Your account'}</div>
-            <div className="muted ellipsis" style={{ fontSize: 12.5 }}>{user.email}</div>
-          </div>
-        </button>
-      </aside>
+      {/* Hash routes use "#/...", so a "#main" link would change the page; this button moves focus instead. */}
+      <button className="skip-link" onClick={() => main.current?.focus()}>Skip to content</button>
+      <Sidebar />
 
-      <main key={s.route}>
+      <NotificationsPanel />
+      <MenuDrawer />
+      <main ref={main} tabIndex={-1} key={s.route}>
+        {TABS.includes(s.route) && <PhoneHeader />}
         <Suspense fallback={<PageSkeleton />}>{screen}</Suspense>
       </main>
 
-      {/* Pushed screens cover the bar on phones, like Flutter's root navigator. */}
-      {TABS.includes(s.route) && (
-        <nav className="bottom-nav">
+      {/* Tabs stay visible on pushed pages too (owner's choice, 27 Nov). The bar is phone-only (CSS). */}
+      {(
+        <nav className="bottom-nav" aria-label="Main tabs">
           <div className="bar">
             {NAV.map((n) =>
               n.route === 'get-reviews' ? (
-                <button key={n.route} className={`nav-item center${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
+                <button key={n.route} className={`nav-item center${s.tab === n.route ? ' on' : ''}`} aria-current={s.tab === n.route ? 'page' : undefined} onClick={() => s.go(n.route)}>
                   {n.label}
                 </button>
               ) : (
-                <button key={n.route} className={`nav-item${s.tab === n.route ? ' on' : ''}`} onClick={() => s.go(n.route)}>
+                <button key={n.route} className={`nav-item${s.tab === n.route ? ' on' : ''}`} aria-current={s.tab === n.route ? 'page' : undefined} onClick={() => s.go(n.route)}>
                   <Icon name={n.icon} fill={s.tab === n.route} />
                   {n.label}
                 </button>

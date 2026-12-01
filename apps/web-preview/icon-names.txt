@@ -60,6 +60,7 @@ login
 logout
 map
 mark_email_unread
+menu
 notes
 notifications
 open_in_new

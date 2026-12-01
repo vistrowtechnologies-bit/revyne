@@ -9,6 +9,12 @@ export const REPLY_TONES: Record<string, string> = {
   formal: "formal and respectful",
 };
 
+export type ReplyLength = "auto" | "ultra_short" | "short" | "medium" | "long";
+export type ReplyLanguage = "same" | "en" | "hi" | "hinglish" | "mr" | "gu" | "ta" | "te" | "kn" | "ml" | "bn" | "pa" | "or" | "ur";
+export type ReplyGroupSettings = { length?: ReplyLength; language?: ReplyLanguage };
+/** businesses.reply_settings: "high" = 3 to 5 stars (and unrated), "low" = 1 to 2 stars. */
+export type ReplySettings = { high?: ReplyGroupSettings; low?: ReplyGroupSettings };
+
 export type ReplyInput = {
   businessName: string;
   category: string | null;
@@ -16,7 +22,45 @@ export type ReplyInput = {
   reviewer: string | null; // display name, null when anonymous
   rating: number; // 1–5, 0 when unknown
   comment: string; // may be empty (rating-only review)
+  settings?: ReplySettings | null; // owner's per-rating settings; missing = previous behaviour
 };
+
+const LENGTHS: Record<Exclude<ReplyLength, "auto">, string> = {
+  ultra_short: "Write exactly 1 short sentence.",
+  short: "Write 1 to 2 short sentences.",
+  medium: "Write 2 to 3 sentences.",
+  long: "Write 3 to 5 sentences.",
+};
+
+const LANGUAGES: Record<Exclude<ReplyLanguage, "same">, string> = {
+  en: "Reply in English.",
+  hi: "Reply in Hindi, written in Devanagari script.",
+  hinglish: "Reply in Hinglish: Hindi written in Latin (English) letters, mixed with common English words, as people text in India.",
+  // More languages (owner, 28 Nov): the same ten Indian languages the review page offers, each in its own script.
+  mr: "Reply in Marathi, written in Devanagari script.",
+  gu: "Reply in Gujarati, written in Gujarati script.",
+  ta: "Reply in Tamil, written in Tamil script.",
+  te: "Reply in Telugu, written in Telugu script.",
+  kn: "Reply in Kannada, written in Kannada script.",
+  ml: "Reply in Malayalam, written in Malayalam script.",
+  bn: "Reply in Bengali, written in Bengali script.",
+  pa: "Reply in Punjabi, written in Gurmukhi script.",
+  or: "Reply in Odia, written in Odia script.",
+  ur: "Reply in Urdu, written in Urdu (Nastaliq) script.",
+};
+
+/** The settings group a rating belongs to: 1-2 stars = low; 3-5 stars and unrated = high. */
+export function ratingGroup(rating: number): "high" | "low" {
+  return rating >= 1 && rating <= 2 ? "low" : "high";
+}
+
+/** Settings for this rating's group, keeping only known values (anything else = previous behaviour). */
+export function groupSettings(settings: ReplySettings | null | undefined, rating: number): { length: ReplyLength; language: ReplyLanguage } {
+  const g = settings?.[ratingGroup(rating)] ?? {};
+  const length = g.length && (g.length === "auto" || g.length in LENGTHS) ? g.length : "auto";
+  const language = g.language && (g.language === "same" || g.language in LANGUAGES) ? g.language : "same";
+  return { length, language };
+}
 
 /** Google shows a translated review as "(Translated by Google) … (Original) …"; reply to the original. */
 export function originalText(comment: string): string {
@@ -35,11 +79,14 @@ export function buildReplyPrompt(i: ReplyInput): { instructions: string; input: 
   const text = originalText(i.comment);
   const name = firstName(i.reviewer);
   const mood = i.rating >= 4 ? "positive" : i.rating === 3 ? "mixed" : i.rating > 0 ? "negative" : "unknown";
+  const g = groupSettings(i.settings, i.rating);
+  const lengthRule = g.length === "auto" ? "Write 1 to 3 short sentences; at most 4 for a detailed negative review." : LENGTHS[g.length];
+  const languageRule = g.language === "same" ? "Reply in the same language and script as the review. If the review has no text, reply in English." : LANGUAGES[g.language];
 
   const instructions = [
     `You write the public reply from the owner of ${i.businessName} to a Google review. The owner will edit and approve it before it is posted.`,
-    `Tone: ${tone}. Write 1 to 3 short sentences; at most 4 for a detailed negative review.`,
-    "Reply in the same language and script as the review. If the review has no text, reply in English.",
+    `Tone: ${tone}. ${lengthRule}`,
+    languageRule,
     name ? `You may greet the reviewer by first name: ${name}.` : "Do not use a name; greet the reviewer simply, if at all.",
     "The reviewer's gender is unknown: in languages with gendered verbs or honorifics use phrasing that does not reveal it.",
     "Thank them. Respond only to what the review actually says; do not invent details, products, staff names, events or reasons.",

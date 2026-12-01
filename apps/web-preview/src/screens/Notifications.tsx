@@ -3,44 +3,76 @@ import { useNotifications, useStore } from '../store';
 import { invalidate } from '../lib/query';
 import * as api from '../lib/api';
 import { timeAgo } from '../lib/format';
-import { Card, EmptyState, Gap, IconTile } from '../ui';
+import { Card, EmptyState, Gap, Icon, IconTile } from '../ui';
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import '../styles.notifications.css';
 import { ListSkeleton, LoadError } from '../widgets';
 import { AppBar } from './AppBar';
 
-export default function NotificationsScreen() {
-  const s = useStore();
+function MarkAllRead() {
   const q = useNotifications();
   const unread = q.data?.filter((n) => n.unread).length ?? 0;
+  if (!unread) return null;
+  return (
+    <button
+      className="tbtn"
+      onClick={async () => {
+        await api.markAllNotificationsRead().catch(() => {});
+        invalidate('notifications');
+      }}
+    >
+      Mark all read
+    </button>
+  );
+}
+
+export default function NotificationsScreen() {
+  return (
+    <>
+      <AppBar title="Notifications" maxWidth={680} action={<MarkAllRead />} />
+      <div className="page pushed" style={{ maxWidth: 680 }}>
+        <Gap h={8} />
+        <NotificationList />
+      </div>
+    </>
+  );
+}
+
+/** Desktop: the same list in a panel that slides in from the right. Esc, the close
+ *  button or a click outside closes it; opening a notification goes to its screen. */
+export function NotificationsPanel() {
+  const s = useStore();
+  return (
+    <ModalOverlay className="scrim side-scrim" isOpen={s.notifOpen} isDismissable onOpenChange={(o) => !o && s.setNotifOpen(false)}>
+      <Modal className="side-modal">
+        <Dialog className="side-panel" aria-label="Notifications">
+          <div className="row side-panel-head">
+            <Heading slot="title" className="h-small grow" style={{ margin: 0 }}>Notifications</Heading>
+            <MarkAllRead />
+            <button className="ibtn" title="Close (Esc)" onClick={() => s.setNotifOpen(false)}><Icon name="close" color="var(--muted)" /></button>
+          </div>
+          <div className="side-panel-body"><NotificationList onOpened={() => s.setNotifOpen(false)} /></div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}
+
+function NotificationList({ onOpened }: { onOpened?: () => void }) {
+  const s = useStore();
+  const q = useNotifications();
 
   const open = async (n: api.AppNotification) => {
     if (n.unread) {
       await api.markNotificationRead(n.id).catch(() => {});
       invalidate('notifications');
     }
+    onOpened?.();
     s.go(n.route || '/home');
   };
 
   return (
     <>
-      <AppBar
-        title="Notifications"
-        maxWidth={680}
-        action={
-          unread > 0 && (
-            <button
-              className="tbtn"
-              onClick={async () => {
-                await api.markAllNotificationsRead().catch(() => {});
-                invalidate('notifications');
-              }}
-            >
-              Mark all read
-            </button>
-          )
-        }
-      />
-      <div className="page pushed" style={{ maxWidth: 680 }}>
-        <Gap h={8} />
         {q.error ? (
           <LoadError title="Couldn't load notifications" error={q.error} onRetry={q.reload} />
         ) : !q.data ? (
@@ -55,19 +87,18 @@ export default function NotificationsScreen() {
                   <IconTile icon={api.notificationIcon(n.kind)} fill={n.kind === 'review'} />
                   <div className="grow">
                     <div className="row" style={{ gap: 8 }}>
-                      <span className="grow" style={{ fontWeight: n.unread ? 800 : 700, fontSize: 15 }}>{n.title}</span>
-                      <span className="muted" style={{ fontSize: 12.5 }}>{timeAgo(n.createdAt)}</span>
+                      <span className="grow" style={{ fontWeight: n.unread ? 800 : 700, fontSize: 'var(--fs-card-title)' }}>{n.title}</span>
+                      <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{timeAgo(n.createdAt)}</span>
                     </div>
-                    {n.body && <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 14, marginTop: 2 }}>{n.body}</div>}
+                    {n.body && <div className="muted clamp" style={{ WebkitLineClamp: 3, fontSize: 'var(--fs-body)', marginTop: 2 }}>{n.body}</div>}
                   </div>
                   {n.unread && <span style={{ marginTop: 6, width: 9, height: 9, borderRadius: '50%', background: 'var(--magenta)', flexShrink: 0 }} />}
                 </div>
               </Card>
             ))}
-            <div className="muted" style={{ textAlign: 'center', fontSize: 12.5, paddingTop: 8 }}>Notifications are kept for 30 days.</div>
+            <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', paddingTop: 8 }}>Notifications are kept for 30 days.</div>
           </div>
         )}
-      </div>
     </>
   );
 }

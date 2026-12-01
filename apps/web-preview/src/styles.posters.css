@@ -1,0 +1,10 @@
+/* Poster studio (components/PosterStudio.tsx). Uses the tokens from styles.css. */
+.poster-sheet { max-width: 560px; }
+.poster-preview { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 52vh; margin: 0 auto; background: var(--violet50); border-radius: 18px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.poster-preview img { width: 100%; height: 100%; object-fit: contain; display: block; transition: opacity .15s; }
+.poster-spin { position: absolute; width: 28px; height: 28px; }
+.poster-err { color: var(--danger); font-size: var(--fs-body); margin-top: 8px; }
+.poster-check { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: var(--fs-card-title); font-weight: 600; cursor: pointer; }
+.poster-check input { width: 18px; height: 18px; accent-color: var(--violet); }
+.poster-use { min-height: 46px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--violet); color: #fff; font-weight: 700; font-size: var(--fs-card-title); cursor: pointer; }
+.poster-use:disabled { background: var(--violet200); cursor: default; }

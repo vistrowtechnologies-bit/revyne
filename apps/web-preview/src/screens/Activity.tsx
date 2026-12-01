@@ -22,7 +22,7 @@ export default function ActivityScreen() {
           <EmptyState icon="history" title="Nothing yet" body="Replies, profile edits, posts and photos you make through RevYne will be listed here." />
         ) : (
           <>
-            <div className="muted" style={{ fontSize: 14, padding: '0 4px 8px' }}>Everything changed on your Google profile through RevYne.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 8px' }}>Everything changed on your Google profile through RevYne.</div>
             {q.data.map((e, i) => {
               const label = dayLabel(e.at);
               const head = label !== last;
@@ -40,8 +40,8 @@ export default function ActivityScreen() {
                   <Card pad="12px 14px" style={{ marginBottom: 8 }}>
                     <div className="row" style={{ gap: 12 }}>
                       <IconTile icon={icon} />
-                      <span className="grow" style={{ fontWeight: 700, fontSize: 15 }}>{text}</span>
-                      <span className="muted" style={{ fontSize: 13 }}>{clock(e.at)}</span>
+                      <span className="grow" style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{text}</span>
+                      <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{clock(e.at)}</span>
                     </div>
                   </Card>
                 </div>

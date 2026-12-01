@@ -13,6 +13,7 @@
 //   photo_delete { name }
 //   post_schedule { post, mediaPath?, publishAt }   stored; gbp-scheduler publishes it
 //   schedule_cancel { id }
+//   schedule_retry { id }                  a failed scheduled post goes back to pending, due now
 //   (the app lists scheduled posts directly from `scheduled_posts`, owner-only RLS)
 //
 // Expected outcomes come back as 200 { status }: ok | not_linked | reconnect |
@@ -166,6 +167,21 @@ serveOwner(async (req) => {
         const rows = res.ok ? await res.json() as unknown[] : [];
         if (!rows.length) return json({ status: "invalid", message: "This post is already being published or was removed." });
         await record(b.id, "post_schedule_cancelled");
+        return json({ status: "ok" });
+      }
+
+      case "schedule_retry": {
+        // Only this owner's own FAILED row; the scheduler (every 5 minutes) picks it up again.
+        const id = str(body.id, 40);
+        if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "Invalid item" }, 400);
+        const res = await db(`scheduled_posts?id=eq.${id}&business_id=eq.${b.id}&status=eq.failed`, {
+          method: "PATCH",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({ status: "pending", publish_at: new Date().toISOString(), error: null }),
+        });
+        const rows = res.ok ? await res.json() as unknown[] : [];
+        if (!rows.length) return json({ status: "invalid", message: "This post can't be retried. It may already be published or removed." });
+        await record(b.id, "post_scheduled");
         return json({ status: "ok" });
       }
 

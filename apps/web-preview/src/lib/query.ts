@@ -78,3 +78,8 @@ export function clearAll() {
 export function peek<T>(key: string) {
   return cache.get(key)?.data as T | undefined;
 }
+
+/** Seeds a cached value without fetching. Used by local visual checks with sample data. */
+export function prime<T>(key: string, data: T) {
+  cache.set(key, { data, loading: false, fn: () => Promise.resolve(data), subs: new Set(), gen: 0 });
+}

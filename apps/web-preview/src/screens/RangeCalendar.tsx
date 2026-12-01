@@ -59,7 +59,7 @@ export default function RangeCalendar({ first, last, initial, title = 'Pick date
   return (
     <Sheet label={title} onClose={() => onClose(null)}>
       <div className="row" style={{ minHeight: 36 }}>
-        <span className="grow muted" style={{ fontWeight: 700, fontSize: 13.5 }}>{title}</span>
+        <span className="grow muted" style={{ fontWeight: 700, fontSize: 'var(--fs-chip)' }}>{title}</span>
         {(value || initial) && (
           <button className="tbtn" style={{ padding: '6px 10px' }} onClick={() => onClose(CLEARED)}>
             <Icon name="close" />

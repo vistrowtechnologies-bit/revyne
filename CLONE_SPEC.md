@@ -185,6 +185,33 @@ RevYne mapping (keep RevYne's tabs; place Dhanda's patterns inside them):
 
 ---
 
+### 4.1 Navigation decision (owner, 27 Nov 2026, in the Revyne session; replaces "keep RevYne's tabs" above)
+
+**Phone (Android and web under 900 px), bottom tabs left to right:**
+
+| # | Label | Material icon | Contains |
+|---|---|---|---|
+| 1 | Home | `home` | KPI cards, weekly to-do, next post, performance, private messages |
+| 2 | Reviews | `chat_bubble` | Google reviews (trend, filters, reply), private messages, reply settings |
+| 3 | Get Reviews | `qr_code_2` | **raised centre button**: QR and poster, link, WhatsApp request, request log |
+| 4 | Posts | `edit_note` | weekly idea, pending, scheduled, posted (Google posts), create post, poster studio |
+| 5 | Photos | `photo_library` | photo guide, upload checks, Google photos (cover, logo, categories) |
+
+**Side drawer** (menu icon in the header, every tab): Manage Google Profile (description, hours, phone, website,
+categories, "Google changed your profile"), Reports (monthly PDF), Google stats, Keywords, My plan, Preferences,
+Reply templates, Activity log, Account (profile photo, theme, help, legal, delete), Sign out.
+
+**Header on every tab:** menu, RevYne mark, bell, profile photo (already built on Android).
+
+**Tab bar style (owner's choice):** RevYne white bar; selected tab = light brand tint behind the icon and label,
+icon and label in the brand colour; others grey. Not Dhanda's navy bar or gradient pill. Tabs stay visible on
+pushed pages.
+
+**Desktop web (900 px and up):** no bottom tabs. The white sidebar (owner's earlier choice: tint plus left bar for
+the active item) lists the same five first, then the drawer items, in this order: Home, Reviews, Get Reviews,
+Posts, Photos; then Google profile, Reports, Google stats, Keywords; then My plan, Preferences, Reply templates,
+Activity log, Account. Sign out at the bottom.
+
 ## 5. Screens (top to bottom)
 
 Each line lists what the screen shows; full wording is in `COMPETITOR_STUDY.md`.

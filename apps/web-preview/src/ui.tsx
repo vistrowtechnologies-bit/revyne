@@ -14,7 +14,7 @@ export function Card({ children, pad = 20, onClick, border, style, className = '
   const s: CSSProperties = { padding: pad, borderColor: border, ...style };
   if (onClick) {
     return (
-      <div role="button" tabIndex={0} className={`card tap ${className}`} style={s} onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick()}>
+      <div role="button" tabIndex={0} className={`card tap ${className}`} style={s} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
         {children}
       </div>
     );
@@ -24,7 +24,7 @@ export function Card({ children, pad = 20, onClick, border, style, className = '
 
 export function GradientCard({ children, pad = 22, onClick, style }: { children: ReactNode; pad?: number | string; onClick?: () => void; style?: CSSProperties }) {
   return (
-    <div className={`gcard${onClick ? ' tap' : ''}`} style={{ padding: pad, ...style }} onClick={onClick} role={onClick ? 'button' : undefined}>
+    <div className={`gcard${onClick ? ' tap' : ''}`} style={{ padding: pad, ...style }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}>
       {children}
     </div>
   );
@@ -76,7 +76,7 @@ export function Stars({ rating, size = 18 }: { rating: number; size?: number }) 
 
 export function SelectChip({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button className={`chip${selected ? ' on' : ''}`} onClick={onClick}>
+    <button className={`chip${selected ? ' on' : ''}`} aria-pressed={selected} onClick={onClick}>
       {label}
     </button>
   );
@@ -111,8 +111,8 @@ export function EmptyState({ title, body, icon }: { title: string; body: string;
   return (
     <Card pad={24} style={{ textAlign: 'center' }}>
       {icon && <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14 }}><IconTile icon={icon} size={56} /></div>}
-      <div style={{ fontSize: 17, fontWeight: 800 }}>{title}</div>
-      <div className="muted" style={{ fontSize: 14.5, marginTop: 6 }}>{body}</div>
+      <div style={{ fontSize: 'var(--fs-card-title)', fontWeight: 800 }}>{title}</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 6 }}>{body}</div>
     </Card>
   );
 }
@@ -127,7 +127,7 @@ export function InitialsAvatar({ name, size = 44, photo }: { name?: string; size
 }
 
 export function Gap({ h = 16 }: { h?: number }) {
-  return <div style={{ height: h, flexShrink: 0 }} />;
+  return <div className="gap" style={{ height: h, flexShrink: 0 }} />;
 }
 
 // ── Sheets, dialogs, toasts ────────────────────────────────────────────────

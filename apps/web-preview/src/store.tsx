@@ -8,10 +8,11 @@ import { applyPalette, loadPaletteId, palettes } from './theme';
 // Hash router: #/home, #/reviews?tab=private, #/get-reviews, #/google, #/account,
 // plus pushed screens. Notification routes ("/reviews?tab=private") map 1:1.
 export type Route =
-  | 'home' | 'reviews' | 'get-reviews' | 'google' | 'account'
-  | 'stats' | 'report' | 'new-post' | 'activity' | 'notifications' | 'templates';
-export const TABS: Route[] = ['home', 'reviews', 'get-reviews', 'google', 'account'];
-const ALL: Route[] = [...TABS, 'stats', 'report', 'new-post', 'activity', 'notifications', 'templates'];
+  | 'home' | 'reviews' | 'get-reviews' | 'posts' | 'photos'
+  | 'google' | 'account' | 'stats' | 'keywords' | 'report' | 'new-post' | 'activity' | 'notifications' | 'templates';
+// Bottom tabs (owner's choice, 27 Nov; CLONE_SPEC 4.1). Google profile and Account moved into the menu.
+export const TABS: Route[] = ['home', 'reviews', 'get-reviews', 'posts', 'photos'];
+const ALL: Route[] = [...TABS, 'google', 'account', 'stats', 'keywords', 'report', 'new-post', 'activity', 'notifications', 'templates'];
 
 function readHash(): { route: Route; query: URLSearchParams } {
   const raw = window.location.hash.replace(/^#\/?/, '');
@@ -22,8 +23,11 @@ function readHash(): { route: Route; query: URLSearchParams } {
 function useStoreState() {
   const [{ route, query }, setLoc] = useState(readHash);
   const [paletteId, setPaletteId] = useState(() => applyPalette(loadPaletteId()).id);
+  // Desktop notifications slide-over (D1.5); phones open the Notifications page instead.
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // phone side menu
   // Where a pushed screen belongs when opened directly (deep link / reload).
-  const PARENT: Partial<Record<Route, Route>> = { stats: 'google', 'new-post': 'google', report: 'home', activity: 'account', notifications: 'home', templates: 'account' };
+  const PARENT: Partial<Record<Route, Route>> = { google: 'home', account: 'home', stats: 'home', keywords: 'posts', 'new-post': 'posts', report: 'home', activity: 'home', notifications: 'home', templates: 'reviews' };
   const [lastTab, setLastTab] = useState<Route>(() => {
     const r = readHash().route;
     return TABS.includes(r) ? r : PARENT[r] ?? 'home';
@@ -52,6 +56,10 @@ function useStoreState() {
     back: () => (window.history.length > 1 ? window.history.back() : (window.location.hash = '/home')),
     paletteId,
     setPalette: (id: string) => setPaletteId(applyPalette(id).id),
+    notifOpen,
+    setNotifOpen,
+    menuOpen,
+    setMenuOpen,
   };
 }
 
@@ -137,9 +145,20 @@ export const useActivity = () => {
   const b = useBusiness();
   return useQuery('activity', () => api.activity(b.id));
 };
+export const useSuggestion = () => {
+  const b = useBusiness();
+  return useQuery('suggestion', () => (b.isVerified ? api.currentSuggestion() : Promise.resolve(null)));
+};
 export const useNotifications = () => useQuery('notifications', api.notifications);
+export const useReviewRequests = () => {
+  const b = useBusiness();
+  return useQuery('requests', () => api.reviewRequests(b.id));
+};
 export const useTemplates = () => {
   const b = useBusiness();
   return useQuery('templates', () => api.templates(b.id));
 };
 export const useMyPhoto = () => useQuery('photo', api.myPhotoUrl);
+/** The picture of a scheduled post, when RevYne holds one and the owner may read it. */
+export const useMediaLink = (path?: string | null) => useQuery(path ? `media:${path}` : null, () => api.signedMediaLink(path!));
+export const useSubscription = () => useQuery('subscription', api.mySubscription);
