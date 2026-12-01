@@ -5,7 +5,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { useInsights, useReport } from '../store';
 import type { MonthlyReport } from '../lib/api';
 import { isoDate } from '../lib/api';
-import { MONTHS, monthLabel, shortDate } from '../lib/format';
+import { monthName, monthLabel, shortDate } from '../lib/format';
 import { downloadReport } from '../lib/pdf';
 import { barShare } from '../lib/reportBars';
 import { DateFilter, FilterChips, PageHead } from '../components/kit';
@@ -151,7 +151,7 @@ function Content({ r, tab, setTab }: { r: MonthlyReport; tab: Tab; setTab: (t: T
       <Gap h={12} />
       <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>
         {r.statsThrough
-          ? `${t('report.statsThrough', { day: r.statsThrough.getDate(), month: MONTHS[r.statsThrough.getMonth()] })}${r.complete ? '' : ` ${t('report.statsAfter')}`}`
+          ? `${t('report.statsThrough', { day: r.statsThrough.getDate(), month: monthName(r.statsThrough.getMonth()) })}${r.complete ? '' : ` ${t('report.statsAfter')}`}`
           : t('report.statsNone')}
       </div>
     </>

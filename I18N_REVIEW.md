@@ -9,7 +9,7 @@ Rules:
 - RevYne and Google stay in Latin script. Use plain everyday Hindi a shop owner uses.
 - Placeholders like {n} must stay exactly as written.
 
-903 strings.
+1183 strings.
 
 | key | English | Hindi | status | note |
 | --- | --- | --- | --- | --- |
@@ -918,3 +918,283 @@ WhatsApp | WhatsApp
 | `tpl.newButton` | New template | नया टेम्पलेट | needs native check |  |
 | `tpl.confirmDelete.title` | Delete this template? | यह टेम्पलेट हटाएँ? | needs native check |  |
 | `tpl.confirmDelete.body` | It won't be offered in the reply box any more. | यह अब जवाब वाले बॉक्स में नहीं दिखेगा। | needs native check |  |
+| `time.justNow` | just now | अभी | needs native check |  |
+| `time.today` | Today | आज | needs native check |  |
+| `time.yesterday` | Yesterday | कल | needs native check |  |
+| `time.midnight` | midnight | आधी रात | needs native check |  |
+| `score.label.rating` | Rating | रेटिंग | needs native check |  |
+| `score.label.ratingValue` | Rating ({n}★) | रेटिंग ({n}★) | needs native check |  |
+| `score.label.reviewsCount` | Number of reviews ({n}) | रिव्यू की संख्या ({n}) | needs native check |  |
+| `score.label.replies` | Replies to reviews | रिव्यू के जवाब | needs native check |  |
+| `score.label.description` | Business description | बिज़नेस का विवरण | needs native check |  |
+| `score.label.photos` | Photos | फ़ोटो | needs native check |  |
+| `score.label.photosCount` | Photos ({n}) | फ़ोटो ({n}) | needs native check |  |
+| `score.label.hours` | Opening hours | खुलने का समय | needs native check |  |
+| `score.label.posts` | Recent posts | हाल की पोस्ट | needs native check |  |
+| `score.label.phone` | Phone number | फ़ोन नंबर | needs native check |  |
+| `score.label.website` | Website | वेबसाइट | needs native check |  |
+| `score.label.categories` | Extra categories | अतिरिक्त श्रेणियाँ | needs native check |  |
+| `score.tip.rating` | Ask every customer to share their experience — steady new reviews lift your average. | हर ग्राहक से उसका अनुभव लिखने को कहें। लगातार नए रिव्यू आपकी औसत रेटिंग बढ़ाते हैं। | needs native check |  |
+| `score.tip.reviews` | Aim for 100+ reviews. Share your QR poster and WhatsApp link after every visit. | 100 से ज़्यादा रिव्यू का लक्ष्य रखें। हर विज़िट के बाद अपना QR पोस्टर और WhatsApp लिंक भेजें। | needs native check |  |
+| `score.tip.repliesFirst` | Reply to reviews as they come in — Google shows customers you care. | रिव्यू आते ही जवाब दें। Google ग्राहकों को दिखाता है कि आप परवाह करते हैं। | needs native check |  |
+| `score.tip.replies` | Reply to every review, good or bad. | हर रिव्यू का जवाब दें, अच्छा हो या बुरा। | needs native check |  |
+| `score.tip.description` | Add a description of what you do, so customers and Google understand your business. | अपने काम का विवरण जोड़ें, ताकि ग्राहक और Google आपका बिज़नेस समझ सकें। | needs native check |  |
+| `score.tip.photos` | Add at least 10 clear photos of your shop, work and team. | अपनी दुकान, काम और टीम की कम से कम 10 साफ़ फ़ोटो जोड़ें। | needs native check |  |
+| `score.tip.hours` | Add your opening hours so customers know when to visit. | खुलने का समय जोड़ें, ताकि ग्राहकों को पता रहे कि कब आना है। | needs native check |  |
+| `score.tip.posts` | Post an update or offer every week to stay fresh on Google. | Google पर ताज़ा दिखने के लिए हर हफ़्ते कोई अपडेट या ऑफ़र पोस्ट करें। | needs native check |  |
+| `score.tip.phone` | Add a phone number customers can call. | एक फ़ोन नंबर जोड़ें जिस पर ग्राहक कॉल कर सकें। | needs native check |  |
+| `score.tip.website` | Add a website or social media page link. | वेबसाइट या सोशल मीडिया पेज का लिंक जोड़ें। | needs native check |  |
+| `score.tip.categories` | Add other categories that describe your services in your Google profile. | अपनी Google प्रोफ़ाइल में वे दूसरी श्रेणियाँ जोड़ें जो आपकी सेवाओं को बताती हैं। | needs native check |  |
+| `stats.days` | {n} days | {n} दिन | needs native check |  |
+| `stats.pickDates` | Pick dates | तारीख़ें चुनें | needs native check |  |
+| `stats.loadError` | Couldn't load stats | आँकड़े नहीं खुल पाए | needs native check |  |
+| `stats.pickLimit` | Pick up to one year at a time. | एक बार में ज़्यादा से ज़्यादा एक साल चुनें। | needs native check |  |
+| `stats.rangeTitle` | Google stats for | इस अवधि के Google आँकड़े | needs native check |  |
+| `stats.chartLabel` | Profile views per day, {from} to {to} | रोज़ प्रोफ़ाइल व्यू, {from} से {to} तक | needs native check |  |
+| `stats.peopleSaw` | people saw your profile | लोगों ने आपकी प्रोफ़ाइल देखी | needs native check |  |
+| `stats.whatTheyDid` | What they did · {n} | उन्होंने क्या किया · {n} | needs native check |  |
+| `stats.actionsSub` | Calls, directions, website & chats | कॉल, रास्ता, वेबसाइट और चैट | needs native check |  |
+| `stats.actionsAria` | Actions per day on Google | Google पर रोज़ की कार्रवाइयाँ | needs native check |  |
+| `stats.noSearches` | Not enough searches yet. Google shows search terms once enough people find you. | अभी सर्च बहुत कम हैं। जब काफ़ी लोग आपको ढूँढ लेते हैं, तब Google सर्च शब्द दिखाता है। | needs native check |  |
+| `stats.footer` | From Google. Numbers run 2–3 days behind; search terms cover the last 3 whole months, and small counts show as "< N". | Google से। आँकड़े 2-3 दिन पीछे चलते हैं; सर्च शब्द पिछले 3 पूरे महीनों के होते हैं, और कम गिनती "< N" दिखती है। | needs native check |  |
+| `stats.keywordAdvice` | Keyword advice | कीवर्ड सलाह | needs native check |  |
+| `stats.keywordAdviceSub` | Which of these searches your profile and posts are missing | इनमें से कौन-सी सर्च आपकी प्रोफ़ाइल और पोस्ट में नहीं है | needs native check |  |
+| `cal.tapStart` | Tap a start date, then an end date | पहले शुरू की तारीख़ दबाएँ, फिर आख़िरी तारीख़ | needs native check |  |
+| `cal.lastMonth` | Last month | पिछला महीना | needs native check |  |
+| `cal.last3Months` | Last 3 months | पिछले 3 महीने | needs native check |  |
+| `cal.clear` | Clear | हटाएँ | needs native check |  |
+| `cal.showStats` | Show stats | आँकड़े दिखाएँ | needs native check |  |
+| `notif.markAllRead` | Mark all read | सब पढ़ा हुआ करें | needs native check |  |
+| `notif.loadError` | Couldn't load notifications | सूचनाएँ नहीं खुल पाईं | needs native check |  |
+| `notif.loading` | Loading notifications | सूचनाएँ खुल रही हैं | needs native check |  |
+| `notif.empty.title` | No notifications yet | अभी कोई सूचना नहीं | needs native check |  |
+| `notif.empty.body` | New Google reviews, private messages and scheduled posts will show up here. | नए Google रिव्यू, निजी संदेश और तय समय वाली पोस्ट यहाँ दिखेंगी। | needs native check |  |
+| `notif.kept` | Notifications are kept for 30 days. | सूचनाएँ 30 दिन तक रखी जाती हैं। | needs native check |  |
+| `activity.loadError` | Couldn't load activity | गतिविधि नहीं खुल पाई | needs native check |  |
+| `activity.loading` | Loading activity | गतिविधि खुल रही है | needs native check |  |
+| `activity.empty.title` | Nothing yet | अभी कुछ नहीं | needs native check |  |
+| `activity.empty.body` | Replies, profile edits, posts and photos you make through RevYne will be listed here. | RevYne से किए गए जवाब, प्रोफ़ाइल बदलाव, पोस्ट और फ़ोटो यहाँ दिखेंगे। | needs native check |  |
+| `activity.intro` | Everything changed on your Google profile through RevYne. | RevYne से आपकी Google प्रोफ़ाइल में किया गया हर बदलाव। | needs native check |  |
+| `account.changePhotoAria` | Change profile photo | प्रोफ़ाइल फ़ोटो बदलें | needs native check |  |
+| `account.deleting` | Deleting… | हटाया जा रहा है… | needs native check |  |
+| `account.madeBy` | Made by Vistrow Technologies | Vistrow Technologies द्वारा बनाया गया | needs native check |  |
+| `account.sectionsAria` | Account sections | अकाउंट के हिस्से | needs native check |  |
+| `account.prefsIntro` | What RevYne uses for your review page, AI drafts and Google profile. | RevYne आपके रिव्यू पेज, AI ड्राफ़्ट और Google प्रोफ़ाइल के लिए यह इस्तेमाल करता है। | needs native check |  |
+| `account.appearanceIntro` | Choose the look of your RevYne. Only changes this browser. | अपने RevYne का रंग-रूप चुनें। यह सिर्फ़ इसी ब्राउज़र में बदलेगा। | needs native check |  |
+| `account.toast.googlePhoto` | Using your Google photo. | आपकी Google फ़ोटो लगाई गई। | needs native check |  |
+| `account.toast.photoUpdated` | Profile photo updated. | प्रोफ़ाइल फ़ोटो बदल गई। | needs native check |  |
+| `account.toast.photoFailed` | Could not change the photo right now. Please try again. | अभी फ़ोटो नहीं बदल पाए। कृपया फिर कोशिश करें। | needs native check |  |
+| `account.photoTitle` | Profile photo | प्रोफ़ाइल फ़ोटो | needs native check |  |
+| `account.choosePhoto` | Choose a photo | फ़ोटो चुनें | needs native check |  |
+| `account.useGooglePhoto` | Use my Google photo | मेरी Google फ़ोटो लगाएँ | needs native check |  |
+| `account.deleteConfirm.title` | Delete your account? | अपना अकाउंट हटाएँ? | needs native check |  |
+| `account.deleteConfirm.body` | This permanently deletes your RevYne account and business, including your review page, its visits, private messages, review requests, scheduled posts, reply templates, notifications and photos stored in RevYne, and removes RevYne's access to your Google profile. Reviews, posts and photos already on Google stay on Google. This cannot be undone. | इससे आपका RevYne अकाउंट और बिज़नेस हमेशा के लिए हट जाएगा, जिसमें आपका रिव्यू पेज, उसके विज़िट, निजी संदेश, रिव्यू के अनुरोध, तय समय वाली पोस्ट, जवाब के टेम्पलेट, सूचनाएँ और RevYne में रखी फ़ोटो शामिल हैं, और आपकी Google प्रोफ़ाइल तक RevYne की पहुँच भी हट जाएगी। Google पर पहले से मौजूद रिव्यू, पोस्ट और फ़ोटो Google पर ही रहेंगे। इसे वापस नहीं किया जा सकता। | needs native check |  |
+| `account.deleteConfirm.action` | Delete forever | हमेशा के लिए हटाएँ | needs native check |  |
+| `account.toast.deleteFailed` | Could not delete your account. Please try again. | अकाउंट नहीं हटा पाए। कृपया फिर कोशिश करें। | needs native check |  |
+| `account.deleteInfo.title` | Deleting your account removes | अकाउंट हटाने पर यह सब हट जाता है | needs native check |  |
+| `account.deleteInfo.account` | Your RevYne account and profile photo | आपका RevYne अकाउंट और प्रोफ़ाइल फ़ोटो | needs native check |  |
+| `account.deleteInfo.business` | Your business, review page and QR link (the QR stops working) | आपका बिज़नेस, रिव्यू पेज और QR लिंक (QR काम करना बंद कर देगा) | needs native check |  |
+| `account.deleteInfo.visits` | Review page visits and private messages from customers | रिव्यू पेज के विज़िट और ग्राहकों के निजी संदेश | needs native check |  |
+| `account.deleteInfo.requests` | Review requests, scheduled posts, reply templates and notifications | रिव्यू के अनुरोध, तय समय वाली पोस्ट, जवाब के टेम्पलेट और सूचनाएँ | needs native check |  |
+| `account.deleteInfo.photos` | Photos stored in RevYne | RevYne में रखी फ़ोटो | needs native check |  |
+| `account.deleteInfo.access` | RevYne's access to your Google profile | आपकी Google प्रोफ़ाइल तक RevYne की पहुँच | needs native check |  |
+| `account.deleteInfo.note` | Reviews, posts and photos already on Google stay on Google; RevYne can't remove them. Deletion can't be undone. | Google पर पहले से मौजूद रिव्यू, पोस्ट और फ़ोटो Google पर ही रहते हैं; RevYne उन्हें नहीं हटा सकता। हटाया हुआ वापस नहीं आता। | needs native check |  |
+| `account.settings.title` | Business settings | बिज़नेस सेटिंग | needs native check |  |
+| `account.settings.saveChanges` | Save changes | बदलाव सेव करें | needs native check |  |
+| `account.settings.saveFailed` | Could not save. Check your connection. | सेव नहीं हो पाया। अपना इंटरनेट जाँचें। | needs native check |  |
+| `account.replyTone` | Reply tone | जवाब का अंदाज़ | needs native check |  |
+| `account.pref.review.title` | Review page | रिव्यू पेज | needs native check |  |
+| `account.pref.review.desc` | What customers pick from, and the languages and tone of their AI draft | ग्राहक क्या चुन सकते हैं, और उनके AI ड्राफ़्ट की भाषा और अंदाज़ | needs native check |  |
+| `account.toast.toneSaved` | Reply tone saved. | जवाब का अंदाज़ सेव हो गया। | needs native check |  |
+| `account.toast.saved` | Saved. | सेव हो गया। | needs native check |  |
+| `account.pref.posting.title` | Posting | पोस्टिंग | needs native check |  |
+| `account.pref.posting.desc` | The time Schedule starts with in Create post | पोस्ट बनाते समय "समय तय करें" में पहले दिखने वाला समय | needs native check |  |
+| `account.pref.postingTime` | Posting time | पोस्ट का समय | needs native check |  |
+| `account.toast.noPostingTime` | No preferred posting time. | पोस्ट का कोई पसंदीदा समय नहीं है। | needs native check |  |
+| `account.toast.postingTimeSaved` | Posting time saved. Nothing is posted by itself; you still confirm every post. | पोस्ट का समय सेव हो गया। कुछ भी अपने आप पोस्ट नहीं होता; हर पोस्ट आप ही पक्की करते हैं। | needs native check |  |
+| `account.pref.festival.title` | Festival posts | त्योहार की पोस्ट | needs native check |  |
+| `account.pref.festival.desc` | Greeting drafts before the festivals you choose | आपके चुने त्योहारों से पहले बधाई के ड्राफ़्ट | needs native check |  |
+| `account.pref.googleBasics.title` | Google profile basics | Google प्रोफ़ाइल की बुनियादी बातें | needs native check |  |
+| `account.pref.googleBasics.desc` | What customers see first on Google | Google पर ग्राहकों को सबसे पहले क्या दिखता है | needs native check |  |
+| `account.pref.editOnGoogle` | Edit on the Google profile page | Google प्रोफ़ाइल पेज पर बदलें | needs native check |  |
+| `account.pref.googleLoadError` | Couldn't load your Google profile. | आपकी Google प्रोफ़ाइल नहीं खुल पाई। | needs native check |  |
+| `account.pref.googleLoading` | Loading your Google profile… | आपकी Google प्रोफ़ाइल खुल रही है… | needs native check |  |
+| `account.pref.aiReply` | AI reply length & language | AI जवाब की लंबाई और भाषा | needs native check |  |
+| `account.pref.byRating` | By rating | रेटिंग के हिसाब से | needs native check |  |
+| `account.fill.set` | Set | तय है | needs native check |  |
+| `account.fill.products` | Products or services | प्रोडक्ट या सेवाएँ | needs native check |  |
+| `account.fill.languages` | Review languages | रिव्यू की भाषाएँ | needs native check |  |
+| `account.fill.description` | Description | विवरण | needs native check |  |
+| `kit.filled` | filled | भरा | needs native check |  |
+| `kit.on` | on | चालू | needs native check |  |
+| `plan.loadError` | Couldn't load your plan. Check your connection. | आपका प्लान नहीं खुल पाया। अपना इंटरनेट जाँचें। | needs native check |  |
+| `plan.loading` | Loading your plan… | आपका प्लान खुल रहा है… | needs native check |  |
+| `plan.cancelInPlay` | Cancel or change in Google Play | Google Play में रद्द करें या बदलें | needs native check |  |
+| `plan.billingHistory` | Billing history | भुगतान का इतिहास | needs native check |  |
+| `plan.comingSoon.title` | Plans coming soon | प्लान जल्द आ रहे हैं | needs native check |  |
+| `plan.comingSoon.body` | Paid plans are not available yet and no price is set. Everything in RevYne works on the free plan for now. You will see any price here before you pay anything. | पेड प्लान अभी उपलब्ध नहीं हैं और कोई कीमत तय नहीं है। अभी RevYne में सब कुछ फ़्री प्लान पर चलता है। कुछ भी चुकाने से पहले कीमत आपको यहीं दिखेगी। | needs native check |  |
+| `plan.name` | {name} plan | {name} प्लान | needs native check |  |
+| `plan.free.name` | Free plan | फ़्री प्लान | needs native check |  |
+| `plan.free.pill` | Free | फ़्री | needs native check |  |
+| `plan.free.line` | No payment method is on file and nothing is charged. | कोई भुगतान का तरीका जुड़ा नहीं है और कुछ भी चार्ज नहीं होता। | needs native check |  |
+| `plan.manage.play` | Manage or cancel it in Google Play. | Google Play में इसे संभालें या रद्द करें। | needs native check |  |
+| `plan.manage.support` | To cancel, contact support. | रद्द करने के लिए सपोर्ट से बात करें। | needs native check |  |
+| `plan.active.pill` | Active | चालू | needs native check |  |
+| `plan.active.next` | Next billing date: {date}. | अगला भुगतान: {date}। | needs native check |  |
+| `plan.active.line` | Your plan is active. | आपका प्लान चालू है। | needs native check |  |
+| `plan.pending.pill` | Confirming | पक्का हो रहा है | needs native check |  |
+| `plan.pending.line` | Your payment is being confirmed. This usually takes a few minutes. | आपका भुगतान पक्का हो रहा है। इसमें आमतौर पर कुछ मिनट लगते हैं। | needs native check |  |
+| `plan.pastDue.pill` | Payment failed | भुगतान नहीं हो पाया | needs native check |  |
+| `plan.pastDue.line` | The last payment did not go through. Update your payment method to keep your plan. | पिछला भुगतान नहीं हो पाया। प्लान बनाए रखने के लिए भुगतान का तरीका बदलें। | needs native check |  |
+| `plan.cancelled.pill` | Cancelled | रद्द | needs native check |  |
+| `plan.cancelled.until` | Cancelled. You keep your plan until {date}. | रद्द किया गया। आपका प्लान {date} तक चलेगा। | needs native check |  |
+| `plan.cancelled.line` | This plan was cancelled. | यह प्लान रद्द कर दिया गया था। | needs native check |  |
+| `plan.expired.pill` | Ended | खत्म | needs native check |  |
+| `plan.expired.on` | Ended on {date}. | {date} को खत्म हुआ। | needs native check |  |
+| `plan.expired.line` | This plan has ended. | यह प्लान खत्म हो चुका है। | needs native check |  |
+| `plan.bill.none` | No payments yet. Nothing has been charged. | अभी कोई भुगतान नहीं। कुछ भी चार्ज नहीं हुआ है। | needs native check |  |
+| `plan.bill.play` | Your payments and receipts are in Google Play. | आपके भुगतान और रसीदें Google Play में हैं। | needs native check |  |
+| `plan.bill.playLink` | Open payments in Google Play | Google Play में भुगतान खोलें | needs native check |  |
+| `plan.bill.support` | To see your payments or get a receipt, contact support. | अपने भुगतान देखने या रसीद पाने के लिए सपोर्ट से बात करें। | needs native check |  |
+| `account.tone.friendly` | Friendly | दोस्ताना | needs native check |  |
+| `account.tone.professional` | Professional | पेशेवर | needs native check |  |
+| `account.tone.warm` | Warm | आत्मीय | needs native check |  |
+| `account.tone.formal` | Formal | औपचारिक | needs native check |  |
+| `replyset.lang.mr` | Marathi | मराठी | needs native check |  |
+| `replyset.lang.gu` | Gujarati | गुजराती | needs native check |  |
+| `replyset.lang.ta` | Tamil | तमिल | needs native check |  |
+| `replyset.lang.te` | Telugu | तेलुगु | needs native check |  |
+| `replyset.lang.kn` | Kannada | कन्नड़ | needs native check |  |
+| `replyset.lang.ml` | Malayalam | मलयालम | needs native check |  |
+| `replyset.lang.bn` | Bengali | बांग्ला | needs native check |  |
+| `replyset.lang.pa` | Punjabi | पंजाबी | needs native check |  |
+| `replyset.lang.or` | Odia | ओड़िया | needs native check |  |
+| `replyset.lang.ur` | Urdu | उर्दू | needs native check |  |
+| `slot.none` | No preference | कोई पसंद नहीं | needs native check |  |
+| `slot.morning` | Morning, around 10 am | सुबह, लगभग 10 बजे | needs native check |  |
+| `slot.afternoon` | Afternoon, around 1 pm | दोपहर, लगभग 1 बजे | needs native check |  |
+| `slot.evening` | Evening, around 6 pm | शाम, लगभग 6 बजे | needs native check |  |
+| `prefs.productsTitle` | Products & services | प्रोडक्ट और सेवाएँ | needs native check |  |
+| `prefs.heading` | What do customers come to you for? | ग्राहक आपके पास किसलिए आते हैं? | needs native check |  |
+| `prefs.headingSub` | Customers can tap these when writing their review, so it reflects their real visit. | ग्राहक रिव्यू लिखते समय इन्हें दबा सकते हैं, ताकि रिव्यू उनके असली अनुभव को दिखाए। | needs native check |  |
+| `prefs.addAria` | Add a product or service | प्रोडक्ट या सेवा जोड़ें | needs native check |  |
+| `prefs.limit` | Limit of {n} reached | {n} की सीमा पूरी हो गई | needs native check |  |
+| `prefs.placeholder` | e.g. Kaju katli, Haircut, Eye test | जैसे: काजू कतली, हेयरकट, आँखों की जाँच | needs native check |  |
+| `prefs.removeAria` | Remove {name} | {name} हटाएँ | needs native check |  |
+| `prefs.toneHeading` | How should replies sound? | जवाब कैसे लगने चाहिए? | needs native check |  |
+| `prefs.languagesTitle` | Review languages for customers | ग्राहकों के लिए रिव्यू की भाषाएँ | needs native check |  |
+| `prefs.selected` | {n} selected (up to {max}) | {n} चुनी गईं (ज़्यादा से ज़्यादा {max}) | needs native check |  |
+| `prefs.saveFinish` | Save and finish | सेव करें और पूरा करें | needs native check |  |
+| `theme.royal` | Royal | शाही | needs native check |  |
+| `theme.ocean` | Ocean | समुद्री | needs native check |  |
+| `theme.emerald` | Emerald | पन्ना | needs native check |  |
+| `theme.coral` | Coral | मूँगा | needs native check |  |
+| `theme.midnight` | Midnight | आधी रात | needs native check |  |
+| `signin.point.qr` | More genuine Google reviews from a QR code and WhatsApp | QR कोड और WhatsApp से ज़्यादा असली Google रिव्यू | needs native check |  |
+| `signin.point.ai` | AI reply drafts in Hindi, Hinglish or English | हिंदी, हिंग्लिश या अंग्रेज़ी में AI जवाब के ड्राफ़्ट | needs native check |  |
+| `signin.point.approval` | Nothing is posted to Google without your approval | आपकी मंज़ूरी के बिना Google पर कुछ भी पोस्ट नहीं होता | needs native check |  |
+| `signin.demo.newReview` | New Google review | नया Google रिव्यू | needs native check |  |
+| `signin.demo.aiDraft` | AI draft | AI ड्राफ़्ट | needs native check |  |
+| `signin.demo.posted` | Approved & posted | मंज़ूर और पोस्ट हो गया | needs native check |  |
+| `signin.demo.youApprove` | You approve before posting | पोस्ट करने से पहले आप मंज़ूर करते हैं | needs native check |  |
+| `signin.demo.stat` | {n} customers went to Google this week | इस हफ़्ते {n} ग्राहक Google पर गए | needs native check |  |
+| `signin.title1` | More Google reviews. | ज़्यादा Google रिव्यू। | needs native check |  |
+| `signin.title2` | Replies in seconds. | जवाब सेकंडों में। | needs native check |  |
+| `signin.sub` | RevYne helps local businesses collect genuine reviews, reply with AI drafts you approve, and keep their Google profile strong. | RevYne स्थानीय बिज़नेस को असली रिव्यू पाने, आपके मंज़ूर किए AI ड्राफ़्ट से जवाब देने और Google प्रोफ़ाइल मज़बूत रखने में मदद करता है। | needs native check |  |
+| `signin.foot` | Made in India for local businesses · Vistrow Technologies | स्थानीय बिज़नेस के लिए भारत में बना · Vistrow Technologies | needs native check |  |
+| `signin.h2` | Sign in to RevYne | RevYne में साइन इन करें | needs native check |  |
+| `signin.intro` | Use the Google account you want for RevYne. New here? Your account is set up when you first sign in. | RevYne के लिए जो Google अकाउंट चाहें, वही इस्तेमाल करें। नए हैं? पहली बार साइन इन करने पर आपका अकाउंट बन जाएगा। | needs native check |  |
+| `signin.opening` | Opening Google… | Google खुल रहा है… | needs native check |  |
+| `signin.continue` | Continue with Google | Google से आगे बढ़ें | needs native check |  |
+| `signin.free` | Free to start. No sales calls, ever. | शुरू करना मुफ़्त है। कभी सेल्स कॉल नहीं। | needs native check |  |
+| `signin.legalPre` | By continuing you agree to the  | आगे बढ़कर आप  | needs native check |  |
+| `signin.terms` | Terms | नियम और शर्तों | needs native check |  |
+| `signin.legalAnd` |  and |  और | needs native check |  |
+| `signin.privacy` | Privacy Policy | प्राइवेसी पॉलिसी | needs native check |  |
+| `signin.legalPost` | . |  से सहमत होते हैं। | needs native check |  |
+| `signin.toast.failed` | Could not sign in with Google. Please check your connection and try again. | Google से साइन इन नहीं हो पाया। कृपया अपना इंटरनेट जाँचकर फिर कोशिश करें। | needs native check |  |
+| `onb.title` | Set up your business | अपना बिज़नेस सेट करें | needs native check |  |
+| `common.back` | Back | पीछे | needs native check |  |
+| `onb.connectFailed` | Could not connect to Google. Check your connection and try again. | Google से जुड़ नहीं पाए। अपना इंटरनेट जाँचकर फिर कोशिश करें। | needs native check |  |
+| `onb.locationTaken` | This business is already connected to another RevYne account. | यह बिज़नेस पहले से किसी दूसरे RevYne अकाउंट से जुड़ा है। | needs native check |  |
+| `onb.notManager` | Google could not confirm you manage this business. Try reconnecting. | Google यह पक्का नहीं कर पाया कि आप इस बिज़नेस को संभालते हैं। फिर से जोड़कर देखें। | needs native check |  |
+| `onb.claimFailed` | Could not connect this business. Please try again. | यह बिज़नेस जोड़ नहीं पाए। कृपया फिर कोशिश करें। | needs native check |  |
+| `onb.saveFailed` | Could not save. Check your connection and try again. | सेव नहीं हो पाया। अपना इंटरनेट जाँचकर फिर कोशिश करें। | needs native check |  |
+| `onb.choose.title` | Choose your business | अपना बिज़नेस चुनें | needs native check |  |
+| `onb.choose.sub` | These are the Business Profiles your Google account manages. | ये वे Business Profile हैं जिन्हें आपका Google अकाउंट संभालता है। | needs native check |  |
+| `onb.choose.taken` | Already connected to another RevYne account | पहले से दूसरे RevYne अकाउंट से जुड़ा है | needs native check |  |
+| `onb.choose.otherAccount` | Use a different Google account | दूसरा Google अकाउंट इस्तेमाल करें | needs native check |  |
+| `onb.done.connected` | is connected! | जुड़ गया! | needs native check |  |
+| `onb.done.qr` | Customers scan this QR code to share their experience and post it on Google themselves. | ग्राहक यह QR कोड स्कैन करके अपना अनुभव बताते हैं और खुद Google पर पोस्ट करते हैं। | needs native check |  |
+| `onb.done.dashboard` | Go to my dashboard | मेरे डैशबोर्ड पर जाएँ | needs native check |  |
+| `onb.connect.title` | Connect your Google Business Profile | अपनी Google Business Profile जोड़ें | needs native check |  |
+| `onb.connect.sub` | Choose the Google account that manages your business on Google. It can be different from the one you signed in with. | वह Google अकाउंट चुनें जो Google पर आपका बिज़नेस संभालता है। यह उससे अलग हो सकता है जिससे आपने साइन इन किया है। | needs native check |  |
+| `onb.connect.willBeAble` | RevYne will be able to: | RevYne यह कर पाएगा: | needs native check |  |
+| `onb.access.reviews` | Read your Google reviews | आपके Google रिव्यू पढ़ना | needs native check |  |
+| `onb.access.reply` | Post replies — only the ones you approve | जवाब पोस्ट करना, सिर्फ़ वही जो आप मंज़ूर करें | needs native check |  |
+| `onb.access.posts` | Publish posts, offers and photos you create | आपकी बनाई पोस्ट, ऑफ़र और फ़ोटो पब्लिश करना | needs native check |  |
+| `onb.access.insights` | Show calls, directions and searches insights | कॉल, रास्ता और सर्च के आँकड़े दिखाना | needs native check |  |
+| `onb.connect.note` | Nothing is changed on Google without your approval. You can disconnect anytime. | आपकी मंज़ूरी के बिना Google पर कुछ नहीं बदलता। आप कभी भी जुड़ाव हटा सकते हैं। | needs native check |  |
+| `onb.notice.pending.title` | Google is still reviewing RevYne | Google अभी RevYne की जाँच कर रहा है | needs native check |  |
+| `onb.notice.pending.body` | Your account is connected. Google is reviewing RevYne's access to Business Profiles — once approved, tap "Check again" to finish setup. | आपका अकाउंट जुड़ गया है। Google, Business Profile तक RevYne की पहुँच की जाँच कर रहा है। मंज़ूर होते ही "फिर जाँचें" दबाकर सेटअप पूरा करें। | needs native check |  |
+| `onb.notice.none.title` | No Business Profile on this account | इस अकाउंट पर कोई Business Profile नहीं है | needs native check |  |
+| `onb.notice.none.body` | This Google account doesn't manage any Business Profile. Connect the account that does. | यह Google अकाउंट कोई Business Profile नहीं संभालता। वह अकाउंट जोड़ें जो संभालता है। | needs native check |  |
+| `onb.notice.scope.title` | Permission needed | अनुमति चाहिए | needs native check |  |
+| `onb.notice.scope.body` | RevYne needs permission to manage your Business Profile. Please connect again and allow access. | RevYne को आपकी Business Profile संभालने की अनुमति चाहिए। कृपया फिर से जोड़ें और अनुमति दें। | needs native check |  |
+| `onb.notice.token.title` | Reconnect needed | फिर से जोड़ना होगा | needs native check |  |
+| `onb.notice.token.body` | Remove RevYne at myaccount.google.com/permissions, then connect again. | myaccount.google.com/permissions पर जाकर RevYne को हटाएँ, फिर दोबारा जोड़ें। | needs native check |  |
+| `onb.notice.reconnect.title` | Please connect again | कृपया फिर से जोड़ें | needs native check |  |
+| `onb.notice.reconnect.body` | Your Google connection expired. | आपका Google जुड़ाव खत्म हो गया। | needs native check |  |
+| `onb.connect.button` | Connect Google Business Profile | Google Business Profile जोड़ें | needs native check |  |
+| `onb.connect.different` | Connect a different account | दूसरा अकाउंट जोड़ें | needs native check |  |
+| `onb.checkAgain` | Check again | फिर जाँचें | needs native check |  |
+| `onb.copy` | Copy | कॉपी | needs native check |  |
+| `onb.linkCopied` | Link copied | लिंक कॉपी हो गया | needs native check |  |
+| `editor.toast.sent` | Sent to Google. It can take a few minutes to show. | Google को भेज दिया गया। दिखने में कुछ मिनट लग सकते हैं। | needs native check |  |
+| `editor.toast.failed` | Could not update right now. Please try again. | अभी अपडेट नहीं हो पाया। कृपया फिर कोशिश करें। | needs native check |  |
+| `editor.update` | Update on Google | Google पर अपडेट करें | needs native check |  |
+| `editor.confirm.title` | Update your Google profile? | अपनी Google प्रोफ़ाइल अपडेट करें? | needs native check |  |
+| `editor.confirm.body` | Customers will see this on Google Search and Maps. Google may take a few minutes, or review the change first. | ग्राहक इसे Google Search और Maps पर देखेंगे। Google को कुछ मिनट लग सकते हैं, या वह पहले बदलाव की जाँच कर सकता है। | needs native check |  |
+| `editor.confirm.action` | Update | अपडेट करें | needs native check |  |
+| `editor.desc.title` | Business description | बिज़नेस का विवरण | needs native check |  |
+| `editor.desc.sub` | What you do and who you serve. No links or offers — Google removes those. | आप क्या करते हैं और किनकी सेवा करते हैं। कोई लिंक या ऑफ़र नहीं, Google उन्हें हटा देता है। | needs native check |  |
+| `editor.desc.improve` | Improve with AI | AI से बेहतर बनाएँ | needs native check |  |
+| `editor.desc.write` | Write with AI | AI से लिखवाएँ | needs native check |  |
+| `editor.desc.placeholder` | We make… | हम बनाते हैं… | needs native check |  |
+| `editor.phone.title` | Phone number | फ़ोन नंबर | needs native check |  |
+| `editor.phone.sub` | The number customers call from Google. | वह नंबर जिस पर ग्राहक Google से कॉल करते हैं। | needs native check |  |
+| `editor.website.sub` | Your website, or a social media page like Instagram or Facebook. | आपकी वेबसाइट, या Instagram या Facebook जैसा सोशल मीडिया पेज। | needs native check |  |
+| `editor.hours.subSplit` | Your Google hours have breaks in some days. Saving here sets one opening time per day. | आपके Google समय में कुछ दिन बीच में ब्रेक है। यहाँ सेव करने पर हर दिन का एक ही खुलने का समय बनेगा। | needs native check |  |
+| `editor.hours.sub` | Turn a day off to show it as closed. | किसी दिन को बंद दिखाने के लिए उसे बंद करें। | needs native check |  |
+| `editor.hours.openOn` | Open on {day} | {day} को खुला | needs native check |  |
+| `editor.hours.copyMonday` | Copy Monday to other open days | सोमवार का समय बाकी खुले दिनों में कॉपी करें | needs native check |  |
+| `editor.holiday.title` | Holiday hours | छुट्टी के दिनों का समय | needs native check |  |
+| `editor.holiday.sub` | Festivals and holidays when you close or keep different hours. Google shows these instead of your usual hours. | त्योहार और छुट्टियाँ जब आप बंद रहते हैं या अलग समय रखते हैं। Google आपके आम समय की जगह यह दिखाता है। | needs native check |  |
+| `editor.holiday.none` | No holiday hours set. | छुट्टी का कोई समय तय नहीं है। | needs native check |  |
+| `editor.holiday.remove` | Remove | हटाएँ | needs native check |  |
+| `editor.holiday.open` | Open | खुला | needs native check |  |
+| `editor.holiday.addDate` | Add a date | तारीख़ जोड़ें | needs native check |  |
+| `poster.title` | Make an image | इमेज बनाएँ | needs native check |  |
+| `poster.intro` | For your Google post. For the Photos tab, use real photos of your place instead; Google asks for photos you took yourself, without added text. | आपकी Google पोस्ट के लिए। Photos टैब के लिए अपनी जगह की असली फ़ोटो इस्तेमाल करें; Google उन फ़ोटो को चाहता है जो आपने खुद खींची हों, बिना जोड़े हुए लिखे शब्दों के। | needs native check |  |
+| `poster.previewAlt` | Poster preview | पोस्टर का प्रीव्यू | needs native check |  |
+| `poster.tpl.classic` | Classic | क्लासिक | needs native check |  |
+| `poster.tpl.bold` | Bold | बोल्ड | needs native check |  |
+| `poster.tpl.photo` | Photo | फ़ोटो | needs native check |  |
+| `poster.tpl.light` | Light | हल्का | needs native check |  |
+| `poster.needsPhoto` | Add a photo below to use the full-photo look (without one it shows a plain violet background). | पूरी फ़ोटो वाला रूप पाने के लिए नीचे फ़ोटो जोड़ें (फ़ोटो न हो तो सादा बैंगनी बैकग्राउंड दिखता है)। | needs native check |  |
+| `poster.headlinePlaceholder` | Headline (optional), in your own words | हेडलाइन (ज़रूरी नहीं), अपने शब्दों में | needs native check |  |
+| `poster.changeLogo` | Change logo | लोगो बदलें | needs native check |  |
+| `poster.addLogo` | Add logo | लोगो जोड़ें | needs native check |  |
+| `poster.removeLogo` | Remove logo | लोगो हटाएँ | needs native check |  |
+| `poster.changePhoto` | Change photo | फ़ोटो बदलें | needs native check |  |
+| `poster.addPhoto` | Add photo | फ़ोटो जोड़ें | needs native check |  |
+| `poster.removePhoto` | Remove photo | फ़ोटो हटाएँ | needs native check |  |
+| `poster.showQr` | Show the review QR code | रिव्यू का QR कोड दिखाएँ | needs native check |  |
+| `poster.showPhone` | Show my phone number on the image | इमेज पर मेरा फ़ोन नंबर दिखाएँ | needs native check |  |
+| `poster.use` | Use this image | यह इमेज इस्तेमाल करें | needs native check |  |
+| `poster.readFailed` | Could not read that picture. Try a JPG or PNG. | वह तस्वीर पढ़ नहीं पाए। JPG या PNG आज़माएँ। | needs native check |  |
+| `app.skipToContent` | Skip to content | सीधे सामग्री पर जाएँ | needs native check |  |
+| `app.mainTabs` | Main tabs | मुख्य टैब | needs native check |  |
+| `app.mainMenu` | Main menu | मुख्य मेन्यू | needs native check |  |
+| `app.loadError.title` | Couldn't load your account | आपका अकाउंट नहीं खुल पाया | needs native check |  |
+| `app.loadError.body` | Check your internet connection and try again. | अपना इंटरनेट जाँचें और फिर कोशिश करें। | needs native check |  |

@@ -16,7 +16,7 @@ import { usePostingTime } from '../lib/postingTimeStore';
 import { SLOTS } from '../lib/postingTime';
 import { billingHistory, filledCount, googleItems, planView, reviewPageItems, type FillItem } from '../lib/account';
 import { getLang, setLang, t, useLang, type Lang } from '../i18n';
-import { REPLY_TONES, REVIEW_LANGUAGES } from '../lib/options';
+import { REPLY_TONES, REVIEW_LANGUAGES, reviewLangName, toneName } from '../lib/options';
 
 const ReplySettingsSheet = lazy(() => import('../components/ReplySettings'));
 const HelpSheet = lazy(() => import('../components/HelpSheet'));
@@ -66,7 +66,7 @@ export default function AccountScreen() {
     try {
       await api.setProfilePhoto(blob);
       invalidate('photo');
-      toast(blob === 'google' ? 'Using your Google photo.' : 'Profile photo updated.');
+      toast(blob === 'google' ? t('account.toast.googlePhoto') : t('account.toast.photoUpdated'));
     } catch (e) {
       toast((e as Error).message);
     }
@@ -87,14 +87,14 @@ export default function AccountScreen() {
   const profileCard = (
       <Card>
         <div className="row" style={{ gap: 16 }}>
-          <button onClick={() => setSheet('photo')} style={{ position: 'relative' }} aria-label="Change profile photo">
+          <button onClick={() => setSheet('photo')} style={{ position: 'relative' }} aria-label={t('account.changePhotoAria')}>
             <UserAvatar size={60} />
             <span style={{ position: 'absolute', right: -2, bottom: -2, width: 24, height: 24, borderRadius: '50%', background: 'var(--violet)', border: '2px solid #fff', display: 'grid', placeItems: 'center', color: '#fff' }}>
               <Icon name="photo_camera" fill size={13} />
             </span>
           </button>
           <div className="grow" style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)' }}>{(user.user_metadata?.full_name as string) ?? 'Your account'}</div>
+            <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)' }}>{(user.user_metadata?.full_name as string) ?? t('nav.yourAccount')}</div>
             <div className="muted ellipsis">{user.email}</div>
             {plan && <div style={{ marginTop: 6 }}><StatusPill label={plan.name} bg="var(--violet50)" fg="var(--violet700)" /></div>}
           </div>
@@ -108,18 +108,18 @@ export default function AccountScreen() {
   ];
   const accountRows = [
     <Row icon="logout" label={t('nav.signOut')} onClick={() => supabase.auth.signOut()} />,
-    <Row icon="delete" label={deleting ? 'Deleting…' : t('account.deleteAccount')} color="var(--danger)" onClick={deleting ? undefined : () => setDialog('delete')} />,
+    <Row icon="delete" label={deleting ? t('account.deleting') : t('account.deleteAccount')} color="var(--danger)" onClick={deleting ? undefined : () => setDialog('delete')} />,
   ];
   const footer = (
     <>
       <div style={{ display: 'flex', justifyContent: 'center' }}><BrandMark size={22} /></div>
-      <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', marginTop: 6 }}>Made by Vistrow Technologies</div>
+      <div className="muted" style={{ textAlign: 'center', fontSize: 'var(--fs-chip)', marginTop: 6 }}>{t('account.madeBy')}</div>
     </>
   );
 
   const layout = wide ? (
     <div className="acct-split">
-      <nav className="acct-nav" aria-label="Account sections">
+      <nav className="acct-nav" aria-label={t('account.sectionsAria')}>
         {SECTIONS.map(([id, icon, label]) => (
           <button key={id} className={`acct-nav-item${section === id ? ' on' : ''}`} aria-current={section === id ? 'page' : undefined} onClick={() => s.go('account', `section=${id}`)}>
             <Icon name={icon} fill={section === id} />
@@ -140,7 +140,7 @@ export default function AccountScreen() {
         {section === 'preferences' && (
           <>
             <h2 className="h-small">{t('nav.preferences')}</h2>
-            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>What RevYne uses for your review page, AI drafts and Google profile.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{t('account.prefsIntro')}</div>
             <Gap h={20} />
             <PreferencesPanel />
           </>
@@ -155,7 +155,7 @@ export default function AccountScreen() {
         {section === 'appearance' && (
           <>
             <h2 className="h-small">{t('account.appearance')}</h2>
-            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{t('account.appearanceIntro')}</div>
             <Gap h={16} />
             <ThemeList onPick={(id) => s.setPalette(id)} />
             <Gap h={24} />
@@ -194,7 +194,7 @@ export default function AccountScreen() {
           <Row icon="storefront" label={b.name} value={b.city ?? undefined} />,
           <Row icon="description" label={t('account.monthlyReports')} onClick={() => s.go('report')} />,
           <Row icon="bookmarks" label={t('nav.replyTemplates')} onClick={() => s.go('templates')} />,
-          <Row icon="palette" label={t('account.appColour')} value={current.name} onClick={() => setSheet('theme')} />,
+          <Row icon="palette" label={t('account.appColour')} value={t(`theme.${current.id}`)} onClick={() => setSheet('theme')} />,
           <Row icon="language" label={t('account.appLanguage')} value={t(getLang() === 'hi' ? 'lang.hindi' : 'lang.english')} onClick={() => setSheet('lang')} />,
           <Row icon="history" label={t('nav.activityLog')} onClick={() => s.go('activity')} />,
           <Row icon="notifications" label={t('account.notifications')} onClick={() => s.go('notifications')} />,
@@ -221,7 +221,7 @@ export default function AccountScreen() {
 
   return (
     <div className={`page${wide ? ' account-page' : ''}`} style={wide ? undefined : { maxWidth: 680 }}>
-      <h1 className="h-medium">Account</h1>
+      <h1 className="h-medium">{t('nav.account')}</h1>
       {wide && <Gap h={24} />}
       {layout}
 
@@ -238,7 +238,7 @@ export default function AccountScreen() {
             const { blob } = await api.shrinkImage(new File([f], f.name, { type: 'image/jpeg' }), 512);
             await changePhoto(blob);
           } catch {
-            toast('Could not change the photo right now. Please try again.');
+            toast(t('account.toast.photoFailed'));
           }
         }}
       />
@@ -250,10 +250,10 @@ export default function AccountScreen() {
       )}
 
       {sheet === 'photo' && (
-        <Sheet label="Profile photo" onClose={() => setSheet(null)}>
-          <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)', marginBottom: 8 }}>Profile photo</div>
-          <Row icon="photo_library" label="Choose a photo" onClick={() => { setSheet(null); file.current?.click(); }} />
-          {google && usingOwn && <Row icon="account_circle" label="Use my Google photo" onClick={() => { setSheet(null); changePhoto('google'); }} />}
+        <Sheet label={t('account.photoTitle')} onClose={() => setSheet(null)}>
+          <div style={{ fontWeight: 800, fontSize: 'var(--fs-section)', marginBottom: 8 }}>{t('account.photoTitle')}</div>
+          <Row icon="photo_library" label={t('account.choosePhoto')} onClick={() => { setSheet(null); file.current?.click(); }} />
+          {google && usingOwn && <Row icon="account_circle" label={t('account.useGooglePhoto')} onClick={() => { setSheet(null); changePhoto('google'); }} />}
         </Sheet>
       )}
 
@@ -273,9 +273,9 @@ export default function AccountScreen() {
       )}
 
       {sheet === 'theme' && (
-        <Sheet label="App colour" onClose={() => setSheet(null)}>
+        <Sheet label={t('account.appColour')} onClose={() => setSheet(null)}>
           <h2 className="h-small">{t('account.appColour')}</h2>
-          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Choose the look of your RevYne. Only changes this browser.</div>
+          <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{t('account.appearanceIntro')}</div>
           <Gap h={16} />
           <ThemeList onPick={(id) => { setSheet(null); s.setPalette(id); }} />
         </Sheet>
@@ -283,9 +283,9 @@ export default function AccountScreen() {
 
       {dialog === 'delete' && (
         <ConfirmDialog
-          title="Delete your account?"
-          body={DELETE_SUMMARY}
-          action="Delete forever"
+          title={t('account.deleteConfirm.title')}
+          body={t('account.deleteConfirm.body')}
+          action={t('account.deleteConfirm.action')}
           danger
           onCancel={() => setDialog(null)}
           onConfirm={async () => {
@@ -294,7 +294,7 @@ export default function AccountScreen() {
             try {
               await api.deleteAccount();
             } catch (e) {
-              toast((e as Error).message || 'Could not delete your account. Please try again.');
+              toast((e as Error).message || t('account.toast.deleteFailed'));
               setDeleting(false);
             }
           }}
@@ -332,7 +332,7 @@ function ThemeList({ onPick }: { onPick: (id: string) => void }) {
             <span style={{ width: 64, height: 44, borderRadius: 12, background: gradientOf(p), padding: 7, display: 'flex', alignItems: 'flex-end' }}>
               <span style={{ width: 26, height: 8, borderRadius: 4, background: '#fff' }} />
             </span>
-            <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{p.name}</span>
+            <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t(`theme.${p.id}`)}</span>
             {[p.shade100, p.primary, p.shade700].map((c, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: '50%', background: c, marginLeft: 4 }} />)}
             <Icon name={on ? 'check_circle' : 'radio_button_unchecked'} fill={on} color={on ? p.primary : 'var(--line)'} style={{ marginLeft: 8 }} />
           </button>
@@ -345,10 +345,11 @@ function ThemeList({ onPick }: { onPick: (id: string) => void }) {
 /** Products, reply tone and review languages (the only columns owners edit directly).
  *  Also opened from Get Reviews on desktop. */
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  useLang();
   const [busy, setBusy] = useState(false);
   return (
-    <Sheet label="Business settings" onClose={() => !busy && onClose()}>
-      <h2 className="h-small">Business settings</h2>
+    <Sheet label={t('account.settings.title')} onClose={() => !busy && onClose()}>
+      <h2 className="h-small">{t('account.settings.title')}</h2>
       <Gap h={24} />
       <BusinessSettingsForm onSaved={onClose} onBusy={setBusy} />
     </Sheet>
@@ -356,6 +357,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
 }
 
 function BusinessSettingsForm({ onSaved, onBusy, hideTone }: { onSaved: () => void; onBusy?: (b: boolean) => void; hideTone?: boolean }) {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const [products, setProducts] = useState(b.products);
@@ -375,7 +377,7 @@ function BusinessSettingsForm({ onSaved, onBusy, hideTone }: { onSaved: () => vo
       setLanguages={setLanguages}
       error={null}
       busy={busy}
-      saveLabel="Save changes"
+      saveLabel={t('account.settings.saveChanges')}
       onSave={async () => {
         setBusy(true);
         try {
@@ -385,7 +387,7 @@ function BusinessSettingsForm({ onSaved, onBusy, hideTone }: { onSaved: () => vo
           onSaved();
         } catch {
           setBusy(false);
-          toast('Could not save. Check your connection.');
+          toast(t('account.settings.saveFailed'));
         }
       }}
     />
@@ -394,8 +396,8 @@ function BusinessSettingsForm({ onSaved, onBusy, hideTone }: { onSaved: () => vo
 
 // ── Step 6: Preferences, plan, delete ──────────────────────────────────────────
 
-const toneLabel = (v: string) => REPLY_TONES.find(([id]) => id === v)?.[1] ?? v;
-const langLabel = (c: string) => REVIEW_LANGUAGES.find(([id]) => id === c)?.[1] ?? c;
+const toneLabel = (v: string) => toneName(v, REPLY_TONES.find(([id]) => id === v)?.[1] ?? v);
+const langLabel = (c: string) => reviewLangName(c, REVIEW_LANGUAGES.find(([id]) => id === c)?.[1] ?? c);
 
 function FillRows({ items }: { items: FillItem[] }) {
   return (
@@ -403,7 +405,7 @@ function FillRows({ items }: { items: FillItem[] }) {
       {items.map((i) => (
         <div key={i.key} className="pref-row">
           <span className="pref-label">{i.label}</span>
-          <span className={`pref-value${i.filled ? '' : ' empty'}`}>{i.filled ? i.value : 'Not added yet'}</span>
+          <span className={`pref-value${i.filled ? '' : ' empty'}`}>{i.filled ? i.value : t('kit.notAdded')}</span>
         </div>
       ))}
     </div>
@@ -412,6 +414,7 @@ function FillRows({ items }: { items: FillItem[] }) {
 
 /** Spec 9: accordions with fill counters, counted from real data only. */
 function PreferencesPanel() {
+  useLang();
   const s = useStore();
   const b = useBusiness();
   const profile = useProfile();
@@ -423,47 +426,47 @@ function PreferencesPanel() {
   const google = profile.data ? googleItems(profile.data.profile) : null;
   return (
     <div className="col" style={{ gap: 12 }}>
-      <FillSection icon="qr_code_2" title="Review page" description="What customers pick from, and the languages and tone of their AI draft" done={filledCount(review)} total={review.length}>
+      <FillSection icon="qr_code_2" title={t('account.pref.review.title')} description={t('account.pref.review.desc')} done={filledCount(review)} total={review.length}>
         {/* Pencil, then a tick to save or a cross to cancel: the tone saves on its own (SCREEN_BRIEF Preferences). */}
         <FieldCard
           icon="chat_bubble"
-          label="Reply tone"
+          label={t('account.replyTone')}
           value={b.replyTone}
-          options={REPLY_TONES.map(([v, l]) => ({ value: v, label: l }))}
+          options={REPLY_TONES.map(([v, l]) => ({ value: v, label: toneName(v, l) }))}
           onSave={async (v) => {
             await api.updatePreferences(b.id, { products: b.products, reviewLanguages: b.reviewLanguages, replyTone: v });
             invalidate('business');
-            toast('Reply tone saved.');
+            toast(t('account.toast.toneSaved'));
           }}
         />
         <Gap h={12} />
-        <BusinessSettingsForm hideTone key={b.id + b.products.join('|') + b.replyTone + b.reviewLanguages.join('|')} onSaved={() => toast('Saved.')} />
+        <BusinessSettingsForm hideTone key={b.id + b.products.join('|') + b.replyTone + b.reviewLanguages.join('|')} onSaved={() => toast(t('account.toast.saved'))} />
       </FillSection>
-      <FillSection icon="schedule_send" title="Posting" description="The time Schedule starts with in Create post" done={slot === 'none' ? 0 : 1} total={1}>
+      <FillSection icon="schedule_send" title={t('account.pref.posting.title')} description={t('account.pref.posting.desc')} done={slot === 'none' ? 0 : 1} total={1}>
         <FieldCard
           icon="event_available"
-          label="Posting time"
+          label={t('account.pref.postingTime')}
           value={slot}
-          options={SLOTS.map((x) => ({ value: x.value, label: x.label }))}
+          options={SLOTS.map((x) => ({ value: x.value, label: t(`slot.${x.value}`) }))}
           onSave={async (v) => {
             setSlot(v as typeof slot);
-            toast(v === 'none' ? 'No preferred posting time.' : 'Posting time saved. Nothing is posted by itself; you still confirm every post.');
+            toast(v === 'none' ? t('account.toast.noPostingTime') : t('account.toast.postingTimeSaved'));
           }}
         />
       </FillSection>
-      <FillSection icon="campaign" title="Festival posts" description="Greeting drafts before the festivals you choose" done={religions.length} total={6} unit="on">
+      <FillSection icon="campaign" title={t('account.pref.festival.title')} description={t('account.pref.festival.desc')} done={religions.length} total={6} unit="on">
         <FestivalToggles />
       </FillSection>
       {b.isVerified && (google ? (
-        <FillSection icon="storefront" title="Google profile basics" description="What customers see first on Google" done={filledCount(google)} total={google.length}>
+        <FillSection icon="storefront" title={t('account.pref.googleBasics.title')} description={t('account.pref.googleBasics.desc')} done={filledCount(google)} total={google.length}>
           <FillRows items={google} />
           <Gap h={12} />
-          <button className="tbtn" onClick={() => s.go('google')}><Icon name="edit" />Edit on the Google profile page</button>
+          <button className="tbtn" onClick={() => s.go('google')}><Icon name="edit" />{t('account.pref.editOnGoogle')}</button>
         </FillSection>
       ) : (
-        <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{profile.error ? "Couldn't load your Google profile." : 'Loading your Google profile…'}</div></Card>
+        <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{profile.error ? t('account.pref.googleLoadError') : t('account.pref.googleLoading')}</div></Card>
       ))}
-      <Group rows={[<Row icon="auto_awesome" label="AI reply length & language" value="By rating" onClick={() => setReplyOpen(true)} />]} />
+      <Group rows={[<Row icon="auto_awesome" label={t('account.pref.aiReply')} value={t('account.pref.byRating')} onClick={() => setReplyOpen(true)} />]} />
       {replyOpen && (
         <Suspense fallback={null}>
           <ReplySettingsSheet onClose={() => setReplyOpen(false)} />
@@ -475,9 +478,10 @@ function PreferencesPanel() {
 
 /** RevYne's own subscriptions row; no prices or refund terms are invented here. */
 function PlanPanel() {
+  useLang();
   const sub = useSubscription();
   if (sub.data === undefined) {
-    return <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{sub.error ? "Couldn't load your plan. Check your connection." : 'Loading your plan…'}</div></Card>;
+    return <Card className="flat"><div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{sub.error ? t('plan.loadError') : t('plan.loading')}</div></Card>;
   }
   const v = planView(sub.data, new Date());
   const tone = { ok: ['var(--success-soft)', 'var(--success)'], warn: ['var(--amber-soft)', 'var(--amber-ink)'], bad: ['var(--danger-soft)', 'var(--danger)'], neutral: ['var(--violet50)', 'var(--violet700)'] }[v.tone];
@@ -496,12 +500,12 @@ function PlanPanel() {
         {v.manageUrl && (
           <>
             <Gap h={12} />
-            <a className="btn-card" href={v.manageUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />Cancel or change in Google Play</a>
+            <a className="btn-card" href={v.manageUrl} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />{t('plan.cancelInPlay')}</a>
           </>
         )}
       </Card>
       <Card>
-        <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Billing history</div>
+        <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('plan.billingHistory')}</div>
         {bill.lines.map((l) => <div key={l} className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>{l}</div>)}
         {bill.url && <a className="tbtn" style={{ marginTop: 8 }} href={bill.url} target="_blank" rel="noopener noreferrer"><Icon name="open_in_new" />{bill.linkLabel}</a>}
       </Card>
@@ -510,8 +514,8 @@ function PlanPanel() {
           <div className="row" style={{ gap: 12 }}>
             <span className="kit-fill-icon"><Icon name="schedule_send" size={22} /></span>
             <div className="grow">
-              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Plans coming soon</div>
-              <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>Paid plans are not available yet and no price is set. Everything in RevYne works on the free plan for now. You will see any price here before you pay anything.</div>
+              <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('plan.comingSoon.title')}</div>
+              <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 2 }}>{t('plan.comingSoon.body')}</div>
             </div>
           </div>
         </Card>
@@ -520,16 +524,15 @@ function PlanPanel() {
   );
 }
 
-const DELETE_SUMMARY = "This permanently deletes your RevYne account and business, including your review page, its visits, private messages, review requests, scheduled posts, reply templates, notifications and photos stored in RevYne, and removes RevYne's access to your Google profile. Reviews, posts and photos already on Google stay on Google. This cannot be undone.";
-
 /** What account deletion removes (matches the account-delete function and the table cascades). */
 function DeleteInfo() {
-  const gone = ['Your RevYne account and profile photo', 'Your business, review page and QR link (the QR stops working)', 'Review page visits and private messages from customers', 'Review requests, scheduled posts, reply templates and notifications', 'Photos stored in RevYne', "RevYne's access to your Google profile"];
+  useLang();
+  const gone = ['account', 'business', 'visits', 'requests', 'photos', 'access'].map((k) => t(`account.deleteInfo.${k}`));
   return (
     <Card className="flat">
-      <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>Deleting your account removes</div>
+      <div style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{t('account.deleteInfo.title')}</div>
       <ul className="delete-list">{gone.map((g) => <li key={g}>{g}</li>)}</ul>
-      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>Reviews, posts and photos already on Google stay on Google; RevYne can't remove them. Deletion can't be undone.</div>
+      <div className="muted" style={{ fontSize: 'var(--fs-body)' }}>{t('account.deleteInfo.note')}</div>
     </Card>
   );
 }

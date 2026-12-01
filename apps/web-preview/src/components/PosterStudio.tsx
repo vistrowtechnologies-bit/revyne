@@ -5,10 +5,12 @@ import { useBusiness } from '../store';
 import { reviewLink } from '../lib/supabase';
 import { Gap, Icon, SelectChip, Sheet, useToast } from '../ui';
 import { loadImg, PosterImage, renderPoster } from '../lib/posters/render';
+import { t, useLang } from '../i18n';
 import { Img, PosterData, TemplateId, TEMPLATES } from '../lib/posters/templates';
 import '../styles.posters.css';
 
 export default function PosterStudio({ initialHeadline = '', onUse, onClose }: { initialHeadline?: string; onUse: (img: PosterImage) => void; onClose: () => void }) {
+  useLang();
   const b = useBusiness();
   const toast = useToast();
   const [tpl, setTpl] = useState<TemplateId>('classic');
@@ -70,47 +72,47 @@ export default function PosterStudio({ initialHeadline = '', onUse, onClose }: {
     try {
       set(await loadImg(f));
     } catch {
-      toast('Could not read that picture. Try a JPG or PNG.');
+      toast(t('poster.readFailed'));
     }
   };
 
   return (
-    <Sheet label="Make an image" onClose={onClose}>
+    <Sheet label={t('poster.title')} onClose={onClose}>
       <div>
-          <h2 className="h-medium" style={{ margin: 0 }}>Make an image</h2>
+          <h2 className="h-medium" style={{ margin: 0 }}>{t('poster.title')}</h2>
           <div className="muted" style={{ fontSize: 'var(--fs-body)', marginTop: 4 }}>
-            For your Google post. For the Photos tab, use real photos of your place instead; Google asks for photos you took yourself, without added text.
+            {t('poster.intro')}
           </div>
           <Gap h={12} />
           <div className="poster-preview">
-            {out && <img src={out.url} alt="Poster preview" style={{ opacity: busy ? 0.5 : 1 }} />}
+            {out && <img src={out.url} alt={t('poster.previewAlt')} style={{ opacity: busy ? 0.5 : 1 }} />}
             {busy && <span className="spinner poster-spin" />}
           </div>
           {err && <div className="poster-err">{err}</div>}
           <Gap h={12} />
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            {TEMPLATES.map((t) => <SelectChip key={t.id} label={t.label} selected={tpl === t.id} onClick={() => setTpl(t.id)} />)}
+            {TEMPLATES.map((tp) => <SelectChip key={tp.id} label={t(`poster.tpl.${tp.id}`)} selected={tpl === tp.id} onClick={() => setTpl(tp.id)} />)}
           </div>
-          {needsPhoto && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>Add a photo below to use the full-photo look (without one it shows a plain violet background).</div>}
+          {needsPhoto && <div className="muted" style={{ fontSize: 'var(--fs-chip)', marginTop: 6 }}>{t('poster.needsPhoto')}</div>}
           <Gap h={12} />
-          <input className="input" value={headline} maxLength={120} onChange={(e) => setHeadline(e.target.value)} placeholder="Headline (optional), in your own words" />
+          <input className="input" value={headline} maxLength={120} onChange={(e) => setHeadline(e.target.value)} placeholder={t('poster.headlinePlaceholder')} />
           <div className="counter">{headline.length}/120</div>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-            <button className="tbtn" onClick={() => logoIn.current?.click()}><Icon name="add_photo_alternate" />{logo ? 'Change logo' : 'Add logo'}</button>
-            {logo && <button className="tbtn danger" onClick={() => setLogo(null)}>Remove logo</button>}
-            <button className="tbtn" onClick={() => photoIn.current?.click()}><Icon name="photo_camera" />{photo ? 'Change photo' : 'Add photo'}</button>
-            {photo && <button className="tbtn danger" onClick={() => setPhoto(null)}>Remove photo</button>}
+            <button className="tbtn" onClick={() => logoIn.current?.click()}><Icon name="add_photo_alternate" />{logo ? t('poster.changeLogo') : t('poster.addLogo')}</button>
+            {logo && <button className="tbtn danger" onClick={() => setLogo(null)}>{t('poster.removeLogo')}</button>}
+            <button className="tbtn" onClick={() => photoIn.current?.click()}><Icon name="photo_camera" />{photo ? t('poster.changePhoto') : t('poster.addPhoto')}</button>
+            {photo && <button className="tbtn danger" onClick={() => setPhoto(null)}>{t('poster.removePhoto')}</button>}
           </div>
           <input ref={logoIn} type="file" accept="image/jpeg,image/png" hidden onChange={pick(setLogo)} />
           <input ref={photoIn} type="file" accept="image/jpeg,image/png" hidden onChange={pick(setPhoto)} />
-          <label className="poster-check"><input type="checkbox" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />Show the review QR code</label>
+          <label className="poster-check"><input type="checkbox" checked={showQr} onChange={(e) => setShowQr(e.target.checked)} />{t('poster.showQr')}</label>
           {phone && (
-            <label className="poster-check"><input type="checkbox" checked={showPhone} onChange={(e) => setShowPhone(e.target.checked)} />Show my phone number on the image</label>
+            <label className="poster-check"><input type="checkbox" checked={showPhone} onChange={(e) => setShowPhone(e.target.checked)} />{t('poster.showPhone')}</label>
           )}
           <Gap h={16} />
           <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
-            <button className="tbtn" onClick={onClose}>Cancel</button>
-            <button className="poster-use" disabled={!out || busy || !!err} onClick={() => { if (out) { kept.current = true; onUse(out); } }}>Use this image</button>
+            <button className="tbtn" onClick={onClose}>{t('common.cancel')}</button>
+            <button className="poster-use" disabled={!out || busy || !!err} onClick={() => { if (out) { kept.current = true; onUse(out); } }}>{t('poster.use')}</button>
           </div>
       </div>
     </Sheet>

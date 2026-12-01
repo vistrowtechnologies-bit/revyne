@@ -7,6 +7,7 @@ import { invalidate, useQuery } from '../lib/query';
 import * as api from '../lib/api';
 import { connectGoogleProfile, GoogleCancelled } from '../lib/google';
 import { t, tn, useLang } from '../i18n';
+import { scoreLabel, scoreTip } from '../lib/scoreText';
 import { Card, ConfirmDialog, EmptyState, Gap, GradientCard, Icon, IconTile, ScoreRing, SectionHeader, Sheet, StatusPill, useToast } from '../ui';
 import { CardLoading } from '../widgets';
 import { ReconnectButton, isReconnect } from '../components/ReconnectGoogle';
@@ -247,14 +248,14 @@ function ProfilePanel({ onEdit }: { onEdit: (k: EditorKind) => void }) {
         <>
           <Gap h={16} />
           <hr className="divider" />
-          {shown.map((t) => (
-            <button key={t.key} className="row" disabled={t.action === 'none'} onClick={() => act(t.action)} style={{ width: '100%', padding: '10px 0', textAlign: 'left', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ padding: '3px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 'var(--fs-chip)', borderRadius: 999 }}>+{t.max - t.earned}</span>
+          {shown.map((k) => (
+            <button key={k.key} className="row" disabled={k.action === 'none'} onClick={() => act(k.action)} style={{ width: '100%', padding: '10px 0', textAlign: 'left', alignItems: 'flex-start', gap: 12 }}>
+              <span style={{ padding: '3px 8px', background: 'var(--success-soft)', color: 'var(--success)', fontWeight: 800, fontSize: 'var(--fs-chip)', borderRadius: 999 }}>+{k.max - k.earned}</span>
               <div className="grow">
-                <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{t.label}</div>
-                {t.tip && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t.tip}</div>}
+                <div style={{ fontWeight: 700, fontSize: 'var(--fs-card-title)' }}>{scoreLabel(k)}</div>
+                {scoreTip(k) && <div className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{scoreTip(k)}</div>}
               </div>
-              {t.action !== 'none' && <Icon name="chevron_right" color="var(--muted)" />}
+              {k.action !== 'none' && <Icon name="chevron_right" color="var(--muted)" />}
             </button>
           ))}
           {tasks.length > 3 && (

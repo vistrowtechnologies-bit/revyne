@@ -77,7 +77,7 @@ export function Shell() {
   return (
     <div className="app">
       {/* Hash routes use "#/...", so a "#main" link would change the page; this button moves focus instead. */}
-      <button className="skip-link" onClick={() => main.current?.focus()}>Skip to content</button>
+      <button className="skip-link" onClick={() => main.current?.focus()}>{t('app.skipToContent')}</button>
       <Sidebar />
 
       <NotificationsPanel />
@@ -90,7 +90,7 @@ export function Shell() {
 
       {/* Tabs stay visible on pushed pages too (owner's choice, 27 Nov). The bar is phone-only (CSS). */}
       {(
-        <nav className="bottom-nav" aria-label="Main tabs">
+        <nav className="bottom-nav" aria-label={t('app.mainTabs')}>
           <div className="bar">
             {NAV.map((n) =>
               n.route === 'get-reviews' ? (
@@ -105,7 +105,7 @@ export function Shell() {
               ),
             )}
           </div>
-          <button className="fab" aria-label="Get Reviews" onClick={() => s.go('get-reviews')}>
+          <button className="fab" aria-label={t('nav.getReviews')} onClick={() => s.go('get-reviews')}>
             <Icon name="qr_code_2" />
           </button>
         </nav>
@@ -148,9 +148,9 @@ function Gate() {
       {business.data === undefined && business.error ? (
         <div className="page narrow" style={{ paddingTop: 80, textAlign: 'center' }}>
           <Icon name="cloud_off" size={48} color="var(--outline)" />
-          <h2 style={{ fontSize: 18, fontWeight: 700 }}>Couldn't load your account</h2>
-          <p className="muted">Check your internet connection and try again.</p>
-          <div style={{ maxWidth: 240, margin: '0 auto' }}><GradientButton label="Try again" onClick={business.reload} /></div>
+          <h2 style={{ fontSize: 18, fontWeight: 700 }}>{t('app.loadError.title')}</h2>
+          <p className="muted">{t('app.loadError.body')}</p>
+          <div style={{ maxWidth: 240, margin: '0 auto' }}><GradientButton label={t('common.tryAgain')} onClick={business.reload} /></div>
         </div>
       ) : business.data === undefined ? (
         <Splash />

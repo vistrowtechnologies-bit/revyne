@@ -2,27 +2,29 @@
 import { useActivity } from '../store';
 import { activityDisplay } from '../lib/api';
 import { clock, dayLabel } from '../lib/format';
+import { t, useLang } from '../i18n';
 import { Card, EmptyState, Gap, IconTile, SectionHeader } from '../ui';
 import { ListSkeleton, LoadError } from '../widgets';
 import { AppBar } from './AppBar';
 
 export default function ActivityScreen() {
+  useLang();
   const q = useActivity();
   let last: string | null = null;
   return (
     <>
-      <AppBar title="Activity log" maxWidth={680} />
+      <AppBar title={t('nav.activityLog')} maxWidth={680} />
       <div className="page pushed" style={{ maxWidth: 680 }}>
         <Gap h={8} />
         {q.error ? (
-          <LoadError title="Couldn't load activity" error={q.error} onRetry={q.reload} />
+          <LoadError title={t('activity.loadError')} error={q.error} onRetry={q.reload} />
         ) : !q.data ? (
-          <ListSkeleton rows={4} label="Loading activity" />
+          <ListSkeleton rows={4} label={t('activity.loading')} />
         ) : q.data.length === 0 ? (
-          <EmptyState icon="history" title="Nothing yet" body="Replies, profile edits, posts and photos you make through RevYne will be listed here." />
+          <EmptyState icon="history" title={t('activity.empty.title')} body={t('activity.empty.body')} />
         ) : (
           <>
-            <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 8px' }}>Everything changed on your Google profile through RevYne.</div>
+            <div className="muted" style={{ fontSize: 'var(--fs-body)', padding: '0 4px 8px' }}>{t('activity.intro')}</div>
             {q.data.map((e, i) => {
               const label = dayLabel(e.at);
               const head = label !== last;
