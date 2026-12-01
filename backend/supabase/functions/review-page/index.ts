@@ -16,6 +16,7 @@
 import { notifyUser } from "../_shared/fcm.ts";
 import { db, str } from "../_shared/http.ts";
 import { AiUnavailable, generateText } from "../_shared/openai.ts";
+import { notifyOwnerWhatsApp } from "../_shared/whatsapp_notify.ts";
 import { buildReviewPrompt, REVIEW_LANGUAGES } from "../_shared/review_prompt.ts";
 
 const LIMITS = {
@@ -215,6 +216,8 @@ Deno.serve(async (req) => {
           body: `${who}: “${message.length > 100 ? `${message.slice(0, 97)}…` : message}”`,
           route: "/reviews?tab=private",
         });
+        // Optional WhatsApp copy (off unless opted in and configured; never throws). The text is what the owner sees in the app.
+        await notifyOwnerWhatsApp(business.id, "private_feedback", { text: message });
         return reply({ ok: true });
       }
 

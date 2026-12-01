@@ -11,6 +11,7 @@ import { accessTokenFor } from "../_shared/gbp_auth.ts";
 import { listReviews } from "../_shared/google.ts";
 import { db, json } from "../_shared/http.ts";
 import { newReviews, reviewPushes } from "../_shared/review_alerts.ts";
+import { notifyOwnerWhatsApp } from "../_shared/whatsapp_notify.ts";
 
 type Watched = { id: string; owner_id: string; gbp_account: string; gbp_location: string; review_watch_at: string | null };
 
@@ -41,6 +42,8 @@ Deno.serve(async (req) => {
         await notifyUser(b.owner_id, { ...push, kind: "review" });
         alerts++;
       }
+      // Optional WhatsApp copy of the newest one (off unless the owner opted in and secrets are set; never throws).
+      if (fresh.length) await notifyOwnerWhatsApp(b.id, "new_review", { rating: fresh[fresh.length - 1].rating, text: fresh[fresh.length - 1].comment });
       if (watermark !== b.review_watch_at) {
         await db(`businesses?id=eq.${b.id}`, { method: "PATCH", body: JSON.stringify({ review_watch_at: watermark }) });
       }
