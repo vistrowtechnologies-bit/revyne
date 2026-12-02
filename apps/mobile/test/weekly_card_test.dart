@@ -14,8 +14,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 GoogleReview review(String id, {String? reply}) =>
     GoogleReview(id: id, rating: 5, comment: 'Nice', createdAt: DateTime(2026, 11, 20), reply: reply);
 
-ReviewRequest request(int daysAgo) =>
-    ReviewRequest(id: 'r$daysAgo', phone: '919800000000', country: 'IN', createdAt: DateTime.now().subtract(Duration(days: daysAgo)));
+// Up to 7 counts as "just now" (always this calendar week, whatever day the tests run); bigger numbers are days ago.
+ReviewRequest request(int daysAgo) => ReviewRequest(
+    id: 'r$daysAgo',
+    phone: '919800000000',
+    country: 'IN',
+    createdAt: DateTime.now().subtract(daysAgo <= 7 ? Duration(seconds: daysAgo) : Duration(days: daysAgo)));
 
 Widget host({
   required bool verified,
@@ -57,21 +61,21 @@ void main() {
     await tester.pumpWidget(host(
       verified: true,
       reviews: () async => GoogleReviewsPage(reviews: [review('a'), review('b'), review('c', reply: 'Thanks')]),
-      activity: () async => [ActivityEntry('reply_posted', null, DateTime.now().subtract(const Duration(days: 1)))],
+      activity: () async => [ActivityEntry('reply_posted', null, DateTime.now().subtract(const Duration(seconds: 1)))],
       requests: () async => [request(1), request(2), request(30)],
     ));
     await tester.pumpAndSettle();
     expect(find.text('0 of 4 done'), findsOneWidget);
-    expect(find.text('Last 7 days'), findsOneWidget);
+    expect(find.text('Mon to Sun'), findsOneWidget);
     expect(find.text('Targets'), findsOneWidget);
     expect(find.text('Reply to reviews'), findsOneWidget);
     expect(find.text('Ask customers for reviews'), findsOneWidget);
     expect(find.text('Add a photo'), findsOneWidget);
     expect(find.text("Approve this week's post"), findsOneWidget);
-    expect(find.text('1 of 3 replies in 7 days · 2 waiting'), findsOneWidget);
-    expect(find.text('2 of 5 requests sent in 7 days'), findsOneWidget);
-    expect(find.text('0 of 1 photo added in 7 days'), findsOneWidget);
-    expect(find.text('0 of 1 post approved in 7 days'), findsOneWidget);
+    expect(find.text('1 of 3 replies this week · 2 waiting'), findsOneWidget);
+    expect(find.text('2 of 5 requests sent this week'), findsOneWidget);
+    expect(find.text('0 of 1 photo added this week'), findsOneWidget);
+    expect(find.text('0 of 1 post approved this week'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(4));
     expect(bar(tester, 'reply').value, closeTo(1 / 3, 0.001));
     expect(bar(tester, 'ask').value, closeTo(0.4, 0.001));
@@ -106,8 +110,8 @@ void main() {
       verified: true,
       requests: () async => [for (var i = 0; i < 5; i++) request(1)],
       activity: () async => [
-        ActivityEntry('post_scheduled', null, DateTime.now().subtract(const Duration(days: 1))),
-        ActivityEntry('photo_added', null, DateTime.now().subtract(const Duration(days: 2))),
+        ActivityEntry('post_scheduled', 'update', DateTime.now().subtract(const Duration(seconds: 1))),
+        ActivityEntry('photo_added', null, DateTime.now().subtract(const Duration(seconds: 2))),
       ],
     ));
     await tester.pumpAndSettle();
@@ -179,7 +183,7 @@ void main() {
     expect(find.text('Checking…'), findsNWidgets(2));
     expect(find.textContaining('done so far'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('0 of 1 photo added in 7 days'), findsNothing);
+    expect(find.text('0 of 1 photo added this week'), findsNothing);
   });
 
   testWidgets('a failed load says so instead of staying on Checking', (tester) async {

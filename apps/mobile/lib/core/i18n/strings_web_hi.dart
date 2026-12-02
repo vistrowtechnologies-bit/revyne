@@ -481,6 +481,7 @@ const Map<String, String> webStringsHi = {
   'home.week.doneThisWeek': 'इस हफ़्ते {total} में से {done} हो गए',
   'home.week.hide': 'इस हफ़्ते छुपाएँ',
   'home.week.progress': 'इस हफ़्ते की प्रगति',
+  'home.week.range': 'सोम से रवि',
   'home.week.seeLeft': 'देखें क्या बाकी है',
   'home.week.targets': 'लक्ष्य',
   'home.week.title': 'इस हफ़्ते के काम',

@@ -54,9 +54,9 @@ void main() {
       expect(ts.map((t) => t.action).toList(), [WeeklyAction.reviewsGoogle, WeeklyAction.getReviews, WeeklyAction.photos, WeeklyAction.posts]);
     });
 
-    test('reply: counts reply_posted in 7 days, waiting reviews decide done', () {
+    test('reply: counts reply_posted this week, waiting reviews decide done', () {
       final t = task(weeklyTasks(input(waiting: 1, activity: [act('reply_posted', const Duration(days: 1)), act('reply_posted', const Duration(days: 2))])), WeeklyKey.reply);
-      expect(t.detail, '2 of 3 replies in 7 days · 1 waiting');
+      expect(t.detail, '2 of 3 replies this week · 1 waiting');
       expect(t.count, 2);
       expect(t.target, 3);
       expect(t.done, isFalse);
@@ -73,7 +73,7 @@ void main() {
 
     test('reply: singular wording when the target is 1', () {
       final t = task(weeklyTasks(input(waiting: 2, targets: const WeeklyTargets(reply: 1))), WeeklyKey.reply);
-      expect(t.detail, '0 of 1 reply in 7 days · 2 waiting');
+      expect(t.detail, '0 of 1 reply this week · 2 waiting');
     });
 
     test('reply: null while reviews or activity are loading', () {
@@ -91,11 +91,60 @@ void main() {
       expect(t.count, 0);
     });
 
-    test('boundary: exactly 7 days counts, 7 days and a second does not', () {
-      expect(task(weeklyTasks(input(activity: [act('photo_added', const Duration(days: 7))])), WeeklyKey.photo).count, 1);
-      expect(task(weeklyTasks(input(activity: [act('photo_added', const Duration(days: 7, seconds: 1))])), WeeklyKey.photo).count, 0);
-      expect(task(weeklyTasks(input(requests: [now.subtract(const Duration(days: 7))])), WeeklyKey.ask).count, 1);
-      expect(task(weeklyTasks(input(requests: [now.subtract(const Duration(days: 7, seconds: 1))])), WeeklyKey.ask).count, 0);
+    // `now` is Friday 27 Nov 2026 12:00; this week began Monday 23 Nov 00:00.
+    int photos(DateTime at) => task(weeklyTasks(input(activity: [WeeklyActivity('photo_added', at)])), WeeklyKey.photo).count!;
+    int asked(DateTime at) => task(weeklyTasks(input(requests: [at])), WeeklyKey.ask).count!;
+
+    test('boundary: Monday 00:00 counts, Sunday 23:59 of last week does not', () {
+      expect(photos(DateTime(2026, 11, 23)), 1);
+      expect(photos(DateTime(2026, 11, 22, 23, 59)), 0);
+      expect(photos(DateTime(2026, 11, 22, 23, 59, 59, 999)), 0);
+      expect(asked(DateTime(2026, 11, 23)), 1);
+      expect(asked(DateTime(2026, 11, 22, 23, 59)), 0);
+      for (final k in ['reply_posted', 'post_created', 'post_scheduled']) {
+        final key = k == 'reply_posted' ? WeeklyKey.reply : WeeklyKey.post;
+        int n(DateTime at) => task(weeklyTasks(input(waiting: 1, activity: [WeeklyActivity(k, at, 'update')])), key).count!;
+        expect(n(DateTime(2026, 11, 23)), 1, reason: k);
+        expect(n(DateTime(2026, 11, 22, 23, 59)), 0, reason: k);
+      }
+    });
+
+    test('boundary: today and a moment ago count', () {
+      expect(photos(now), 1);
+      expect(photos(now.subtract(const Duration(minutes: 5))), 1);
+      expect(photos(DateTime(2026, 11, 27)), 1);
+      expect(asked(now), 1);
+    });
+
+    test('boundary: 6 days ago counts only when it is on or after Monday', () {
+      // Friday now: 6 days ago is Saturday of last week, 4 days ago is Monday noon.
+      expect(photos(now.subtract(const Duration(days: 6))), 0);
+      expect(photos(now.subtract(const Duration(days: 4))), 1);
+      // Tuesday now (24 Nov 12:00): 6 days ago is last Wednesday (no), 1 day ago is Monday (yes).
+      final tue = DateTime(2026, 11, 24, 12);
+      int onTue(DateTime at) => weeklyTasks(WeeklyInput(now: tue, verified: true, reviewsWaiting: 0, requests: [at], activity: [WeeklyActivity('photo_added', at)]))
+          .where((t) => t.key == WeeklyKey.photo || t.key == WeeklyKey.ask)
+          .fold(0, (a, t) => a + t.count!);
+      expect(onTue(tue.subtract(const Duration(days: 6))), 0);
+      expect(onTue(tue.subtract(const Duration(days: 1))), 2);
+      expect(onTue(DateTime(2026, 11, 23, 0, 0)), 2);
+      expect(onTue(DateTime(2026, 11, 22, 23, 59)), 0);
+    });
+
+    test('week starts on Monday when now is a Sunday or a Monday', () {
+      final sun = DateTime(2026, 11, 29, 23, 30);
+      final mon = DateTime(2026, 11, 30, 0, 5);
+      expect(weekStart(sun), DateTime(2026, 11, 23));
+      expect(weekStart(mon), DateTime(2026, 11, 30));
+      WeeklyInput at(DateTime n, DateTime e) => WeeklyInput(now: n, verified: true, reviewsWaiting: 0, requests: [e], activity: const []);
+      expect(task(weeklyTasks(at(sun, DateTime(2026, 11, 23))), WeeklyKey.ask).count, 1);
+      expect(task(weeklyTasks(at(mon, DateTime(2026, 11, 29, 23, 59))), WeeklyKey.ask).count, 0);
+      expect(task(weeklyTasks(at(mon, DateTime(2026, 11, 30))), WeeklyKey.ask).count, 1);
+    });
+
+    test('weekStart is local midnight across a daylight-saving change', () {
+      expect(weekStart(DateTime(2026, 3, 11, 15)), DateTime(2026, 3, 9));
+      expect(weekStart(DateTime(2026, 11, 4, 9)), DateTime(2026, 11, 2));
     });
 
     test('boundary: an entry more than a minute in the future does not count', () {
@@ -103,15 +152,15 @@ void main() {
       expect(task(weeklyTasks(input(activity: [WeeklyActivity('photo_added', now.add(const Duration(minutes: 2)))])), WeeklyKey.photo).count, 0);
     });
 
-    test('ask: counts requests in the last 7 days against the target', () {
+    test('ask: counts requests this week against the target', () {
       final reqs = [now.subtract(const Duration(days: 1)), now.subtract(const Duration(days: 3)), now.subtract(const Duration(days: 20))];
       final t = task(weeklyTasks(input(requests: reqs)), WeeklyKey.ask);
-      expect(t.detail, '2 of 5 requests sent in 7 days');
+      expect(t.detail, '2 of 5 requests sent this week');
       expect(t.done, isFalse);
       final done = task(weeklyTasks(input(requests: reqs, targets: const WeeklyTargets(ask: 2))), WeeklyKey.ask);
       expect(done.done, isTrue);
-      expect(task(weeklyTasks(input(requests: const [])), WeeklyKey.ask).detail, '0 of 5 requests sent in 7 days');
-      expect(task(weeklyTasks(input(requests: const [], targets: const WeeklyTargets(ask: 1))), WeeklyKey.ask).detail, '0 of 1 request sent in 7 days');
+      expect(task(weeklyTasks(input(requests: const [])), WeeklyKey.ask).detail, '0 of 5 requests sent this week');
+      expect(task(weeklyTasks(input(requests: const [], targets: const WeeklyTargets(ask: 1))), WeeklyKey.ask).detail, '0 of 1 request sent this week');
     });
 
     test('ask: null while loading', () {
@@ -125,24 +174,24 @@ void main() {
       final t = task(weeklyTasks(input(activity: [act('photo_added', const Duration(days: 3)), act('photo_deleted', const Duration(days: 1))])), WeeklyKey.photo);
       expect(t.count, 1);
       expect(t.done, isTrue);
-      expect(t.detail, '1 of 1 photo added in 7 days');
+      expect(t.detail, '1 of 1 photo added this week');
       final none = task(weeklyTasks(input()), WeeklyKey.photo);
-      expect(none.detail, '0 of 1 photo added in 7 days');
+      expect(none.detail, '0 of 1 photo added this week');
       expect(none.done, isFalse);
-      expect(task(weeklyTasks(input(targets: const WeeklyTargets(photo: 3))), WeeklyKey.photo).detail, '0 of 3 photos added in 7 days');
+      expect(task(weeklyTasks(input(targets: const WeeklyTargets(photo: 3))), WeeklyKey.photo).detail, '0 of 3 photos added this week');
     });
 
     test('post: created or scheduled counts, deleted does not', () {
       final ts = weeklyTasks(input(activity: [
         act('post_created', const Duration(days: 2)),
-        act('post_scheduled', const Duration(days: 6)),
+        WeeklyActivity('post_scheduled', now.subtract(const Duration(days: 4)), 'update'),
         act('post_deleted', const Duration(days: 1)),
       ]));
       final t = task(ts, WeeklyKey.post);
       expect(t.count, 2);
-      expect(t.detail, '2 of 1 post approved in 7 days');
+      expect(t.detail, '2 of 1 post approved this week');
       expect(t.done, isTrue);
-      expect(task(weeklyTasks(input()), WeeklyKey.post).detail, '0 of 1 post approved in 7 days');
+      expect(task(weeklyTasks(input()), WeeklyKey.post).detail, '0 of 1 post approved this week');
     });
 
     test('photo and post: null while the activity log loads', () {
@@ -186,5 +235,36 @@ void main() {
     expect(unreadMessagesLine(0), isNull);
     expect(unreadMessagesLine(1), '1 unread private message');
     expect(unreadMessagesLine(2), '2 unread private messages');
+  });
+
+  group('approved posts this week', () {
+    WeeklyActivity a(String kind, {String? detail, Duration ago = const Duration(days: 1)}) => WeeklyActivity(kind, now.subtract(ago), detail);
+    int? posts(List<WeeklyActivity>? act) => task(weeklyTasks(input(activity: act)), WeeklyKey.post).count;
+
+    test('created by hand counts 1', () => expect(posts([a('post_created', detail: 'update')]), 1));
+    test('scheduled counts 1', () => expect(posts([a('post_scheduled', detail: 'update')]), 1));
+    test('scheduled then cancelled is 0', () => expect(posts([a('post_scheduled', detail: 'update'), a('post_schedule_cancelled', ago: const Duration(hours: 2))]), 0));
+    test('scheduled and published counts once', () {
+      expect(posts([a('post_scheduled', detail: 'update', ago: const Duration(days: 2)), a('post_created', detail: 'scheduled update', ago: const Duration(hours: 1))]), 1);
+    });
+    test('post_scheduled without detail (a retry) is not counted', () {
+      expect(posts([a('post_scheduled')]), 0);
+      expect(posts([a('post_scheduled', detail: '')]), 0);
+      expect(posts([a('post_scheduled', detail: 'update'), a('post_scheduled', ago: const Duration(hours: 3))]), 1);
+    });
+    test('scheduled last week, cancelled this week floors at 0', () {
+      expect(posts([a('post_scheduled', detail: 'update', ago: const Duration(days: 9)), a('post_schedule_cancelled')]), 0);
+      expect(posts([a('post_created', detail: 'update'), a('post_scheduled', detail: 'update', ago: const Duration(days: 9)), a('post_schedule_cancelled')]), 0);
+    });
+    test('never below 0', () => expect(posts([a('post_schedule_cancelled'), a('post_schedule_cancelled')]), 0));
+    test('last week is ignored', () {
+      expect(posts([a('post_created', ago: const Duration(days: 6)), a('post_scheduled', detail: 'update', ago: const Duration(days: 9))]), 0);
+      expect(posts([a('post_scheduled', detail: 'update', ago: const Duration(days: 9)), a('post_schedule_cancelled')]), 0);
+    });
+    test('null activity stays Checking…', () {
+      final t = task(weeklyTasks(input(activity: null)), WeeklyKey.post);
+      expect(t.count, isNull);
+      expect(t.detail, 'Checking…');
+    });
   });
 }

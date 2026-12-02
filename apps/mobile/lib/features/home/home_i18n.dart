@@ -32,7 +32,8 @@ String stepLabelWatch(WidgetRef ref, CompletionStep s) => switch (s.key) {
     };
 
 /// Translates a weekly task's title, button and the detail lines that have a web key.
-/// Detail lines with counts keep their English wording (the web says "this week", the app "in 7 days").
+/// The ask, photo and post count lines use the web's "this week" keys (same English). The reply count line
+/// keeps its English wording (the web's has no "this week" in it).
 WeeklyTask translateTaskWatch(WidgetRef ref, WeeklyTask t) {
   final k = switch (t.key) {
     WeeklyKey.reply => 'week.reply',
@@ -48,10 +49,14 @@ WeeklyTask translateTaskWatch(WidgetRef ref, WeeklyTask t) {
     'Needed to read reviews, post and add photos': 'week.connect.detail',
   };
   final dk = details[t.detail];
+  final counted = t.count != null && (t.key == WeeklyKey.ask || t.key == WeeklyKey.photo || t.key == WeeklyKey.post);
+  final detail = counted
+      ? trWatch(ref, '$k.progress.${t.target == 1 ? 'one' : 'other'}', args: {'done': '${t.count}', 'target': '${t.target}'})
+      : (dk == null ? t.detail : trWatch(ref, dk));
   return WeeklyTask(
     key: t.key,
     title: trWatch(ref, '$k.title'),
-    detail: dk == null ? t.detail : trWatch(ref, dk),
+    detail: detail,
     count: t.count,
     target: t.target,
     done: t.done,

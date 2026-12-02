@@ -66,9 +66,12 @@ class WeeklyTargets {
 }
 
 class WeeklyActivity {
-  const WeeklyActivity(this.kind, this.at);
+  const WeeklyActivity(this.kind, this.at, [this.detail]);
   final String kind;
   final DateTime at;
+
+  /// The log line's detail text, when known (the scheduler writes "scheduled" plus the type).
+  final String? detail;
 }
 
 class WeeklyInput {
@@ -136,13 +139,40 @@ class WeeklyTask {
       );
 }
 
-const _week = Duration(days: 7);
+/// Midnight at the start of [now]'s Monday, local time. Calendar arithmetic, not a
+/// 7 x 24 h subtraction, so a daylight-saving change cannot move it off 00:00.
+DateTime weekStart(DateTime now) => DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
 
-/// Within the last 7 days; a minute of clock slack for entries stamped just ahead of now.
-bool _within(DateTime at, DateTime now) => now.difference(at) <= _week && !at.isAfter(now.add(const Duration(minutes: 1)));
+/// In this calendar week (Monday 00:00 local up to now); a minute of clock slack for entries stamped just ahead of now.
+bool _within(DateTime at, DateTime now) => !at.isBefore(weekStart(now)) && !at.isAfter(now.add(const Duration(minutes: 1)));
 
 int? _countKinds(List<WeeklyActivity>? activity, List<String> kinds, DateTime now) =>
     activity?.where((a) => kinds.contains(a.kind) && _within(a.at, now)).length;
+
+/// Posts the owner approved this week; null = activity not loaded yet.
+///
+/// post_created by hand + post_scheduled (with a detail) - post_schedule_cancelled.
+/// The scheduler logs its own post_created ("scheduled" plus the type) when a
+/// scheduled post goes out; that one is skipped so a post is not counted twice.
+/// A post scheduled last week and cancelled this week lowers this week's count
+/// (floor 0); rare. Same rule as the web app's postsApproved().
+int? approvedPostsThisWeek(List<WeeklyActivity>? activity, DateTime now) {
+  if (activity == null) return null;
+  var n = 0;
+  for (final a in activity) {
+    if (!_within(a.at, now)) continue;
+    switch (a.kind) {
+      case 'post_created':
+        if (!(a.detail ?? '').startsWith('scheduled')) n++;
+      case 'post_scheduled':
+        // No detail = a failed post being retried; not a new approval.
+        if ((a.detail ?? '').isNotEmpty) n++;
+      case 'post_schedule_cancelled':
+        n--;
+    }
+  }
+  return n < 0 ? 0 : n;
+}
 
 List<WeeklyTask> weeklyTasks(WeeklyInput i) {
   final tasks = <WeeklyTask>[];
@@ -155,7 +185,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
       title: 'Reply to reviews',
       detail: replies == null || w == null
           ? 'Checking your reviews…'
-          : (w == 0 ? 'No reviews are waiting for a reply' : '$replies of $t ${t == 1 ? 'reply' : 'replies'} in 7 days · $w waiting'),
+          : (w == 0 ? 'No reviews are waiting for a reply' : '$replies of $t ${t == 1 ? 'reply' : 'replies'} this week · $w waiting'),
       count: replies,
       target: t,
       // Nothing waiting counts as done: there is nobody left to answer.
@@ -180,7 +210,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
   tasks.add(WeeklyTask(
     key: WeeklyKey.ask,
     title: 'Ask customers for reviews',
-    detail: asked == null ? 'Checking your requests…' : '$asked of $at ${at == 1 ? 'request' : 'requests'} sent in 7 days',
+    detail: asked == null ? 'Checking your requests…' : '$asked of $at ${at == 1 ? 'request' : 'requests'} sent this week',
     count: asked,
     target: at,
     done: asked == null ? null : asked >= at,
@@ -193,19 +223,19 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
     tasks.add(WeeklyTask(
       key: WeeklyKey.photo,
       title: 'Add a photo',
-      detail: photos == null ? 'Checking…' : '$photos of $pt ${pt == 1 ? 'photo' : 'photos'} added in 7 days',
+      detail: photos == null ? 'Checking…' : '$photos of $pt ${pt == 1 ? 'photo' : 'photos'} added this week',
       count: photos,
       target: pt,
       done: photos == null ? null : photos >= pt,
       actionLabel: 'Add',
       action: WeeklyAction.photos,
     ));
-    final posts = _countKinds(i.activity, const ['post_created', 'post_scheduled'], i.now);
+    final posts = approvedPostsThisWeek(i.activity, i.now);
     final qt = i.targets.post;
     tasks.add(WeeklyTask(
       key: WeeklyKey.post,
       title: "Approve this week's post",
-      detail: posts == null ? 'Checking…' : '$posts of $qt ${qt == 1 ? 'post' : 'posts'} approved in 7 days',
+      detail: posts == null ? 'Checking…' : '$posts of $qt ${qt == 1 ? 'post' : 'posts'} approved this week',
       count: posts,
       target: qt,
       done: posts == null ? null : posts >= qt,

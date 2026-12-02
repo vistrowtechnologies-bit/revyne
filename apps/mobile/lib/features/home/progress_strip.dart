@@ -55,7 +55,7 @@ class ProgressStrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = '${progress.done} of ${progress.total} done in 7 days';
+    final text = '${progress.done} of ${progress.total} done this week';
     return Semantics(
       container: true,
       label: text,

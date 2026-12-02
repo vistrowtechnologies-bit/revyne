@@ -30,7 +30,7 @@ List<WeeklyTask> weeklyTasksFor(WidgetRef ref, {required bool verified}) {
     verified: verified,
     reviewsWaiting: reviews?.value?.reviews.where((r) => r.needsReply).length,
     requests: requests.value == null ? null : [for (final r in requests.value!) r.createdAt],
-    activity: log.value == null ? null : [for (final a in log.value!) WeeklyActivity(a.kind, a.at)],
+    activity: log.value == null ? null : [for (final a in log.value!) WeeklyActivity(a.kind, a.at, a.detail)],
     targets: targets,
   );
   final reviewsFailed = reviews != null && reviews.hasError && reviews.value == null;
@@ -103,7 +103,7 @@ class WeeklyTodoBody extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(trWatch(ref, 'home.range.7'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+            Text(trWatch(ref, 'home.week.range'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             const SizedBox(width: 4),
             TextButton(
               onPressed: () => showWeeklyTargetsSheet(context),

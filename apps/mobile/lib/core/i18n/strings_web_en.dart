@@ -481,6 +481,7 @@ const Map<String, String> webStringsEn = {
   'home.week.doneThisWeek': '{done} of {total} done this week',
   'home.week.hide': 'Hide for this week',
   'home.week.progress': 'This week\'s progress',
+  'home.week.range': 'Mon to Sun',
   'home.week.seeLeft': 'See what\'s left',
   'home.week.targets': 'Targets',
   'home.week.title': 'Weekly to-do',

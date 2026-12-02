@@ -90,7 +90,7 @@ void main() {
   testWidgets('Save stores the numbers and updates the card at once; Cancel does not', (tester) async {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
-    expect(find.text('0 of 5 requests sent in 7 days'), findsOneWidget);
+    expect(find.text('0 of 5 requests sent this week'), findsOneWidget);
 
     await openTargets(tester);
     await tester.tap(find.byWidgetPredicate((w) => w is IconButton && w.tooltip == 'More review requests'));
@@ -98,7 +98,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 5 requests sent in 7 days'), findsOneWidget);
+    expect(find.text('0 of 5 requests sent this week'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getString('weekly_targets'), isNull);
 
     await openTargets(tester);
@@ -108,8 +108,8 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Weekly targets'), findsNothing);
-    expect(find.text('0 of 6 requests sent in 7 days'), findsOneWidget);
-    expect(find.text('0 of 2 photos added in 7 days'), findsOneWidget);
+    expect(find.text('0 of 6 requests sent this week'), findsOneWidget);
+    expect(find.text('0 of 2 photos added this week'), findsOneWidget);
     final raw = (await SharedPreferences.getInstance()).getString('weekly_targets');
     expect(raw, '{"reply":3,"ask":6,"photo":2,"post":1}');
   });
@@ -138,7 +138,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'weekly_targets': '{"reply":3,"ask":9,"photo":1,"post":1}'});
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
-    expect(find.text('0 of 9 requests sent in 7 days'), findsOneWidget);
+    expect(find.text('0 of 9 requests sent this week'), findsOneWidget);
   });
 
   testWidgets('to-do sheet: same rows and Targets button; its buttons close it and navigate', (tester) async {

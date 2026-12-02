@@ -76,7 +76,7 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(host(p: const WeeklyProgress(3, 4, false)));
-      expect(find.text('3 of 4 done in 7 days'), findsOneWidget);
+      expect(find.text('3 of 4 done this week'), findsOneWidget);
       expect(find.text("See what's left"), findsOneWidget);
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
       final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
@@ -88,7 +88,7 @@ void main() {
     testWidgets('tapping the strip opens the to-do; the X closes without opening', (tester) async {
       var opened = 0, closed = 0;
       await tester.pumpWidget(host(p: const WeeklyProgress(1, 4, false), onOpen: () => opened++, onClose: () => closed++));
-      await tester.tap(find.text('1 of 4 done in 7 days'));
+      await tester.tap(find.text('1 of 4 done this week'));
       expect(opened, 1);
       await tester.tap(find.text("See what's left"));
       expect(opened, 2);
@@ -133,7 +133,7 @@ void main() {
       await tester.pumpWidget(app(verified: true));
       await tester.pumpAndSettle();
       // No reviews waiting = reply done; the other three are open.
-      expect(find.text('1 of 4 done in 7 days'), findsOneWidget);
+      expect(find.text('1 of 4 done this week'), findsOneWidget);
     });
 
     testWidgets('text follows a changed target', (tester) async {
@@ -141,21 +141,21 @@ void main() {
       final r = ReviewRequest(id: 'x', phone: '919800000000', country: 'IN', createdAt: DateTime.now());
       await tester.pumpWidget(app(verified: true, requests: [r]));
       await tester.pumpAndSettle();
-      expect(find.text('2 of 4 done in 7 days'), findsOneWidget); // ask met by the lower target
+      expect(find.text('2 of 4 done this week'), findsOneWidget); // ask met by the lower target
     });
 
     testWidgets('unlinked: total is the real number of tasks', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(app(verified: false));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 2 done in 7 days'), findsOneWidget);
+      expect(find.text('0 of 2 done this week'), findsOneWidget);
     });
 
     testWidgets("tapping the strip or See what's left opens the sheet with the same rows", (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(app(verified: true));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 of 4 done in 7 days'));
+      await tester.tap(find.text('1 of 4 done this week'));
       await tester.pumpAndSettle();
       expect(find.text('Weekly to-do'), findsOneWidget);
       expect(find.text('1 of 4 done'), findsOneWidget);
