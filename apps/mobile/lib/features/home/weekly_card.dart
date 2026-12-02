@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/card_action_button.dart';
 import '../../core/widgets/ui.dart';
 import '../activity/activity_screen.dart';
 import '../get_reviews/review_requests_repository.dart';
 import '../google_reviews/google_reviews_repository.dart';
+import 'home_i18n.dart';
 import 'home_sections.dart';
 import 'weekly.dart';
 import 'weekly_sheet.dart';
@@ -36,7 +38,7 @@ List<WeeklyTask> weeklyTasksFor(WidgetRef ref, {required bool verified}) {
   final requestsFailed = requests.hasError && requests.value == null;
   // A failed load must not read as "Checking…" forever.
   return [
-    for (final t in weeklyTasks(input))
+    for (final t in weeklyTasks(input).map((t) => translateTaskWatch(ref, t)))
       if (t.key == WeeklyKey.reply && reviewsFailed)
         t.failed("Couldn't load your reviews")
       else if ((t.key == WeeklyKey.reply || t.key == WeeklyKey.photo || t.key == WeeklyKey.post) && logFailed)
@@ -61,7 +63,7 @@ class WeeklyTodoCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return HomeSection(
-      title: 'This week',
+      title: trWatch(ref, 'home.range.thisWeek'),
       child: AppCard(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
         child: WeeklyTodoBody(unread: unread, verified: verified),
@@ -94,19 +96,19 @@ class WeeklyTodoBody extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                progress.loading ? '${progress.done} of ${progress.total} done so far' : '${progress.done} of ${progress.total} done',
+                progress.loading ? '${progress.done} of ${progress.total} done so far' : trWatch(ref, 'home.week.doneOf', args: {'done': '${progress.done}', 'total': '${progress.total}'}),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
               ),
             ),
             const SizedBox(width: 8),
-            const Text('Last 7 days', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+            Text(trWatch(ref, 'home.range.7'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             const SizedBox(width: 4),
             TextButton(
               onPressed: () => showWeeklyTargetsSheet(context),
               style: TextButton.styleFrom(foregroundColor: AppColors.violet, minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
-              child: const Text('Targets', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
+              child: Text(trWatch(ref, 'home.week.targets'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
             ),
           ],
         ),

@@ -251,6 +251,53 @@ void main() {
     });
   });
 
+  group('festival posts', () {
+    testWidgets('six switches, all off, counter 0/6; toggling updates it and the device copy', (tester) async {
+      await pump(tester);
+      expect(find.text('0/6 on'), findsOneWidget);
+      await openGroup(tester, 'Festival posts');
+      expect(find.textContaining('Pick the festivals you celebrate.'), findsOneWidget);
+      expect(find.byType(Switch), findsNWidgets(6));
+      for (final w in tester.widgetList<Switch>(find.byType(Switch))) {
+        expect(w.value, isFalse);
+      }
+      for (final label in ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Jain', 'Buddhist']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.textContaining('thnic'), findsNothing);
+      await tester.ensureVisible(find.text('Sikh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sikh'));
+      await tester.pumpAndSettle();
+      expect(find.text('1/6 on'), findsOneWidget);
+      expect((await SharedPreferences.getInstance()).getString('festival_religions'), '["sikh"]');
+      await tester.ensureVisible(find.text('Sikh'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sikh'));
+      await tester.pumpAndSettle();
+      expect(find.text('0/6 on'), findsOneWidget);
+    });
+
+    testWidgets('a saved pick loads on open', (tester) async {
+      SharedPreferences.setMockInitialValues({'festival_religions': '["hindu","jain"]'});
+      await pump(tester);
+      expect(find.text('2/6 on'), findsOneWidget);
+    });
+
+    for (final size in [const Size(360, 800), const Size(360, 640)]) {
+      for (final scale in [1.0, 1.3]) {
+        testWidgets('no overflow at ${size.width.toInt()}x${size.height.toInt()} text $scale', (tester) async {
+          await pump(tester, size: size, textScale: scale);
+          await openGroup(tester, 'Festival posts');
+          await tester.drag(find.byType(ListView), const Offset(0, -3000));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(Switch), findsNWidgets(6));
+        });
+      }
+    }
+  });
+
   for (final size in [const Size(360, 800), const Size(360, 640)]) {
     testWidgets('no overflow at ${size.width.toInt()}x${size.height.toInt()}, groups open, editing, big text', (tester) async {
       await pump(tester, business: biz(verified: true, products: const ['Haircut', 'Beard trim', 'Hair colour', 'Bridal makeup']), size: size, textScale: 1.3);

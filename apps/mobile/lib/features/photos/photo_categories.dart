@@ -6,19 +6,22 @@
 import '../google_content/content_repository.dart';
 
 enum PhotoTab {
-  all('All', 0, null, null),
-  cover('Cover', 1, PhotoCategory.cover, null),
-  logo('Logo', 1, PhotoCategory.logo, null),
-  outside('Outside', 3, PhotoCategory.exterior, 'Exterior'),
-  inside('Inside', 3, PhotoCategory.interior, 'Interior'),
-  products('Products', 3, PhotoCategory.product, 'Product'),
-  atWork('At work', 3, PhotoCategory.atWork, 'At work'),
-  team('Team', 3, PhotoCategory.teams, 'Team'),
-  other('Other', 0, null, null);
+  all('All', 0, null, null, 'common.all'),
+  cover('Cover', 1, PhotoCategory.cover, null, 'photos.cat.COVER'),
+  logo('Logo', 1, PhotoCategory.logo, null, 'photos.cat.LOGO'),
+  outside('Outside', 3, PhotoCategory.exterior, 'Exterior', 'photos.cat.EXTERIOR'),
+  inside('Inside', 3, PhotoCategory.interior, 'Interior', 'photos.cat.INTERIOR'),
+  products('Products', 3, PhotoCategory.product, 'Product', 'photos.cat.PRODUCT'),
+  atWork('At work', 3, PhotoCategory.atWork, 'At work', 'photos.cat.AT_WORK'),
+  team('Team', 3, PhotoCategory.teams, 'Team', 'photos.cat.TEAMS'),
+  other('Other', 0, null, null, 'photos.cat.OTHER');
 
-  const PhotoTab(this.label, this.target, this.uploadCategory, this.guideName);
+  const PhotoTab(this.label, this.target, this.uploadCategory, this.guideName, this.key);
 
   final String label;
+
+  /// i18n key of [label].
+  final String key;
 
   /// RevYne's suggested number of photos (0 = no target: All and Other).
   final int target;

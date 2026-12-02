@@ -66,8 +66,11 @@ class PostingTimeNotifier extends Notifier<PostingSlot?> {
       final account = mine?.postingTime;
       if (account != null && Business.postingTimeValues.contains(account)) {
         final slot = PostingSlot.fromId(account); // 'none' gives null
-        if (_alive && !_touched) state = slot;
-        await _saveLocal(slot);
+        // The owner already chose something while this was loading: keep that.
+        if (_alive && !_touched) {
+          state = slot;
+          await _saveLocal(slot);
+        }
         return;
       }
     } catch (_) {

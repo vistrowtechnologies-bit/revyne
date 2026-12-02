@@ -23,6 +23,14 @@ void main() {
     expect(mondayOf(DateTime(2026, 1, 1)), '2025-12-29'); // across a year end
   });
 
+  test('mondayOf uses calendar days (DST-sensitive: US spring forward 2026-03-08, Wed 11 Mar)', () {
+    // In zones with a spring-forward change that week, subtracting 2 x 24 h from
+    // Wed 00:00 lands on Sunday 23:00; plain DateTime values keep this zone-agnostic.
+    expect(mondayOf(DateTime(2026, 3, 11)), '2026-03-09');
+    expect(mondayOf(DateTime(2026, 3, 8, 12)), '2026-03-02');
+    expect(mondayOf(DateTime(2026, 11, 4)), '2026-11-02'); // fall back week (US 1 Nov)
+  });
+
   group('progressStripVisible', () {
     test('shows with real progress', () {
       expect(progressStripVisible(const WeeklyProgress(3, 4, false), hiddenWeek: null, now: wed), isTrue);
@@ -53,21 +61,22 @@ void main() {
   });
 
   group('ProgressStrip widget', () {
-    Widget host({required WeeklyProgress p, VoidCallback? onOpen, VoidCallback? onClose}) => MaterialApp(
+    Widget host({required WeeklyProgress p, VoidCallback? onOpen, VoidCallback? onClose}) => ProviderScope(
+          child: MaterialApp(
           home: Scaffold(
             body: Padding(
               padding: const EdgeInsets.all(16),
               child: Align(alignment: Alignment.bottomCenter, child: ProgressStrip(progress: p, onOpen: onOpen ?? () {}, onClose: onClose ?? () {})),
             ),
           ),
-        );
+        ));
 
     testWidgets('shows the real numbers, the link and a thin 4 dp bar; no overflow at 360x800', (tester) async {
       tester.view.physicalSize = const Size(360 * 3, 800 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(host(p: const WeeklyProgress(3, 4, false)));
-      expect(find.text('3 of 4 done this week'), findsOneWidget);
+      expect(find.text('3 of 4 done in 7 days'), findsOneWidget);
       expect(find.text("See what's left"), findsOneWidget);
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
       final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
@@ -79,7 +88,7 @@ void main() {
     testWidgets('tapping the strip opens the to-do; the X closes without opening', (tester) async {
       var opened = 0, closed = 0;
       await tester.pumpWidget(host(p: const WeeklyProgress(1, 4, false), onOpen: () => opened++, onClose: () => closed++));
-      await tester.tap(find.text('1 of 4 done this week'));
+      await tester.tap(find.text('1 of 4 done in 7 days'));
       expect(opened, 1);
       await tester.tap(find.text("See what's left"));
       expect(opened, 2);
@@ -124,7 +133,7 @@ void main() {
       await tester.pumpWidget(app(verified: true));
       await tester.pumpAndSettle();
       // No reviews waiting = reply done; the other three are open.
-      expect(find.text('1 of 4 done this week'), findsOneWidget);
+      expect(find.text('1 of 4 done in 7 days'), findsOneWidget);
     });
 
     testWidgets('text follows a changed target', (tester) async {
@@ -132,21 +141,21 @@ void main() {
       final r = ReviewRequest(id: 'x', phone: '919800000000', country: 'IN', createdAt: DateTime.now());
       await tester.pumpWidget(app(verified: true, requests: [r]));
       await tester.pumpAndSettle();
-      expect(find.text('2 of 4 done this week'), findsOneWidget); // ask met by the lower target
+      expect(find.text('2 of 4 done in 7 days'), findsOneWidget); // ask met by the lower target
     });
 
     testWidgets('unlinked: total is the real number of tasks', (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(app(verified: false));
       await tester.pumpAndSettle();
-      expect(find.text('0 of 2 done this week'), findsOneWidget);
+      expect(find.text('0 of 2 done in 7 days'), findsOneWidget);
     });
 
     testWidgets("tapping the strip or See what's left opens the sheet with the same rows", (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.pumpWidget(app(verified: true));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('1 of 4 done this week'));
+      await tester.tap(find.text('1 of 4 done in 7 days'));
       await tester.pumpAndSettle();
       expect(find.text('Weekly to-do'), findsOneWidget);
       expect(find.text('1 of 4 done'), findsOneWidget);

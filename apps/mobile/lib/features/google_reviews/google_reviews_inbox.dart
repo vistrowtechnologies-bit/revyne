@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
@@ -13,6 +14,7 @@ import 'reply_sheet.dart';
 import 'review_carousel.dart';
 import 'review_trend.dart';
 import '../../core/widgets/skeleton.dart';
+import 'tr_scope.dart';
 
 /// Google reviews inbox: rating summary with reviews per week, reply and star filters, review cards.
 enum _ReplyFilter { all, needs, replied }
@@ -69,7 +71,7 @@ class _GoogleReviewsInboxState extends ConsumerState<GoogleReviewsInbox> {
       child: async.when(
         loading: () => ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
-          children: const [ListSkeleton(rows: 4, label: 'Loading Google reviews')],
+          children: [ListSkeleton(rows: 4, label: trWatch(ref, 'reviews.loading'))],
         ),
         error: (e, _) => _Blocked(error: e),
         data: (first) {
@@ -99,13 +101,13 @@ class _GoogleReviewsInboxState extends ConsumerState<GoogleReviewsInbox> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FilterChips<_ReplyFilter>(
-                  label: 'Reply status',
+                  label: trWatch(ref, 'reviews.filter.label'),
                   value: _filter,
                   onChanged: (v) => setState(() => _filter = v),
                   options: [
-                    KitOption(_ReplyFilter.all, 'All · ${all.length}'),
-                    KitOption(_ReplyFilter.needs, 'Needs reply · $waiting'),
-                    KitOption(_ReplyFilter.replied, 'Replied · $replied'),
+                    KitOption(_ReplyFilter.all, trWatch(ref, 'reviews.filter.all', args: {'n': '${all.length}'})),
+                    KitOption(_ReplyFilter.needs, trWatch(ref, 'reviews.filter.needs', args: {'n': '$waiting'})),
+                    KitOption(_ReplyFilter.replied, trWatch(ref, 'reviews.filter.replied', args: {'n': '$replied'})),
                   ],
                 ),
                 Wrap(
@@ -113,24 +115,20 @@ class _GoogleReviewsInboxState extends ConsumerState<GoogleReviewsInbox> {
                   spacing: AppSpacing.sm,
                   children: [
                     DateFilter<int?>(
-                      title: 'Rating',
+                      title: trWatch(ref, 'common.rating'),
                       icon: Icons.star_rounded,
                       value: _stars,
                       onChanged: (v) => setState(() => _stars = v),
-                      options: const [
-                        KitOption<int?>(null, 'All ratings'),
-                        KitOption<int?>(5, '5 stars'),
-                        KitOption<int?>(4, '4 stars'),
-                        KitOption<int?>(3, '3 stars'),
-                        KitOption<int?>(2, '2 stars'),
-                        KitOption<int?>(1, '1 star'),
+                      options: [
+                        KitOption<int?>(null, trWatch(ref, 'reviews.star.all')),
+                        for (final n in [5, 4, 3, 2, 1]) KitOption<int?>(n, trWatch(ref, n == 1 ? 'reviews.star.one' : 'reviews.star.other', args: {'n': '$n'})),
                       ],
                     ),
                     TextButton.icon(
                       style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => ReplySettingsSheet.show(context, ref),
                       icon: const Icon(Icons.tune_rounded, size: 18),
-                      label: const Text('Reply settings'),
+                      label: Text(trWatch(ref, 'reviews.replySettings')),
                     ),
                   ],
                 ),
@@ -140,20 +138,20 @@ class _GoogleReviewsInboxState extends ConsumerState<GoogleReviewsInbox> {
                 EmptyState(
                   icon: caughtUp ? Icons.task_alt_rounded : Icons.reviews_outlined,
                   title: !filtered
-                      ? 'No Google reviews yet'
+                      ? trWatch(ref, 'reviews.empty.none.title')
                       : caughtUp
-                      ? 'All caught up'
-                      : 'No reviews match',
+                      ? trWatch(ref, 'home.caughtUp.title')
+                      : trWatch(ref, 'reviews.empty.nomatch.title'),
                   body: !filtered
-                      ? 'Share your QR poster or WhatsApp link — new reviews will show up here.'
+                      ? trWatch(ref, 'reviews.empty.none.body')
                       : caughtUp
-                      ? 'You have replied to every review loaded here.'
-                      : 'Try another filter. Only the reviews loaded here are searched.',
+                      ? trWatch(ref, 'reviews.empty.caughtUp.body')
+                      : trWatch(ref, 'reviews.empty.nomatch.body'),
                 ),
               for (final r in shown) GoogleReviewCard(review: r, onTap: () => _open(r)),
               if (_nextToken != null) ...[
                 const SizedBox(height: AppSpacing.sm),
-                OutlinedButton(onPressed: _loadingMore ? null : _loadMore, child: Text(_loadingMore ? 'Loading…' : 'Load older reviews')),
+                OutlinedButton(onPressed: _loadingMore ? null : _loadMore, child: Text(trWatch(ref, _loadingMore ? 'common.loading' : 'reviews.loadOlder'))),
               ],
             ],
           );
@@ -175,7 +173,9 @@ class GoogleReviewCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TrBuilder(builder: _card);
+
+  Widget _card(BuildContext context, Tr t) {
     final r = review;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.gutter),
@@ -195,7 +195,7 @@ class GoogleReviewCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        r.reviewer ?? 'Google user',
+                        r.reviewer ?? t('common.googleUser'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
@@ -215,9 +215,9 @@ class GoogleReviewCard extends StatelessWidget {
             if (r.needsReply)
               Row(
                 children: [
-                  StatusPill(label: 'Needs reply', background: AppColors.violet50, foreground: AppColors.violet700, dot: true),
+                  StatusPill(label: t('reviews.needsReply'), background: AppColors.violet50, foreground: AppColors.violet700, dot: true),
                   const Spacer(),
-                  CardActionButton(label: 'Reply', icon: Icons.auto_awesome_rounded, small: true, onPressed: onTap),
+                  CardActionButton(label: t('common.reply'), icon: Icons.auto_awesome_rounded, small: true, onPressed: onTap),
                 ],
               )
             else
@@ -229,7 +229,7 @@ class GoogleReviewCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'YOUR REPLY',
+                      t('reviews.yourReplyCaps'),
                       style: TextStyle(color: AppColors.violet700, fontSize: AppFont.caption, fontWeight: FontWeight.w800, letterSpacing: 0.6),
                     ),
                     const SizedBox(height: 4),
@@ -249,23 +249,23 @@ class GoogleReviewCard extends StatelessWidget {
   }
 }
 
-class _Blocked extends StatelessWidget {
+class _Blocked extends ConsumerWidget {
   const _Blocked({required this.error});
 
   final Object error;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final e = error is GoogleReviewsException ? error as GoogleReviewsException : null;
     final (icon, title, body) = switch (e?.block) {
       ReviewsBlock.notLinked => (
         Icons.lock_outline_rounded,
-        'Connect Google to see your reviews',
-        'Read every Google review here and reply with AI drafts — nothing is posted until you approve it.',
+        trWatch(ref, 'reviews.err.notLinked.title'),
+        trWatch(ref, 'reviews.err.notLinked.body'),
       ),
-      ReviewsBlock.reconnect => (Icons.link_off_rounded, 'Reconnect Google', 'Google access for your profile expired. Connect again to keep replying.'),
-      ReviewsBlock.apiNotApproved => (Icons.hourglass_top_rounded, 'Reviews are on the way', '${e!.message} Your profile stays linked.'),
-      null => (Icons.cloud_off_rounded, "Couldn't load reviews", e?.message ?? 'Pull down to try again.'),
+      ReviewsBlock.reconnect => (Icons.link_off_rounded, trWatch(ref, 'reviews.err.reconnect.title'), trWatch(ref, 'reviews.err.reconnect.body')),
+      ReviewsBlock.apiNotApproved => (Icons.hourglass_top_rounded, trWatch(ref, 'reviews.err.onTheWay.title'), trWatch(ref, 'reviews.err.onTheWay.body', args: {'message': e!.message})),
+      null => (Icons.cloud_off_rounded, trWatch(ref, 'reviews.err.generic.title'), e?.message ?? 'Pull down to try again.'),
     };
     final connect = e?.block == ReviewsBlock.notLinked || e?.block == ReviewsBlock.reconnect;
     return ListView(
@@ -274,7 +274,7 @@ class _Blocked extends StatelessWidget {
         EmptyState(icon: icon, title: title, body: body),
         if (connect) ...[
           const SizedBox(height: AppSpacing.md),
-          GradientButton(label: 'Connect Google Profile', icon: Icons.link_rounded, onPressed: () => context.go(Routes.google)),
+          GradientButton(label: trWatch(ref, 'home.connect.button'), icon: Icons.link_rounded, onPressed: () => context.go(Routes.google)),
         ],
       ],
     );

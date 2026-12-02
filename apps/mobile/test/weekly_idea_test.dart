@@ -165,5 +165,25 @@ void main() {
       expect(find.text("THIS WEEK'S IDEA"), findsNothing);
       expect(find.text('Show your best seller'), findsNothing);
     });
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('Another idea stays on one line at 360 dp, text scale $scale', (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MediaQuery(
+          data: MediaQueryData(size: const Size(360, 800), textScaler: TextScaler.linear(scale)),
+          child: host(FakeRepo(current_: evergreen)),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final label = tester.getSize(find.text('Another idea'));
+        final fontSize = tester.widget<Text>(find.text('Another idea')).style?.fontSize ?? 14;
+        // One line: height stays under two lines of the (scaled) font.
+        expect(label.height, lessThan(fontSize * scale * 2));
+        final button = tester.getRect(find.ancestor(of: find.text('Another idea'), matching: find.byType(OutlinedButton)).first);
+        expect(tester.getRect(find.text('Another idea')).right, lessThanOrEqualTo(button.right));
+      });
+    }
   });
 }

@@ -53,10 +53,25 @@ void main() {
     for (final g in ReplyGroup.values) {
       for (final len in ReplyLength.values) {
         for (final lang in ReplyLanguage.values) {
-          final src = table[lang == ReplyLanguage.same ? ReplyLanguage.en : lang]![g]!;
+          // Languages without their own sample text (same and the ten newer ones) use the English sentences.
+          final src = (table[lang] ?? en)[g]!;
           expect(sampleReply(g, GroupSettings(length: len, language: lang), 'Acme'), src.take(counts[len]!).join(' '), reason: '$g $len $lang');
         }
       }
     }
+  });
+
+  test('all 14 languages round trip and unknown falls back to same', () {
+    expect(ReplyLanguage.values.map((l) => l.wire).toList(), [
+      'same', 'en', 'hi', 'hinglish', 'mr', 'gu', 'ta', 'te', 'kn', 'ml', 'bn', 'pa', 'or', 'ur',
+    ]);
+    for (final l in ReplyLanguage.values) {
+      final s = ReplySettings(high: GroupSettings(language: l), low: GroupSettings(language: l));
+      expect(ReplySettings.fromJson(s.toJson()), s, reason: l.wire);
+    }
+    expect(ReplyLanguage.mr.label, 'Marathi (मराठी)');
+    expect(ReplyLanguage.mr.englishName, 'Marathi');
+    expect(ReplySettings.fromJson({'high': {'language': 'xx'}}).high.language, ReplyLanguage.same);
+    expect(sampleReply(ReplyGroup.high, const GroupSettings(language: ReplyLanguage.ta), 'Acme'), isNotEmpty);
   });
 }

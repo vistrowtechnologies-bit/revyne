@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
@@ -57,9 +58,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
     } on GoogleReviewsException catch (e) {
       _toast(e.message);
     } catch (_) {
-      _toast(
-        'Could not write a draft right now. You can write the reply yourself.',
-      );
+      _toast(tr(ref, 'reviews.toast.draftFailed'));
     } finally {
       if (mounted) setState(() => _drafting = false);
     }
@@ -79,7 +78,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: Text(tr(ref, 'common.cancel')),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
@@ -97,9 +96,9 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
     final comment = _text.text.trim();
     if (comment.isEmpty) return _toast('Write a reply first.');
     final ok = await _confirm(
-      'Post this reply on Google?',
-      'Everyone who sees your Google profile will see it. You can edit or delete it later.',
-      'Post reply',
+      tr(ref, 'reviews.confirmPost.title'),
+      tr(ref, 'reviews.confirmPost.body'),
+      tr(ref, 'reviews.confirmPost.action'),
     );
     if (!ok || !mounted) return;
     setState(() => _posting = true);
@@ -107,11 +106,11 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
       await _repo.reply(widget.review.id, comment);
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      _toast('Reply posted on Google.');
+      _toast(tr(ref, 'reviews.toast.posted'));
     } on GoogleReviewsException catch (e) {
       _toast(e.message);
     } catch (_) {
-      _toast('Could not post right now. Please try again.');
+      _toast(tr(ref, 'reviews.toast.postFailed'));
     } finally {
       if (mounted) setState(() => _posting = false);
     }
@@ -119,9 +118,9 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
 
   Future<void> _delete() async {
     final ok = await _confirm(
-      'Delete your reply?',
-      'It will be removed from your Google profile.',
-      'Delete',
+      tr(ref, 'reviews.confirmDelete.title'),
+      tr(ref, 'reviews.confirmDelete.body'),
+      tr(ref, 'common.delete'),
       danger: true,
     );
     if (!ok || !mounted) return;
@@ -130,11 +129,11 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
       await _repo.deleteReply(widget.review.id);
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      _toast('Reply deleted.');
+      _toast(tr(ref, 'reviews.toast.deleted'));
     } on GoogleReviewsException catch (e) {
       _toast(e.message);
     } catch (_) {
-      _toast('Could not delete right now. Please try again.');
+      _toast(tr(ref, 'common.toast.deleteFailed'));
     } finally {
       if (mounted) setState(() => _posting = false);
     }
@@ -188,7 +187,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  r.reviewer ?? 'Google user',
+                                  r.reviewer ?? trWatch(ref, 'common.googleUser'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: AppFont.cardTitle,
@@ -210,7 +209,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                       const SizedBox(height: AppSpacing.gutter),
                       Text(
                         r.comment.trim().isEmpty
-                            ? 'Rating only — no written review.'
+                            ? trWatch(ref, 'common.ratingOnly')
                             : (_showOriginal
                                   ? r.comment.trim()
                                   : r.displayComment),
@@ -230,16 +229,16 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                                 setState(() => _showOriginal = !_showOriginal),
                             child: Text(
                               _showOriginal
-                                  ? 'Show translation'
-                                  : 'Show original',
+                                  ? trWatch(ref, 'reviews.showTranslation')
+                                  : trWatch(ref, 'reviews.showOriginal'),
                             ),
                           ),
                         ),
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         children: [
-                          const Expanded(
-                            child: SectionHeader(title: 'Your reply'),
+                          Expanded(
+                            child: SectionHeader(title: trWatch(ref, 'reviews.yourReply')),
                           ),
                           TextButton.icon(
                             onPressed: busy ? null : _draft,
@@ -257,8 +256,8 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                                   ),
                             label: Text(
                               _text.text.isEmpty
-                                  ? 'Draft with AI'
-                                  : 'New AI draft',
+                                  ? trWatch(ref, 'reviews.draftWithAi')
+                                  : trWatch(ref, 'reviews.newDraft'),
                             ),
                           ),
                         ],
@@ -287,13 +286,13 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                         maxLength: 1500,
                         enabled: !_posting,
                         onChanged: (_) => setState(() {}),
-                        decoration: const InputDecoration(
-                          hintText: 'Thank them and respond to what they said',
+                        decoration: InputDecoration(
+                          hintText: trWatch(ref, 'reviews.placeholder'),
                         ),
                       ),
-                      const Text(
-                        'Check the draft before posting — RevYne never posts without your approval.',
-                        style: TextStyle(
+                      Text(
+                        trWatch(ref, 'reviews.checkDraft'),
+                        style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: AppFont.chip,
                         ),
@@ -305,7 +304,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.danger,
                           ),
-                          child: const Text('Delete reply'),
+                          child: Text(trWatch(ref, 'reviews.deleteReply')),
                         ),
                       ],
                     ],
@@ -324,7 +323,7 @@ class _ReplySheetState extends ConsumerState<ReplySheet> {
                   border: Border(top: BorderSide(color: AppColors.line)),
                 ),
                 child: GradientButton(
-                  label: r.needsReply ? 'Post reply on Google' : 'Update reply',
+                  label: trWatch(ref, r.needsReply ? 'reviews.postReply' : 'reviews.updateReply'),
                   icon: Icons.send_rounded,
                   busy: _posting,
                   onPressed: busy || _text.text.trim().isEmpty ? null : _post,

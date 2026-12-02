@@ -22,13 +22,16 @@ const _ink = Color(0xFF16112E);
 const _muted = Color(0xFF5B5575);
 
 enum PosterStyle {
-  classic('Classic'),
-  bold('Bold'),
-  photo('Photo', needsPhoto: true),
-  light('Light');
+  classic('Classic', 'poster.tpl.classic'),
+  bold('Bold', 'poster.tpl.bold'),
+  photo('Photo', 'poster.tpl.photo', needsPhoto: true),
+  light('Light', 'poster.tpl.light');
 
-  const PosterStyle(this.label, {this.needsPhoto = false});
+  const PosterStyle(this.label, this.key, {this.needsPhoto = false});
   final String label;
+
+  /// i18n key of [label].
+  final String key;
   final bool needsPhoto;
 }
 

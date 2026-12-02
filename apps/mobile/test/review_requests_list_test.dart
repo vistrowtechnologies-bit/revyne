@@ -142,7 +142,7 @@ void main() {
 
   group('WhatsApp form logging', () {
     Future<void> openFlow(WidgetTester tester, {required Future<void> Function({required String phone, required String country, String? name}) onOpened, required List<Uri> launched}) async {
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: WhatsAppRequestForm(
@@ -155,7 +155,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.enterText(find.widgetWithText(TextField, 'Customer name (optional)'), '  Test Customer ');
       await tester.enterText(find.widgetWithText(TextField, 'Phone number'), '9000000001');
       await tester.pump();
@@ -191,7 +191,7 @@ void main() {
 
     testWidgets('no insert when WhatsApp is not installed', (tester) async {
       var inserted = false;
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: WhatsAppRequestForm(
@@ -201,7 +201,7 @@ void main() {
             ),
           ),
         ),
-      ));
+      )));
       await tester.enterText(find.widgetWithText(TextField, 'Phone number'), '9000000001');
       await tester.pump();
       await tester.tap(find.text('Open in WhatsApp'));

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
@@ -112,7 +113,7 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
       await ref.read(templateRepositoryProvider).save(id: widget.existing?.id, title: _title.text, body: _body.text);
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save the template. Please try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'tpl.toast.saveFailed'))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -127,23 +128,22 @@ class _TemplateEditorState extends ConsumerState<_TemplateEditor> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)))),
               const SizedBox(height: AppSpacing.md),
-              Text(widget.existing == null ? 'New reply template' : 'Edit template', style: Theme.of(context).textTheme.headlineSmall),
+              Text(trWatch(ref, widget.existing == null ? 'tpl.new' : 'tpl.edit'), style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 4),
-              const Text('Use {name} for the reviewer\'s first name and {business} for your business name.',
-                  style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+              Text(trWatch(ref, 'tpl.hint'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
               const SizedBox(height: AppSpacing.md),
-              TextField(controller: _title, maxLength: 60, onChanged: (_) => setState(() {}), decoration: const InputDecoration(hintText: 'Name, e.g. Thank you')),
+              TextField(controller: _title, maxLength: 60, onChanged: (_) => setState(() {}), decoration: InputDecoration(hintText: trWatch(ref, 'tpl.namePlaceholder'))),
               TextField(
                 controller: _body,
                 minLines: 4,
                 maxLines: 10,
                 maxLength: 1500,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(hintText: 'Thank you, {name}! …'),
+                decoration: InputDecoration(hintText: trWatch(ref, 'tpl.bodyPlaceholder')),
               ),
               const SizedBox(height: AppSpacing.sm),
               GradientButton(
-                label: 'Save template',
+                label: trWatch(ref, 'tpl.save'),
                 icon: Icons.bookmark_add_outlined,
                 busy: _saving,
                 onPressed: _saving || _title.text.trim().isEmpty || _body.text.trim().isEmpty ? null : _save,
@@ -162,35 +162,34 @@ class ReplyTemplatesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(replyTemplatesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Reply templates'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'tpl.screenTitle')), actions: const [MenuAction()]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showTemplateEditor(context),
         backgroundColor: AppColors.violet,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New template'),
+        label: Text(trWatch(ref, 'tpl.newButton')),
       ),
       body: async.when(
-        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: const [ListSkeleton(rows: 3, avatar: false, label: 'Loading templates')]),
-        error: (_, _) => const Padding(
-          padding: EdgeInsets.all(AppSpacing.md),
-          child: EmptyState(icon: Icons.cloud_off_rounded, title: "Couldn't load templates", body: 'Please try again.'),
+        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [ListSkeleton(rows: 3, avatar: false, label: trWatch(ref, 'tpl.loading'))]),
+        error: (_, _) => Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: EmptyState(icon: Icons.cloud_off_rounded, title: trWatch(ref, 'tpl.loadError'), body: trWatch(ref, 'common.pleaseTryAgain')),
         ),
         data: (items) => ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 100),
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, AppSpacing.md),
-              child: Text('Quick replies you can drop into any review reply, then edit before posting.',
-                  style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, AppSpacing.md),
+              child: Text(trWatch(ref, 'tpl.intro'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             ),
             if (items.isEmpty) ...[
-              const EmptyState(icon: Icons.bookmarks_outlined, title: 'No templates yet', body: 'Start with a few ready-made ones, or write your own.'),
+              EmptyState(icon: Icons.bookmarks_outlined, title: trWatch(ref, 'tpl.empty.title'), body: trWatch(ref, 'tpl.empty.body')),
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: () => ref.read(templateRepositoryProvider).addStarters(),
                 icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('Add 3 starter templates'),
+                label: Text(trWatch(ref, 'tpl.addStarters')),
               ),
             ],
             for (final t in items)
@@ -203,18 +202,18 @@ class ReplyTemplatesScreen extends ConsumerWidget {
                     Row(children: [
                       Expanded(child: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                       IconButton(
-                        tooltip: 'Delete',
+                        tooltip: trWatch(ref, 'common.delete'),
                         onPressed: () async {
                           final ok = await showDialog<bool>(
                                 context: context,
                                 builder: (c) => AlertDialog(
-                                  title: const Text('Delete this template?'),
+                                  title: Text(tr(ref, 'tpl.confirmDelete.title')),
                                   actions: [
-                                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+                                    TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr(ref, 'common.cancel'))),
                                     TextButton(
                                       onPressed: () => Navigator.pop(c, true),
                                       style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                                      child: const Text('Delete'),
+                                      child: Text(tr(ref, 'common.delete')),
                                     ),
                                   ],
                                 ),
@@ -258,7 +257,7 @@ class TemplateChips extends ConsumerWidget {
         ],
         ActionChip(
           avatar: Icon(currentText.trim().isEmpty ? Icons.add_rounded : Icons.bookmark_add_outlined, size: 16, color: AppColors.violet),
-          label: Text(currentText.trim().isEmpty ? 'New template' : 'Save as template'),
+          label: Text(trWatch(ref, currentText.trim().isEmpty ? 'tpl.newButton' : 'reviews.saveTemplate')),
           onPressed: () => showTemplateEditor(context, initialBody: currentText.trim().isEmpty ? null : currentText.trim()),
         ),
       ]),

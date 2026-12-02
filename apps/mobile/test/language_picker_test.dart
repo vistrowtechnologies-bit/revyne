@@ -20,7 +20,12 @@ void main() {
   }
 
   testWidgets('lists every supported reply language', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await open(tester, (_) {});
+    expect(ReplyLanguage.values.length, 14);
+    expect(find.byType(ListTile), findsNWidgets(14));
     for (final l in ReplyLanguage.values) {
       expect(find.text(l.label), findsOneWidget, reason: l.label);
     }
@@ -44,6 +49,28 @@ void main() {
     await tester.tap(find.text('Hinglish'));
     await tester.pumpAndSettle();
     expect(got, ReplyLanguage.hinglish);
+    expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('search matches English and native names', (tester) async {
+    await open(tester, (_) {});
+    await tester.enterText(find.byType(TextField), 'Mara');
+    await tester.pumpAndSettle();
+    expect(find.text('Marathi (मराठी)'), findsOneWidget);
+    expect(find.byType(ListTile), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'मराठी');
+    await tester.pumpAndSettle();
+    expect(find.text('Marathi (मराठी)'), findsOneWidget);
+  });
+
+  testWidgets('picking a new language returns it and closes', (tester) async {
+    ReplyLanguage? got;
+    await open(tester, (l) => got = l);
+    await tester.enterText(find.byType(TextField), 'tamil');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamil (தமிழ்)'));
+    await tester.pumpAndSettle();
+    expect(got, ReplyLanguage.ta);
     expect(find.byType(TextField), findsNothing);
   });
 }

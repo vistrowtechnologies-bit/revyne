@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/skeleton.dart';
@@ -155,11 +156,6 @@ final keywordAdviceProvider = FutureProvider<KeywordAdvice>(retry: (_, _) => nul
 class KeywordAdviceSection extends ConsumerWidget {
   const KeywordAdviceSection({super.key});
 
-  static const _disclaimer =
-      'Google gives keyword hints, not rankings, and RevYne does not know how many people search for a term. Numbers shown are exactly what Google reports for your profile, and '
-      '"< N" means Google hides a small count. Missing only means the words are not written in your description or recent posts; adding them does not guarantee a better position. '
-      'Write posts in your own words and check them before publishing.';
-
   static const _noteStyle = TextStyle(color: AppColors.muted, fontSize: AppFont.body);
 
   Widget _note(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 10), child: child);
@@ -182,7 +178,7 @@ class KeywordAdviceSection extends ConsumerWidget {
       ),
       error: (e, _) {
         if (e is KeywordAdviceException && e.block == KeywordsBlock.notLinked) {
-          return _note(const Text('Link your Google profile to see which of your search terms are missing from your profile.', style: _noteStyle));
+          return _note(Text(trWatch(ref, 'kwa.link'), style: _noteStyle));
         }
         final message = e is KeywordAdviceException ? e.message : 'Something went wrong. Please try again.';
         return _note(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -190,20 +186,20 @@ class KeywordAdviceSection extends ConsumerWidget {
           TextButton.icon(
             onPressed: () => ref.invalidate(keywordAdviceProvider),
             icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: const Text('Try again'),
+            label: Text(trWatch(ref, 'common.tryAgain')),
           ),
         ]));
       },
       data: (v) {
         if (v.keywordsSeen == 0) {
-          return _note(const Text('Google has not shown search terms for your profile yet, so there is nothing to compare.', style: _noteStyle));
+          return _note(Text(trWatch(ref, 'kwa.noTerms'), style: _noteStyle));
         }
         final rows = [...v.gaps, ...v.covered];
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (v.gaps.isEmpty)
-            _note(const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Nothing missing.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
-              Text('Every search term Google showed appears in your description and in a recent post.', style: _noteStyle),
+            _note(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(trWatch(ref, 'kwa.nothingMissing'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+              Text(trWatch(ref, 'kwa.nothingMissingBody'), style: _noteStyle),
             ])),
           for (final (i, g) in rows.indexed) ...[
             if (i > 0 || v.gaps.isEmpty) const Divider(indent: 16, endIndent: 16),
@@ -211,8 +207,8 @@ class KeywordAdviceSection extends ConsumerWidget {
           ],
           if (v.skippedBrand.isNotEmpty)
             _note(Text('Your business name searches are left out: ${v.skippedBrand.join(', ')}', key: const Key('keywords-brand-line'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
-          if (v.descriptionEmpty) _note(const Text('Your Google description is empty, so every term counts as missing from it.', style: _noteStyle)),
-          if (v.postsChecked == null) _note(const Text('RevYne could not read your recent posts just now, so post checks may be wrong.', style: _noteStyle)),
+          if (v.descriptionEmpty) _note(Text(trWatch(ref, 'kwa.descEmpty'), style: _noteStyle)),
+          if (v.postsChecked == null) _note(Text(trWatch(ref, 'kwa.postsUnread'), style: _noteStyle)),
         ]);
       },
     );
@@ -221,7 +217,7 @@ class KeywordAdviceSection extends ConsumerWidget {
       const SizedBox(height: AppSpacing.sm),
       AppCard(padding: const EdgeInsets.symmetric(vertical: 6), child: body),
       const SizedBox(height: AppSpacing.sm),
-      const Text(_disclaimer, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+      Text(trWatch(ref, 'kwa.disclaimer'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
     ]);
   }
 }
@@ -231,8 +227,8 @@ class _KeywordRow extends ConsumerWidget {
   final KeywordGap term;
   final bool missing; // missing from the description and/or recent posts
 
-  Widget _tick(String label, bool present) => Semantics(
-        label: present ? '$label: yes' : '$label: no',
+  Widget _tick(WidgetRef ref, String label, bool present) => Semantics(
+        label: '$label${tr(ref, present ? 'kwa.yes' : 'kwa.no')}',
         excludeSemantics: true,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(present ? Icons.check_circle_rounded : Icons.remove_rounded,
@@ -254,8 +250,8 @@ class _KeywordRow extends ConsumerWidget {
         ]),
         const SizedBox(height: 4),
         Wrap(spacing: 14, runSpacing: 4, children: [
-          _tick('In your description', term.inDescription && !term.partialDescription),
-          _tick('In your recent posts', term.inPosts && !term.partialPosts),
+          _tick(ref, trWatch(ref, 'kwa.inDescription'), term.inDescription && !term.partialDescription),
+          _tick(ref, 'In your recent posts', term.inPosts && !term.partialPosts),
         ]),
         if (missing && term.reason.isNotEmpty) Padding(
           padding: const EdgeInsets.only(top: 2),
@@ -268,7 +264,7 @@ class _KeywordRow extends ConsumerWidget {
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => startNewPost(context, ref, initialBrief: term.keyword),
               icon: const Icon(Icons.edit, size: 18),
-              label: const Text('Write a post about this'),
+              label: Text(trWatch(ref, 'kwa.writePost')),
             ),
           )
         else

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_language.dart';
 import '../shell/app_header.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import '../account/business_settings_sheet.dart';
 import '../reviews/reviews_repository.dart';
 import 'country_picker.dart';
 import 'phone.dart';
+import 'qr_codes_section.dart';
 import 'poster_pdf.dart';
 import 'review_link_card.dart';
 import 'review_requests_list.dart';
@@ -46,14 +48,15 @@ class GetReviewsScreen extends ConsumerWidget {
                 children: [
                   header,
                   const SizedBox(height: AppSpacing.md),
-                  Text('Get Reviews', style: Theme.of(context).textTheme.headlineMedium),
+                  Text(trWatch(ref, 'nav.getReviews'), style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Ask every customer — happy or not — to share their experience. They post it on Google themselves.',
+                  Text(
+                    trWatch(ref, 'getReviews.intro'),
                     style: TextStyle(color: AppColors.muted, fontSize: AppFont.cardTitle),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _PosterCard(business: business, launch: shareLaunch, now: now),
+                  const QrCodesSection(),
                   const SizedBox(height: AppSpacing.sm),
                   AppCard(
                     padding: EdgeInsets.zero,
@@ -85,7 +88,7 @@ class GetReviewsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   // Local copy of SectionHeader's style that wraps instead of overflowing at large text sizes.
-                  Text('ASK A CUSTOMER ON WHATSAPP', style: TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.8)),
+                  Text(trWatch(ref, 'getReviews.askOnWhatsApp').toUpperCase(), style: TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w800, color: AppColors.muted, letterSpacing: 0.8)),
                   const SizedBox(height: AppSpacing.sm),
                   WhatsAppRequestForm(
                     business: business,
@@ -95,7 +98,7 @@ class GetReviewsScreen extends ConsumerWidget {
                     },
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  const SectionHeader(title: 'Recent requests'),
+                  SectionHeader(title: trWatch(ref, 'getReviews.recent.title')),
                   const SizedBox(height: AppSpacing.sm),
                   ReviewRequestsList(business: business),
                 ],
@@ -139,7 +142,7 @@ class LinkVisitsLine extends ConsumerWidget {
   }
 }
 
-class _PosterCard extends StatefulWidget {
+class _PosterCard extends ConsumerStatefulWidget {
   const _PosterCard({required this.business, this.launch, this.now});
 
   final Business business;
@@ -147,10 +150,10 @@ class _PosterCard extends StatefulWidget {
   final DateTime? now;
 
   @override
-  State<_PosterCard> createState() => _PosterCardState();
+  ConsumerState<_PosterCard> createState() => _PosterCardState();
 }
 
-class _PosterCardState extends State<_PosterCard> {
+class _PosterCardState extends ConsumerState<_PosterCard> {
   PdfPageFormat _format = PdfPageFormat.a5;
   bool _busy = false;
 
@@ -161,7 +164,7 @@ class _PosterCardState extends State<_PosterCard> {
       final size = _format == PdfPageFormat.a4 ? 'A4' : 'A5';
       await Printing.sharePdf(bytes: bytes, filename: 'revyne-poster-$size.pdf');
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not create the poster. Please try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'getReviews.toast.posterFailed'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -218,7 +221,7 @@ class _PosterCardState extends State<_PosterCard> {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          GradientButton(label: 'Download poster PDF', icon: Icons.download_rounded, busy: _busy, onPressed: _download),
+          GradientButton(label: trWatch(ref, 'getReviews.downloadPoster'), icon: Icons.download_rounded, busy: _busy, onPressed: _download),
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
@@ -228,10 +231,10 @@ class _PosterCardState extends State<_PosterCard> {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: link));
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Review link copied')));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'getReviews.toast.linkCopied'))));
                   },
                   icon: const Icon(Icons.link_rounded, size: 20),
-                  label: const Text('Copy link', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(trWatch(ref, 'common.copyLink'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -260,7 +263,7 @@ typedef WaLauncher = Future<bool> Function(Uri uri);
 /// Records a request after WhatsApp opened. Throws if it could not be saved.
 typedef RequestLogger = Future<void> Function({required String phone, required String country, String? name});
 
-class WhatsAppRequestForm extends StatefulWidget {
+class WhatsAppRequestForm extends ConsumerStatefulWidget {
   const WhatsAppRequestForm({super.key, required this.business, this.launch, this.onOpened});
 
   final Business business;
@@ -270,10 +273,10 @@ class WhatsAppRequestForm extends StatefulWidget {
   final RequestLogger? onOpened;
 
   @override
-  State<WhatsAppRequestForm> createState() => _WhatsAppRequestFormState();
+  ConsumerState<WhatsAppRequestForm> createState() => _WhatsAppRequestFormState();
 }
 
-class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
+class _WhatsAppRequestFormState extends ConsumerState<WhatsAppRequestForm> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   Country _country = countries.first; // India by default.
@@ -317,7 +320,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
     try {
       await log(phone: to, country: country, name: name);
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text("WhatsApp opened, but this request couldn't be added to your list.")));
+      messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'getReviews.toast.requestNotLogged'))));
     }
   }
 
@@ -332,7 +335,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
             controller: _name,
             onChanged: (_) => setState(() {}),
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(hintText: 'Customer name (optional)', prefixIcon: Icon(Icons.person_outline_rounded)),
+            decoration: InputDecoration(hintText: trWatch(ref, 'getReviews.customerName'), prefixIcon: const Icon(Icons.person_outline_rounded)),
           ),
           const SizedBox(height: AppSpacing.gutter),
           Row(
@@ -340,7 +343,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
             children: [
               Semantics(
                 button: true,
-                label: 'Country code: ${_country.name}, +${_country.dial}. Change',
+                label: trWatch(ref, 'getReviews.countryAria', args: {'country': _country.name, 'dial': _country.dial}),
                 excludeSemantics: true,
                 child: OutlinedButton(
                   key: const ValueKey('country-code-button'),
@@ -368,7 +371,7 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
           if (showError)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(invalidNumberText(_country), style: const TextStyle(color: AppColors.danger, fontSize: AppFont.chip)),
+              child: Text(trWatch(ref, 'getReviews.numberError', args: {'digits': _country.min == _country.max ? '${_country.min}' : '${_country.min}–${_country.max}', 'country': _country.name}), style: const TextStyle(color: AppColors.danger, fontSize: AppFont.chip)),
             ),
           const SizedBox(height: AppSpacing.md),
           Container(
@@ -377,17 +380,17 @@ class _WhatsAppRequestFormState extends State<WhatsAppRequestForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('MESSAGE PREVIEW', style: TextStyle(fontSize: AppFont.caption, fontWeight: FontWeight.w800, color: AppColors.violet700, letterSpacing: 0.8)),
+                Text(trWatch(ref, 'getReviews.messagePreview'), style: TextStyle(fontSize: AppFont.caption, fontWeight: FontWeight.w800, color: AppColors.violet700, letterSpacing: 0.8)),
                 const SizedBox(height: 6),
                 Text(reviewRequestMessage(widget.business, customerName: _name.text), style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          GradientButton(label: 'Open in WhatsApp', icon: Icons.send_rounded, onPressed: _phoneValid ? _send : null),
+          GradientButton(label: trWatch(ref, 'getReviews.openWhatsApp'), icon: Icons.send_rounded, onPressed: _phoneValid ? _send : null),
           const SizedBox(height: AppSpacing.sm),
-          const Text(
-            'You press send in your own WhatsApp. Only message customers who visited you.',
+          Text(
+            trWatch(ref, 'getReviews.pressSend'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted),
           ),

@@ -80,4 +80,22 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('no mail app (launchUrl throws): shows a message instead of crashing', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [supabaseProvider.overrideWithValue(_Client())],
+      child: MaterialApp(home: HelpScreen(launch: (u) async => throw Exception('no activity found'))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('help-message')), 'Hello');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Send'));
+    await tester.tap(find.text('Send'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('No email app found. Write to hello@vistrow.com.'), findsOneWidget);
+  });
 }

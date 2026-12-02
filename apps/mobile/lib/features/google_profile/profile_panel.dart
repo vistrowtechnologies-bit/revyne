@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
@@ -93,14 +94,14 @@ class _ScoreCardState extends ConsumerState<ScoreCard> {
               Center(
                 child: TextButton(
                   onPressed: () => setState(() => _all = !_all),
-                  child: Text(_all ? 'Show fewer' : 'Show all ${tasks.length}'),
+                  child: Text(_all ? trWatch(ref, 'google.showFewer') : trWatch(ref, 'google.showAll', args: {'n': '${tasks.length}'})),
                 ),
               ),
           ],
           const SizedBox(height: 4),
-          const Text(
-            'RevYne\'s score, based on what Google rewards. Google\'s own "profile strength" isn\'t shared with apps.',
-            style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
+          Text(
+            trWatch(ref, 'google.scoreNote'),
+            style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
           ),
         ],
       ),
@@ -144,22 +145,20 @@ class _TaskRow extends StatelessWidget {
       );
 }
 
-const _descriptionNote = 'AI writes a draft; you review it, and nothing changes on Google until you confirm.';
-const _addressNote = 'Change your address on Google Maps; Google verifies address changes.';
 
 /// The profile as customers see it on Google: cover band, name, category and city, the
 /// description with "Rewrite with AI", and a link to the live listing.
-class ProfileHeader extends StatefulWidget {
+class ProfileHeader extends ConsumerStatefulWidget {
   const ProfileHeader({super.key, required this.profile, required this.fallbackName, this.city});
   final GbpProfile profile;
   final String fallbackName;
   final String? city;
 
   @override
-  State<ProfileHeader> createState() => _ProfileHeaderState();
+  ConsumerState<ProfileHeader> createState() => _ProfileHeaderState();
 }
 
-class _ProfileHeaderState extends State<ProfileHeader> {
+class _ProfileHeaderState extends ConsumerState<ProfileHeader> {
   bool _more = false;
 
   Future<void> _openMaps(String uri) async {
@@ -219,13 +218,13 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             // Deliberately not a verified tick: RevYne cannot see Google's verification.
-                            const StatusPill(label: 'On Google', background: AppColors.successSoft, foreground: AppColors.success, dot: true),
+                            StatusPill(label: trWatch(ref, 'nav.onGoogle'), background: AppColors.successSoft, foreground: AppColors.success, dot: true),
                             if (p.mapsUri != null && p.mapsUri!.isNotEmpty)
                               TextButton.icon(
                                 style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                                 onPressed: () => _openMaps(p.mapsUri!),
                                 icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                                label: const Text('Open in Google'),
+                                label: Text(trWatch(ref, 'google.openInGoogle')),
                               ),
                           ],
                         ),
@@ -235,8 +234,8 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                   ),
                   const SizedBox(height: AppSpacing.gutter),
                   if (desc.isEmpty)
-                    const Text('No description yet. Customers read it on Google before they call or visit.',
-                        style: TextStyle(color: AppColors.danger, fontSize: AppFont.body))
+                    Text(trWatch(ref, 'google.noDescription'),
+                        style: const TextStyle(color: AppColors.danger, fontSize: AppFont.body))
                   else ...[
                     Text(desc, key: const Key('profile-description'), maxLines: _more ? null : 4, overflow: _more ? TextOverflow.visible : TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
@@ -244,7 +243,7 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                       TextButton(
                         style: TextButton.styleFrom(minimumSize: const Size(48, 48), alignment: Alignment.centerLeft),
                         onPressed: () => setState(() => _more = !_more),
-                        child: Text(_more ? 'Show less' : 'Show more'),
+                        child: Text(trWatch(ref, _more ? 'google.showLess' : 'google.showMore')),
                       ),
                   ],
                   const SizedBox(height: AppSpacing.gutter),
@@ -256,18 +255,18 @@ class _ProfileHeaderState extends State<ProfileHeader> {
                         style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
                         onPressed: editDescription,
                         icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                        label: Text(desc.isEmpty ? 'Write with AI' : 'Rewrite with AI'),
+                        label: Text(desc.isEmpty ? trWatch(ref, 'editor.desc.write') : trWatch(ref, 'createPost.rewriteAi')),
                       ),
                       TextButton.icon(
                         style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                         onPressed: editDescription,
                         icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('Edit'),
+                        label: Text(trWatch(ref, 'common.edit')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  const Text(_descriptionNote, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+                  Text(trWatch(ref, 'google.aiNote'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                 ],
               ),
             ),
@@ -286,14 +285,14 @@ class _ProfileHeaderState extends State<ProfileHeader> {
     };
 
 /// Opening hours: status pill, Monday to Sunday with today highlighted, holiday hours row.
-class OpeningHoursCard extends StatelessWidget {
+class OpeningHoursCard extends ConsumerWidget {
   const OpeningHoursCard({super.key, required this.profile, this.now});
   final GbpProfile profile;
   final DateTime? now; // fixed in tests
 
-  String _hoursSummary() {
+  String _hoursSummary(WidgetRef ref) {
     final hours = profile.hours;
-    if (hours.isEmpty) return 'Not set';
+    if (hours.isEmpty) return trWatch(ref, 'google.notSet');
     final open = {for (final h in hours) h.day};
     final first = hours.first;
     final same = hours.every((h) => h.open == first.open && h.close == first.close);
@@ -301,8 +300,31 @@ class OpeningHoursCard extends StatelessWidget {
     return same ? '$days · ${timeLabel(first.open)} – ${timeLabel(first.close)}' : '$days · varies by day';
   }
 
+  /// A status or day line from hours.dart in the app language; text without a key stays as is.
+  static String _hoursText(WidgetRef ref, String s) {
+    switch (s) {
+      case 'Hours not set':
+        return trWatch(ref, 'hours.notSet');
+      case 'Open 24 hours':
+        return trWatch(ref, 'hours.open24');
+      case 'Closed':
+        return trWatch(ref, 'hours.closed');
+      case '24 hours':
+        return trWatch(ref, 'hours.allDay');
+    }
+    final open = RegExp(r'^Open now · closes (.+)$').firstMatch(s);
+    if (open != null) return trWatch(ref, 'hours.openNow', args: {'time': open[1]!});
+    final closed = RegExp(r'^Closed · opens (tomorrow |(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) )?(.+)$').firstMatch(s);
+    if (closed != null) {
+      final w = closed[1];
+      final when = w == null ? '' : (w == 'tomorrow ' ? '${trWatch(ref, 'hours.tomorrow')} ' : w);
+      return trWatch(ref, 'hours.closedOpens', args: {'when': when, 'time': closed[2]!});
+    }
+    return s;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = profile;
     final at = now ?? DateTime.now();
     final status = openStatus(p.hours, p.specialHours, at);
@@ -316,7 +338,7 @@ class OpeningHoursCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: Semantics(
-              label: status.text,
+              label: _hoursText(ref, status.text),
               excludeSemantics: true,
               child: Container(
                 key: const Key('open-pill'),
@@ -326,13 +348,13 @@ class OpeningHoursCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.chip),
                   border: status.state == OpenState.unknown ? Border.all(color: AppColors.line) : null,
                 ),
-                child: Text(status.text, style: TextStyle(color: colors.foreground, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
+                child: Text(_hoursText(ref, status.text), style: TextStyle(color: colors.foreground, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
               ),
             ),
           ),
           if (p.hours.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(_hoursSummary(), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+            Text(_hoursSummary(ref), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             const SizedBox(height: 6),
             for (final (i, d) in weekRows(p.hours).indexed)
               Semantics(
@@ -352,7 +374,7 @@ class OpeningHoursCard extends StatelessWidget {
                             style: TextStyle(fontSize: AppFont.body, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
                       ),
                       Expanded(
-                        child: Text(d.text,
+                        child: Text(_hoursText(ref, d.text),
                             style: TextStyle(fontSize: AppFont.body, color: d.closed ? AppColors.muted : AppColors.ink, fontWeight: i == todayIdx ? FontWeight.w800 : FontWeight.w500)),
                       ),
                     ],
@@ -375,8 +397,8 @@ class OpeningHoursCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text('Holiday hours', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
-                          Text(p.specialHours.isEmpty ? 'None coming up' : '${count(p.specialHours.length, 'date')} set',
+                          Text(trWatch(ref, 'google.holiday.title'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                          Text(p.specialHours.isEmpty ? trWatch(ref, 'google.holiday.none') : trWatch(ref, p.specialHours.length == 1 ? 'google.holiday.set.one' : 'google.holiday.set.other', args: {'n': groupIndian(p.specialHours.length)}),
                               style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                         ],
                       ),
@@ -445,10 +467,10 @@ class ProfileDetails extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: AppSpacing.md),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AppColors.amberSoft, borderRadius: BorderRadius.circular(14)),
-            child: const Row(children: [
-              Icon(Icons.hourglass_top_rounded, size: 18, color: AppColors.warningText),
-              SizedBox(width: 8),
-              Expanded(child: Text('Google is reviewing a recent change. It shows once approved.', style: TextStyle(fontSize: AppFont.chip, color: Color(0xFF5C3D00)))),
+            child: Row(children: [
+              const Icon(Icons.hourglass_top_rounded, size: 18, color: AppColors.warningText),
+              const SizedBox(width: 8),
+              Expanded(child: Text(trWatch(ref, 'google.pendingEdits'), style: const TextStyle(fontSize: AppFont.chip, color: Color(0xFF5C3D00)))),
             ]),
           ),
         if (p.googleUpdated)
@@ -459,35 +481,35 @@ class ProfileDetails extends ConsumerWidget {
             child: Row(children: [
               const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.danger),
               const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Google changed some of your details (often from public suggestions). Check they\'re right.',
-                    style: TextStyle(fontSize: AppFont.chip, color: AppColors.ink)),
+              Expanded(
+                child: Text(trWatch(ref, 'google.googleUpdated'),
+                    style: const TextStyle(fontSize: AppFont.chip, color: AppColors.ink)),
               ),
-              TextButton(onPressed: () => showGoogleChanges(context), child: const Text('Check')),
+              TextButton(onPressed: () => showGoogleChanges(context), child: Text(trWatch(ref, 'google.check'))),
             ]),
           ),
         SectionHeader(
-          title: 'Opening hours',
-          action: 'Edit',
+          title: trWatch(ref, 'google.hours.title'),
+          action: trWatch(ref, 'common.edit'),
           onAction: () => showProfileEditor(context, HoursEditor(current: p.hours, splitHours: p.splitHours)),
         ),
         const SizedBox(height: AppSpacing.sm),
         OpeningHoursCard(profile: p, now: now),
         const SizedBox(height: AppSpacing.lg),
-        const SectionHeader(title: 'Contact & address'),
+        SectionHeader(title: trWatch(ref, 'google.contact.title')),
         const SizedBox(height: AppSpacing.sm),
         AppCard(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(
             children: [
-              _editable(context, Icons.call_outlined, 'Phone', p.phone.isEmpty ? 'Not set' : p.phone, p.phone.isEmpty, TextValueEditor.phone(current: p.phone)),
+              _editable(context, Icons.call_outlined, trWatch(ref, 'google.contact.phone'), p.phone.isEmpty ? trWatch(ref, 'google.notSet') : p.phone, p.phone.isEmpty, TextValueEditor.phone(current: p.phone)),
               const Divider(indent: 56),
-              _editable(context, Icons.language_rounded, 'Website', p.website.isEmpty ? 'Not set' : p.website, p.website.isEmpty, TextValueEditor.website(current: p.website)),
+              _editable(context, Icons.language_rounded, trWatch(ref, 'google.contact.website'), p.website.isEmpty ? trWatch(ref, 'google.notSet') : p.website, p.website.isEmpty, TextValueEditor.website(current: p.website)),
               const Divider(indent: 56),
-              _readOnly(Icons.map_outlined, 'Address', addr.isEmpty ? 'Not on file in RevYne' : addr, addr.isEmpty, note: _addressNote),
+              _readOnly(Icons.map_outlined, trWatch(ref, 'google.contact.address'), addr.isEmpty ? trWatch(ref, 'google.addressNone') : addr, addr.isEmpty, note: trWatch(ref, 'google.addressNote')),
               if (p.primaryCategory != null) ...[
                 const Divider(indent: 56),
-                _readOnly(Icons.category_outlined, 'Category', [p.primaryCategory!, ...p.additionalCategories].join(', '), false),
+                _readOnly(Icons.category_outlined, trWatch(ref, 'google.contact.category'), [p.primaryCategory!, ...p.additionalCategories].join(', '), false),
               ],
             ],
           ),
@@ -517,7 +539,7 @@ class GoogleProfilePanel extends ConsumerWidget {
         children: [
           EmptyState(
             icon: Icons.cloud_off_rounded,
-            title: "Couldn't load your profile",
+            title: trWatch(ref, 'google.loadError'),
             body: e is ProfileException ? e.message : 'Pull down to try again.',
           ),
           if (e is ProfileException && e.blocked && onReconnect != null) ...[

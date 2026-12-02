@@ -22,6 +22,8 @@ ProfileView view({bool description = true, bool hours = true, bool phone = true,
     ]);
 
 void main() {
+  setUp(CompletionSession.reset);
+
   test('all six done', () {
     final c = profileCompletion(view())!;
     expect(c.total, 6);
@@ -67,7 +69,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('COMPLETE YOUR PROFILE'), findsOneWidget);
     expect(find.text('4 of 6 steps'), findsOneWidget);
-    expect(find.text('Next: Set your opening hours'), findsOneWidget);
+    expect(find.text('Next: Add opening hours'), findsOneWidget);
     await tester.tap(find.text('Do it'));
     await tester.pumpAndSettle();
     expect(find.text('went to /home/google'), findsOneWidget);

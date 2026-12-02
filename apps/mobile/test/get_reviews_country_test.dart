@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revyne_app/features/business/business.dart';
 import 'package:revyne_app/features/get_reviews/get_reviews_screen.dart';
@@ -15,7 +16,7 @@ void main() {
   Future<void> pump(WidgetTester tester) async {
     launched.clear();
     await tester.pumpWidget(
-      MaterialApp(
+      ProviderScope(child: MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
             child: WhatsAppRequestForm(
@@ -27,7 +28,7 @@ void main() {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

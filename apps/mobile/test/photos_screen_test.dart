@@ -89,11 +89,11 @@ void main() {
   testWidgets('category sheet offers the seven accepted types, preselected, nothing sent until tapped', (t) async {
     tall(t);
     PhotoTab? result;
-    await t.pumpWidget(MaterialApp(
+    await t.pumpWidget(ProviderScope(child: MaterialApp(
       home: Scaffold(
         body: Builder(builder: (c) => TextButton(onPressed: () async => result = await showModalBottomSheet<PhotoTab>(context: c, builder: (_) => const UploadCategorySheet(preselected: PhotoTab.team)), child: const Text('go'))),
       ),
-    ));
+    )));
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
     for (final l in ['Cover', 'Logo', 'Outside', 'Inside', 'Products', 'At work', 'Team']) {
@@ -109,7 +109,7 @@ void main() {
 
   testWidgets('Add to Google is disabled with no category', (t) async {
     tall(t);
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: UploadCategorySheet(preselected: PhotoTab.other))));
+    await t.pumpWidget(const ProviderScope(child: MaterialApp(home: Scaffold(body: UploadCategorySheet(preselected: PhotoTab.other)))));
     final btn = t.widget<InkWell>(find.ancestor(of: find.text('Add to Google'), matching: find.byType(InkWell)).first);
     expect(btn.onTap, isNull);
   });

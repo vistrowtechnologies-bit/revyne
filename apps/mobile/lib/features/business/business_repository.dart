@@ -70,6 +70,21 @@ extension AccountSettingsRepository on BusinessRepository {
       throw Exception('Could not save posting time to the account: $e');
     }
   }
+
+  Future<void> updateFestivalReligions(String businessId, List<String> religions) async {
+    final clean = <String>[];
+    for (final r in religions) {
+      if (!Business.festivalReligionValues.contains(r)) {
+        throw ArgumentError.value(r, 'religions', 'must be one of ${Business.festivalReligionValues.join(', ')}');
+      }
+      if (!clean.contains(r)) clean.add(r);
+    }
+    try {
+      await _client.from('businesses').update({'festival_religions': clean}).eq('id', businessId);
+    } catch (e) {
+      throw Exception('Could not save festival religions to the account: $e');
+    }
+  }
 }
 
 /// What the weekly targets and posting time need from the account. One seam so
@@ -84,6 +99,7 @@ class AccountSettingsGateway {
   Future<Business?> mine() => _repo.fetchMine();
   Future<void> setWeeklyTargets(String businessId, Map<String, int> targets) => _repo.updateWeeklyTargets(businessId, targets);
   Future<void> setPostingTime(String businessId, String postingTime) => _repo.updatePostingTime(businessId, postingTime);
+  Future<void> setFestivalReligions(String businessId, List<String> religions) => _repo.updateFestivalReligions(businessId, religions);
 }
 
 final accountSettingsGatewayProvider = Provider<AccountSettingsGateway>((ref) => AccountSettingsGateway(ref.read(businessRepositoryProvider)));

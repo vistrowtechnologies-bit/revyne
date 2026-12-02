@@ -30,8 +30,15 @@ class PhotoMeta {
   final int height;
 }
 
+/// An i18n key plus its {placeholder} values, for one message of a [PhotoCheck].
+typedef PhotoMsgKey = (String, Map<String, String>);
+
 class PhotoCheck {
-  const PhotoCheck({this.errors = const [], this.warnings = const []});
+  const PhotoCheck({this.errors = const [], this.warnings = const [], this.errorKeys = const [], this.warningKeys = const []});
+
+  /// Translation keys, in the same order as [errors] / [warnings] (the English text stays the source of truth).
+  final List<PhotoMsgKey> errorKeys;
+  final List<PhotoMsgKey> warningKeys;
 
   /// Hard rules from Google's specs. If any, do not upload.
   final List<String> errors;
@@ -46,6 +53,8 @@ String _kb(int n) => '${(n / 1024).toStringAsFixed(0)} KB';
 String _mb(int n) => '${(n / 1024 / 1024).toStringAsFixed(1)} MB';
 
 /// Subjective rules code cannot judge. Shown as a reminder, never as a block.
+const List<String> photoReminderKeys = ['photoRules.reminder.1', 'photoRules.reminder.2'];
+
 const List<String> photoReminders = [
   'RevYne cannot tell whether a photo is in focus, well lit, a stock photo or heavily filtered. Google decides.',
   'Use a photo you took at the place. Avoid stock photos, screenshots, collages, added text or borders.',
@@ -54,25 +63,37 @@ const List<String> photoReminders = [
 PhotoCheck checkPhoto(PhotoMeta m) {
   final errors = <String>[];
   final warnings = <String>[];
+  final errorKeys = <PhotoMsgKey>[];
+  final warningKeys = <PhotoMsgKey>[];
   final t = m.type.toLowerCase();
-  if (t != 'image/jpeg' && t != 'image/png') errors.add('Google accepts JPG or PNG photos only.');
+  if (t != 'image/jpeg' && t != 'image/png') {
+    errors.add('Google accepts JPG or PNG photos only.');
+    errorKeys.add(('photoRules.err.format', const {}));
+  }
   if (m.size > PhotoLimits.maxBytes) {
     errors.add("This photo is ${_mb(m.size)}. Google's limit is 5 MB.");
+    errorKeys.add(('photoRules.err.tooBig', {'size': _mb(m.size)}));
   } else if (m.size < PhotoLimits.minBytes) {
     errors.add('This photo is only ${_kb(m.size)}. Google needs at least 10 KB.');
+    errorKeys.add(('photoRules.err.tooSmall', {'size': _kb(m.size)}));
   }
   if (m.width < PhotoLimits.minPx || m.height < PhotoLimits.minPx) {
     errors.add('This photo is ${m.width} x ${m.height} px. Google needs at least 250 x 250 px.');
+    errorKeys.add(('photoRules.err.px', {'w': '${m.width}', 'h': '${m.height}'}));
   } else if (m.width < PhotoLimits.recommendedPx || m.height < PhotoLimits.recommendedPx) {
     warnings.add('This photo is ${m.width} x ${m.height} px. Google recommends 720 x 720 px or more.');
+    warningKeys.add(('photoRules.warn.px', {'w': '${m.width}', 'h': '${m.height}'}));
   }
-  return PhotoCheck(errors: errors, warnings: warnings);
+  return PhotoCheck(errors: errors, warnings: warnings, errorKeys: errorKeys, warningKeys: warningKeys);
 }
 
 /// The verdict for a photo whose pixels could not be read: the other rules plus an unreadable-file error.
 PhotoCheck checkUnreadablePhoto({required String type, required int size}) {
   final base = checkPhoto(PhotoMeta(type: type, size: size, width: PhotoLimits.recommendedPx, height: PhotoLimits.recommendedPx));
-  return PhotoCheck(errors: [...base.errors, 'This file could not be read as a photo.']);
+  return PhotoCheck(
+    errors: [...base.errors, 'This file could not be read as a photo.'],
+    errorKeys: [...base.errorKeys, ('photoRules.err.unreadable', const {})],
+  );
 }
 
 /// MIME type from a file name, as the web does from File.type. Anything but .png/.jpg/.jpeg is reported as-is.
@@ -84,10 +105,16 @@ String mimeFromName(String name) {
 }
 
 class PhotoCategoryGuide {
-  const PhotoCategoryGuide(this.name, this.min, this.tip, {this.image});
+  const PhotoCategoryGuide(this.name, this.min, this.tip, {this.image, this.keyBase, this.minKey});
   final String name;
   final String min;
   final String tip;
+
+  /// i18n keys: `photoGuide.[keyBase].name` / `.tip` and [minKey] (null: stays English).
+  final String? keyBase;
+  final String? minKey;
+  String? get nameKey => keyBase == null ? null : 'photoGuide.$keyBase.name';
+  String? get tipKey => keyBase == null ? null : 'photoGuide.$keyBase.tip';
 
   /// Bundled example photo (generated, text-free, not of the owner's business).
   final String? image;
@@ -97,18 +124,29 @@ const String photoGuideTitle = 'What to upload?';
 const String photoGuideLead = "Google's advice for business photos. Real photos, in focus and well lit, that show the place as it is.";
 
 const List<PhotoCategoryGuide> photoGuideCategories = [
-  PhotoCategoryGuide('Exterior', 'At least 3', 'Shoot from each direction people approach, and at different times of day.', image: 'assets/guide/exterior.jpg'),
-  PhotoCategoryGuide('Interior', 'At least 3', "Show a truthful view from a customer's position and capture the atmosphere.", image: 'assets/guide/interior.jpg'),
-  PhotoCategoryGuide('Product', 'At least 3', 'Your most popular items, evenly lit.', image: 'assets/guide/product.jpg'),
-  PhotoCategoryGuide('At work', 'At least 3', 'Your team providing different services.', image: 'assets/guide/at-work.jpg'),
-  PhotoCategoryGuide('Food and drink', 'At least 3', 'Your most popular items, evenly lit.', image: 'assets/guide/food-drink.jpg'),
-  PhotoCategoryGuide('Common areas', 'At least 1 each', 'One photo for each common area.', image: 'assets/guide/common-areas.jpg'),
-  PhotoCategoryGuide('Rooms', 'At least 3', 'Cover all room types.', image: 'assets/guide/rooms.jpg'),
-  PhotoCategoryGuide('Team', 'At least 3', 'Informal photos that show personalities.', image: 'assets/guide/team.jpg'),
+  PhotoCategoryGuide('Exterior', 'At least 3', 'Shoot from each direction people approach, and at different times of day.', image: 'assets/guide/exterior.jpg', keyBase: 'exterior', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('Interior', 'At least 3', "Show a truthful view from a customer's position and capture the atmosphere.", image: 'assets/guide/interior.jpg', keyBase: 'interior', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('Product', 'At least 3', 'Your most popular items, evenly lit.', image: 'assets/guide/product.jpg', keyBase: 'product', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('At work', 'At least 3', 'Your team providing different services.', image: 'assets/guide/at-work.jpg', keyBase: 'atWork', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('Food and drink', 'At least 3', 'Your most popular items, evenly lit.', image: 'assets/guide/food-drink.jpg', keyBase: 'food', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('Common areas', 'At least 1 each', 'One photo for each common area.', image: 'assets/guide/common-areas.jpg', keyBase: 'common', minKey: 'photoGuide.min1each'),
+  PhotoCategoryGuide('Rooms', 'At least 3', 'Cover all room types.', image: 'assets/guide/rooms.jpg', keyBase: 'rooms', minKey: 'photoGuide.min3'),
+  PhotoCategoryGuide('Team', 'At least 3', 'Informal photos that show personalities.', image: 'assets/guide/team.jpg', keyBase: 'team', minKey: 'photoGuide.min3'),
 ];
 
 const String photoGuideCoverNote =
     'Cover photo and logo: Google gives no tip beyond choosing what best represents your business. We found no size rule for a logo.';
+
+const List<String> photoGuideAvoidKeys = [
+  'photoGuide.avoid.1',
+  'photoGuide.avoid.2',
+  'photoGuide.avoid.3',
+  'photoGuide.avoid.4',
+  'photoGuide.avoid.5',
+  'photoGuide.avoid.6',
+  'photoGuide.avoid.7',
+  'photoGuide.avoid.8',
+];
 
 const List<String> photoGuideAvoid = [
   'Stock photos. Upload media you took at the place with a camera.',

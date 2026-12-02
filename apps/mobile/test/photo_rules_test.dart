@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revyne_app/features/google_content/photo_guide_sheet.dart';
 import 'package:revyne_app/features/google_content/photo_rules.dart';
@@ -90,8 +91,8 @@ void main() {
     tester.view.physicalSize = const Size(900, 6000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: Builder(builder: (context) => TextButton(onPressed: () => showPhotoGuide(context), child: const Text('open')))),
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(home: Scaffold(body: Builder(builder: (context) => TextButton(onPressed: () => showPhotoGuide(context), child: const Text('open'))))),
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/card_action_button.dart';
@@ -56,16 +57,21 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
   Future<void> _send() async {
     final email = ref.read(supabaseProvider).auth.currentUser?.email;
     final uri = buildSupportMailto(subject: _subject, message: _message.text, appVersion: widget.appVersion, email: email);
-    final ok = await (widget.launch ?? launchUrl)(uri);
+    var ok = false;
+    try {
+      ok = await (widget.launch ?? launchUrl)(uri);
+    } catch (_) {
+      ok = false; // no mail app: launchUrl can throw as well as return false
+    }
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't open an email app. You can write to $helpSupportEmail.")));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No email app found. Write to $helpSupportEmail.')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Help'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'help.title')), actions: const [MenuAction()]),
       body: ListView(
         padding: const EdgeInsets.all(AppSizes.screenMargin),
         children: [
@@ -75,7 +81,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('What is it about?', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                Text(trWatch(ref, 'help.topicLabel'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
                 const SizedBox(height: AppSpacing.sm),
                 Wrap(
                   spacing: 8,
@@ -98,7 +104,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                   minLines: 3,
                   textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(labelText: 'Your message', alignLabelWithHint: true),
+                  decoration: InputDecoration(labelText: trWatch(ref, 'help.msgLabel'), alignLabelWithHint: true),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SizedBox(

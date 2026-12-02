@@ -14,6 +14,7 @@ ScheduledPost sched(String id, String status, DateTime at) =>
 Suggestion idea(String id, String status) => Suggestion(id: id, topic: 'Topic $id', summary: 'Sum', status: status);
 
 void main() {
+  rangeBoundaryTests();
   group('PostRange boundaries', () {
     test('this week starts Monday 00:00', () {
       expect(PostRange.thisWeek.contains(DateTime(2026, 11, 23), now), isTrue);
@@ -97,5 +98,30 @@ void main() {
       }
     }
     expect(emptyCopyFor(PostTab.scheduled, IdeaFilter.pending).title, 'No scheduled posts');
+  });
+}
+
+void rangeBoundaryTests() {
+  group('PostRange calendar boundaries', () {
+    test('last 3 months from 31 May starts 28 Feb (not 3 Mar)', () {
+      final now = DateTime(2026, 5, 31, 12);
+      expect(PostRange.last3Months.contains(DateTime(2026, 2, 28, 9), now), isTrue);
+      expect(PostRange.last3Months.contains(DateTime(2026, 2, 27, 23), now), isFalse);
+    });
+    test('31 Aug starts 31 May; 30 Nov starts 30 Aug; leap year 29 May -> 29 Feb', () {
+      expect(threeMonthsBefore(DateTime(2026, 8, 31)), DateTime(2026, 5, 31));
+      expect(threeMonthsBefore(DateTime(2026, 11, 30)), DateTime(2026, 8, 30));
+      expect(threeMonthsBefore(DateTime(2028, 5, 31)), DateTime(2028, 2, 29));
+      expect(threeMonthsBefore(DateTime(2027, 5, 31)), DateTime(2027, 2, 28));
+      expect(threeMonthsBefore(DateTime(2026, 1, 31)), DateTime(2025, 10, 31));
+    });
+    test('this week starts on the Monday midnight even after a DST change', () {
+      // Wed 1 Apr 2026 and Wed 4 Nov 2026 sit right after DST shifts in many zones.
+      for (final now in [DateTime(2026, 4, 1, 10), DateTime(2026, 11, 4, 10), DateTime(2026, 3, 30, 8)]) {
+        final monday = DateTime(now.year, now.month, now.day - (now.weekday - 1));
+        expect(PostRange.thisWeek.contains(monday, now), isTrue);
+        expect(PostRange.thisWeek.contains(monday.subtract(const Duration(minutes: 1)), now), isFalse);
+      }
+    });
   });
 }

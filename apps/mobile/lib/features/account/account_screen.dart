@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
@@ -117,7 +118,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   static final _privacyUrl = Uri.parse('https://vistrow.com/privacy-policy');
   static final _termsUrl = Uri.parse('https://vistrow.com/terms');
-  static final _supportEmail = Uri.parse('mailto:hello@vistrow.com?subject=RevYne%20help');
+
+  /// Opens a link outside the app. A missing browser or a platform error shows a short message.
+  Future<void> _openLink(BuildContext context, Uri url) async {
+    var ok = false;
+    try {
+      ok = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open the link.')));
+    }
+  }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final ok = await showDialog<bool>(
@@ -126,8 +137,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             title: const Text('Sign out of RevYne?'),
             content: const Text('Your business and reviews stay safe. You can sign back in any time.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
+              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(ref, 'nav.signOut'))),
             ],
           ),
         ) ??
@@ -139,7 +150,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete your account?'),
+        title: Text(tr(ref, 'account.deleteConfirm.title')),
         content: const Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,11 +167,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ),
         actions: [
           // Cancel is the default choice: focused and the primary-styled button.
-          FilledButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete forever'),
+            child: Text(tr(ref, 'account.deleteConfirm.action')),
           ),
         ],
       ),
@@ -172,7 +183,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       await ref.read(authRepositoryProvider).signOut();
     } on FunctionException catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete your account. Please try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'account.toast.deleteFailed'))));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete the account. Please try again.')));
       }
     }
   }
@@ -221,7 +236,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'nav.account')), actions: const [MenuAction()]),
       body: SafeArea(
         bottom: false,
         child: NotificationListener<ScrollNotification>(
@@ -265,7 +280,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name ?? 'Your account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
+                        Text(name ?? trWatch(ref, 'nav.yourAccount'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
                         // One line, never broken inside the address.
                         Text(
                           user?.email ?? '',
@@ -278,7 +293,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                         const SizedBox(height: 6),
                         // The real plan; nothing while loading or after a failed load.
                         if (planAsync.hasValue)
-                          StatusPill(label: planView(planAsync.requireValue, DateTime.now()).name, background: AppColors.violet50, foreground: AppColors.violet700),
+                          StatusPill(label: localPlanText(ref, planView(planAsync.requireValue, DateTime.now()).name), background: AppColors.violet50, foreground: AppColors.violet700),
                       ],
                     ),
                   ),
@@ -286,29 +301,35 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Business'),
+            SectionHeader(title: trWatch(ref, 'account.business')),
             const SizedBox(height: AppSpacing.sm),
             group([
               row(Icons.storefront_outlined, business?.name ?? 'Your business', value: business?.city),
               row(
                 Icons.description_outlined,
-                'Monthly reports',
+                trWatch(ref, 'account.monthlyReports'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReportScreen())),
               ),
               row(
                 Icons.bookmarks_outlined,
-                'Reply templates',
+                trWatch(ref, 'nav.replyTemplates'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReplyTemplatesScreen())),
               ),
               row(
                 Icons.palette_outlined,
-                'App colour',
-                value: BrandPalette.current.name,
+                trWatch(ref, 'account.appColour'),
+                value: trOr(ref, 'theme.${BrandPalette.current.id}', BrandPalette.current.name),
                 onTap: () => showThemePicker(context),
               ),
               row(
+                Icons.translate_rounded,
+                trWatch(ref, 'account.appLanguage'),
+                value: ref.watch(appLanguageProvider).label,
+                onTap: () => showAppLanguageSheet(context),
+              ),
+              row(
                 Icons.history_rounded,
-                'Activity log',
+                trWatch(ref, 'nav.activityLog'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ActivityScreen())),
               ),
               if (PushService.available)
@@ -327,13 +348,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             group([
               row(
                 Icons.tune_rounded,
-                'Preferences',
+                trWatch(ref, 'nav.preferences'),
                 value: prefsValue,
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PreferencesScreen())),
               ),
             ]),
             const SizedBox(height: AppSpacing.lg),
-            SectionHeader(key: _planKey, title: 'Plan & billing'),
+            SectionHeader(key: _planKey, title: trWatch(ref, 'account.planBilling')),
             const SizedBox(height: AppSpacing.sm),
             planAsync.when(
               data: (sub) => PlanCard(view: planView(sub, DateTime.now())),
@@ -342,32 +363,91 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             group([
-              row(Icons.receipt_long_outlined, 'My plan', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanScreen()))),
+              row(Icons.receipt_long_outlined, trWatch(ref, 'nav.myPlan'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PlanScreen()))),
             ]),
             const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Help & legal'),
+            SectionHeader(title: trWatch(ref, 'account.helpLegal')),
             const SizedBox(height: AppSpacing.sm),
             group([
-              row(Icons.help_outline_rounded, 'Help', onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen()))),
-              row(Icons.support_agent_rounded, 'Contact support', onTap: () => launchUrl(_supportEmail)),
-              row(Icons.privacy_tip_outlined, 'Privacy policy', onTap: () => launchUrl(_privacyUrl, mode: LaunchMode.externalApplication)),
-              row(Icons.description_outlined, 'Terms of service', onTap: () => launchUrl(_termsUrl, mode: LaunchMode.externalApplication)),
+              row(Icons.help_outline_rounded, trWatch(ref, 'help.title'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen()))),
+              row(Icons.privacy_tip_outlined, trWatch(ref, 'account.privacyPolicy'), onTap: () => _openLink(context, _privacyUrl)),
+              row(Icons.description_outlined, trWatch(ref, 'account.termsOfService'), onTap: () => _openLink(context, _termsUrl)),
             ]),
             const SizedBox(height: AppSpacing.lg),
             const DeleteInfo(),
             const SizedBox(height: AppSpacing.md),
             group([
-              row(Icons.logout_rounded, 'Sign out', onTap: () => _confirmSignOut(context, ref)),
-              row(Icons.delete_outline_rounded, 'Delete account', color: AppColors.danger, onTap: () => _confirmDelete(context, ref)),
+              row(Icons.logout_rounded, trWatch(ref, 'nav.signOut'), onTap: () => _confirmSignOut(context, ref)),
+              row(Icons.delete_outline_rounded, trWatch(ref, 'account.deleteAccount'), color: AppColors.danger, onTap: () => _confirmDelete(context, ref)),
             ]),
             const SizedBox(height: AppSpacing.lg),
             const Center(child: BrandMark(size: 22)),
             const SizedBox(height: 6),
-            const Center(child: Text('Made by Vistrow Technologies', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
+            Center(child: Text(trWatch(ref, 'account.madeBy'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
           ],
           )),
         ),
         ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens the app-language picker (English / Hindi beta). Device-only setting.
+Future<void> showAppLanguageSheet(BuildContext context) => showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (_) => const AppLanguageSheet(),
+    );
+
+class AppLanguageSheet extends ConsumerWidget {
+  const AppLanguageSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(appLanguageProvider);
+    Widget option(AppLanguage lang) => InkWell(
+          key: Key('language-${lang.name}'),
+          onTap: () {
+            ref.read(appLanguageProvider.notifier).set(lang);
+            Navigator.of(context).pop();
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              child: Row(children: [
+                Expanded(
+                  child: Text(lang.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle, color: AppColors.ink)),
+                ),
+                if (lang == current) Icon(Icons.check_rounded, color: AppColors.violet, size: 22, key: const Key('language-tick')),
+              ]),
+            ),
+          ),
+        );
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(trWatch(ref, 'account.appLanguage'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
+            ),
+            option(AppLanguage.en),
+            option(AppLanguage.hi),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Text(
+                trWatch(ref, 'lang.betaNote'),
+                key: const Key('language-beta-note'),
+                style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
+              ),
+            ),
+          ],
         ),
       ),
     );

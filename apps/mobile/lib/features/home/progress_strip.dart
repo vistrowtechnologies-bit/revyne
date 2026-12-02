@@ -2,8 +2,10 @@
 // strip above the tab bar with this week's to-do progress. It never nags: the
 // owner can close it and it stays away until next Monday.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import 'weekly.dart';
 
@@ -14,7 +16,8 @@ const progressStripListPadding = 60.0;
 
 /// The Monday of [now]'s week as "yyyy-mm-dd" (what "hidden this week" stores).
 String mondayOf(DateTime now) {
-  final d = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - DateTime.monday));
+  // Calendar arithmetic, not a 24 h subtraction, so a daylight-saving change cannot land on 23:00 of the day before.
+  final d = DateTime(now.year, now.month, now.day - (now.weekday - DateTime.monday));
   String two(int n) => n.toString().padLeft(2, '0');
   return '${d.year}-${two(d.month)}-${two(d.day)}';
 }
@@ -43,7 +46,7 @@ Future<void> saveProgressStripHiddenWeek(String week) async {
   }
 }
 
-class ProgressStrip extends StatelessWidget {
+class ProgressStrip extends ConsumerWidget {
   const ProgressStrip({super.key, required this.progress, required this.onOpen, required this.onClose});
 
   final WeeklyProgress progress;
@@ -51,8 +54,8 @@ class ProgressStrip extends StatelessWidget {
   final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final text = '${progress.done} of ${progress.total} done this week';
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = '${progress.done} of ${progress.total} done in 7 days';
     return Semantics(
       container: true,
       label: text,
@@ -79,7 +82,7 @@ class ProgressStrip extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text("See what's left", maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.chip, color: AppColors.violet)),
+                  Text(trWatch(ref, 'home.week.seeLeft'), maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.chip, color: AppColors.violet)),
                   IconButton(
                     tooltip: 'Hide until next week',
                     onPressed: onClose,

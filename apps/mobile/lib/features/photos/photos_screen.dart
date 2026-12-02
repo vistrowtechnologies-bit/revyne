@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../google_content/content_repository.dart';
@@ -38,7 +39,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
       floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       floatingActionButton: SizedBox(
         width: 190,
-        child: GradientButton(label: 'Add photo', icon: Icons.add_a_photo_outlined, onPressed: () => startAddPhotoFlow(context, ref, selected: _tab)),
+        child: GradientButton(label: trWatch(ref, 'photos.add'), icon: Icons.add_a_photo_outlined, onPressed: () => startAddPhotoFlow(context, ref, selected: _tab)),
       ),
       body: SafeArea(
         bottom: false,
@@ -49,7 +50,7 @@ class _PhotosScreenState extends ConsumerState<PhotosScreen> {
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 120),
             children: [
               if (widget.showHeader) ...[const AppHeader(), const SizedBox(height: AppSpacing.md)],
-              Text('Photos', style: Theme.of(context).textTheme.headlineMedium),
+              Text(trWatch(ref, 'nav.photos'), style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: AppSpacing.md),
               const PhotosExplainer(),
               const SizedBox(height: AppSpacing.md),

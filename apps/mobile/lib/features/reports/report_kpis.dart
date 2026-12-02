@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../insights/insights_repository.dart';
@@ -13,14 +15,14 @@ bool reportHasKpis(MonthlyReport r) => r.google != null || r.reviews != null;
 /// The month at a glance: one row of cards that scrolls sideways (same card
 /// style and 150 dp width as Home's KPI row). Changes against the previous
 /// month show only where the report carries a previous value.
-class ReportKpiRow extends StatelessWidget {
+class ReportKpiRow extends ConsumerWidget {
   const ReportKpiRow({super.key, required this.report});
   final MonthlyReport report;
 
   static const double cardWidth = 150;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final g = report.google;
     final pg = report.previousGoogle;
     final rv = report.reviews;
@@ -33,15 +35,15 @@ class ReportKpiRow extends StatelessWidget {
         sub: 'People who saw your profile',
         badge: badge(g?.views, pg?.views),
       ),
-      _ReportKpi(icon: Icons.call_outlined, label: 'Calls', value: g?.calls, sub: 'From your Google profile', badge: badge(g?.calls, pg?.calls)),
-      _ReportKpi(icon: Icons.directions_outlined, label: 'Directions', value: g?.directions, sub: 'Asked for directions', badge: badge(g?.directions, pg?.directions)),
+      _ReportKpi(icon: Icons.call_outlined, label: trWatch(ref, 'report.kpi.calls'), value: g?.calls, sub: 'From your Google profile', badge: badge(g?.calls, pg?.calls)),
+      _ReportKpi(icon: Icons.directions_outlined, label: trWatch(ref, 'report.kpi.directions'), value: g?.directions, sub: 'Asked for directions', badge: badge(g?.directions, pg?.directions)),
       _ReportKpi(icon: Icons.language_rounded, label: 'Website visits', value: g?.websiteClicks, sub: 'Clicks to your website', badge: badge(g?.websiteClicks, pg?.websiteClicks)),
-      _ReportKpi(icon: Icons.rate_review_outlined, label: 'New Google reviews', value: rv?.received, sub: rv == null ? null : 'This month'),
+      _ReportKpi(icon: Icons.rate_review_outlined, label: trWatch(ref, 'report.kpi.newReviews'), value: rv?.received, sub: rv == null ? null : 'This month'),
       _ReportKpi(
         icon: Icons.star_rounded,
-        label: 'Average rating',
+        label: trWatch(ref, 'home.kpi.avgRating'),
         text: rv?.averageRating == null ? null : rv!.averageRating!.toStringAsFixed(1),
-        sub: rv?.averageRating == null ? 'No new ratings' : count(rv!.received, 'review'),
+        sub: rv?.averageRating == null ? 'No new ratings' : trWatch(ref, rv!.received == 1 ? 'common.review.one' : 'common.review.other', args: {'n': '${rv.received}'}),
       ),
     ];
     return SingleChildScrollView(
@@ -75,7 +77,7 @@ class _ReportKpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final figure = text ?? (value == null ? '–' : groupIndian(value!));
-    final isRating = label == 'Average rating' && text != null;
+    final isRating = icon == Icons.star_rounded && text != null;
     return AppCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -104,7 +106,7 @@ class _ReportKpi extends StatelessWidget {
 /// Performance tab: this month against last month for the four Google
 /// totals the report carries (it has no daily series, so no range filter).
 /// With no previous month, only this month's bars are drawn.
-class ReportCompareChart extends StatelessWidget {
+class ReportCompareChart extends ConsumerWidget {
   const ReportCompareChart({super.key, required this.now, this.before});
   final InsightTotals now;
   final InsightTotals? before;
@@ -112,12 +114,12 @@ class ReportCompareChart extends StatelessWidget {
   static const double _plotHeight = 120;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final rows = <(String, int, int?)>[
       ('Views', now.views, before?.views),
-      ('Calls', now.calls, before?.calls),
-      ('Directions', now.directions, before?.directions),
-      ('Website', now.websiteClicks, before?.websiteClicks),
+      (trWatch(ref, 'report.kpi.calls'), now.calls, before?.calls),
+      (trWatch(ref, 'report.kpi.directions'), now.directions, before?.directions),
+      (trWatch(ref, 'google.contact.website'), now.websiteClicks, before?.websiteClicks),
     ];
     var top = 0;
     for (final r in rows) {

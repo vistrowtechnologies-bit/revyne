@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../photos/photo_providers.dart';
 import '../insights/insights_repository.dart';
 import '../google_reviews/google_reviews_repository.dart';
 import '../google_content/content_repository.dart';
@@ -6,6 +7,7 @@ import '../shell/app_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/google/google_sign_in_service.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
@@ -30,6 +32,11 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
   /// Uses the stored Google connection when there is one (no second consent),
   /// otherwise runs the Google consent flow; then the owner picks a profile.
   Future<void> _connect() async {
+    // Taken before the long Google consent wait: `ref` must not be used once this page is closed,
+    // but the container outlives it.
+    final container = ProviderScope.containerOf(context);
+    // Looked up through the container too: `ref` is not safe to use after the consent wait.
+    String t(String key) => translate(container.read(appLanguageProvider), key);
     setState(() => _busy = true);
     String message;
     try {
@@ -37,29 +44,30 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
       var result = await repo.locations();
       if (result.status != ConnectStatus.ok || result.locations.isEmpty) result = await repo.connect();
       message = switch (result.status) {
-        ConnectStatus.apiNotApproved =>
-          'Your Google account is linked. Google is still reviewing RevYne — we\'ll finish setup once approved.',
-        ConnectStatus.missingScope => 'Please allow RevYne to manage your Business Profile and try again.',
-        ConnectStatus.ok when result.locations.isEmpty =>
-          'This Google account doesn\'t manage a Business Profile. Try the account that does.',
+        ConnectStatus.apiNotApproved => t('google.toast.notApproved'),
+        ConnectStatus.missingScope => t('google.toast.missingScope'),
+        ConnectStatus.ok when result.locations.isEmpty => t('google.toast.noProfile'),
         ConnectStatus.ok => await _pickAndLink(result.locations),
-        _ => 'Could not connect right now. Please try again.',
+        _ => t('google.toast.connectFailed'),
       };
     } on GoogleCancelled {
       message = '';
     } on GbpException catch (e) {
       message = e.message;
     } catch (_) {
-      message = 'Could not connect right now. Please try again.';
+      message = t('google.toast.connectFailed');
     }
+    // A fresh connection must refresh everything that was blocked by the expired access. Done BEFORE the
+    // mounted check: the owner may leave this page during Google's consent screen, and the Home banner
+    // must still clear. (Uses the container taken at the start, not `ref`, which is invalid after dispose.)
+    container.invalidate(gbpProfileProvider);
+    container.invalidate(googleReviewsProvider);
+    container.invalidate(gbpPostsProvider);
+    container.invalidate(gbpPhotosProvider);
+    container.invalidate(allGbpPhotosProvider);
+    container.invalidate(insightsProvider); // the whole family: 7, 28 and 90 day views
     if (!mounted) return;
     setState(() => _busy = false);
-    // A fresh connection must refresh everything that was blocked by the expired access.
-    ref.invalidate(gbpProfileProvider);
-    ref.invalidate(googleReviewsProvider);
-    ref.invalidate(gbpPostsProvider);
-    ref.invalidate(gbpPhotosProvider);
-    ref.invalidate(insightsProvider(last28Days));
     if (message.isNotEmpty) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
@@ -80,15 +88,15 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
     switch (result.status) {
       case ConnectStatus.ok:
         ref.invalidate(myBusinessProvider);
-        return '${choice.title} is now linked to RevYne.';
+        return tr(ref, 'google.toast.linked', args: {'title': choice.title});
       case ConnectStatus.locationTaken:
-        return 'This profile is already linked to another RevYne account.';
+        return tr(ref, 'google.toast.taken');
       case ConnectStatus.alreadyHasBusiness:
-        return 'Your RevYne account is already linked to a Google profile.';
+        return tr(ref, 'google.toast.alreadyHas');
       case ConnectStatus.notFound:
-        return 'Google no longer lists this profile for your account.';
+        return tr(ref, 'google.toast.notFound');
       default:
-        return 'Could not link right now. Please try again.';
+        return tr(ref, 'google.toast.linkFailed');
     }
   }
 
@@ -97,26 +105,14 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
     final business = ref.watch(myBusinessProvider).value;
     final verified = business?.isVerified ?? false;
 
-    const unlocks = [
-      (
-        Icons.reviews_outlined,
-        'Google reviews & AI replies',
-        'Every review in one inbox. AI drafts a warm reply in your tone — it is posted only after you approve it.',
-      ),
-      (
-        Icons.add_photo_alternate_outlined,
-        'Posts & photos',
-        'Share offers, festival updates and fresh photos to your Google profile from your phone.',
-      ),
-      (
-        Icons.insights_outlined,
-        'Calls, directions & searches',
-        'See how many people called you, asked for directions or found you on Google each week.',
-      ),
+    final unlocks = [
+      (Icons.reviews_outlined, trWatch(ref, 'google.unlock.reviews.title'), trWatch(ref, 'google.unlock.reviews.body')),
+      (Icons.add_photo_alternate_outlined, trWatch(ref, 'google.unlock.posts.title'), trWatch(ref, 'google.unlock.posts.body')),
+      (Icons.insights_outlined, trWatch(ref, 'google.unlock.insights.title'), trWatch(ref, 'google.unlock.insights.body')),
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage Google Profile'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'title.manageGoogleProfile')), actions: const [MenuAction()]),
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -151,7 +147,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                             borderRadius: BorderRadius.circular(AppRadius.chip),
                           ),
                           child: Text(
-                            verified ? 'Connected' : 'Not connected',
+                            trWatch(ref, verified ? 'google.connected' : 'nav.notConnected'),
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.chip),
                           ),
                         ),
@@ -159,14 +155,14 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      verified ? business!.name : 'Connect your Google Business Profile',
+                      verified ? business!.name : trWatch(ref, 'google.connectTitle'),
                       style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, height: 1.25),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       verified
-                          ? [if (business!.city != null) business.city!, 'Linked to your Google Business Profile'].join(' · ')
-                          : 'Use the Google account that manages your business on Google Maps.',
+                          ? [if (business!.city != null) business.city!, trWatch(ref, 'google.linked')].join(' · ')
+                          : trWatch(ref, 'google.useAccount'),
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: AppFont.cardTitle),
                     ),
                     if (!verified) ...[
@@ -179,7 +175,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
                           icon: _busy
                               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.link_rounded),
-                          label: const Text('Connect Google Profile'),
+                          label: Text(trWatch(ref, 'home.connect.button')),
                         ),
                       ),
                     ],
@@ -189,7 +185,7 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
               if (verified) GoogleProfilePanel(onReconnect: _connect, reconnecting: _busy),
               if (!verified) ...[
                 const SizedBox(height: AppSpacing.lg),
-                const SectionHeader(title: 'What you unlock'),
+                SectionHeader(title: trWatch(ref, 'google.unlocks')),
                 const SizedBox(height: AppSpacing.sm),
               ],
               for (final (icon, title, body) in verified ? const <(IconData, String, String)>[] : unlocks)
@@ -225,13 +221,13 @@ class _GoogleProfileScreenState extends ConsumerState<GoogleProfileScreen> {
 }
 
 /// Bottom sheet listing the Business Profiles the Google account manages.
-class LocationPickerSheet extends StatelessWidget {
+class LocationPickerSheet extends ConsumerWidget {
   const LocationPickerSheet({super.key, required this.locations});
 
   final List<GbpLocationOption> locations;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
@@ -249,13 +245,13 @@ class LocationPickerSheet extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 4),
-              child: Text('Choose your business', style: Theme.of(context).textTheme.headlineSmall),
+              child: Text(trWatch(ref, 'google.choose.title'), style: Theme.of(context).textTheme.headlineSmall),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Text(
-                'Google profiles this account manages. RevYne links one business per account.',
-                style: TextStyle(color: AppColors.muted, fontSize: AppFont.body),
+                trWatch(ref, 'google.choose.body'),
+                style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -283,13 +279,13 @@ class LocationPickerSheet extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    l.title.isEmpty ? 'Unnamed business' : l.title,
+                                    l.title.isEmpty ? trWatch(ref, 'google.choose.unnamed') : l.title,
                                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
                                   ),
                                   if (l.city != null || l.takenByOther) ...[
                                     const SizedBox(height: 2),
                                     Text(
-                                      l.takenByOther ? 'Linked to another RevYne account' : l.city!,
+                                      l.takenByOther ? trWatch(ref, 'google.choose.taken') : l.city!,
                                       style: TextStyle(color: l.takenByOther ? AppColors.danger : AppColors.muted, fontSize: AppFont.body),
                                     ),
                                   ],

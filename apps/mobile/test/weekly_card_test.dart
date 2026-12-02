@@ -68,10 +68,10 @@ void main() {
     expect(find.text('Ask customers for reviews'), findsOneWidget);
     expect(find.text('Add a photo'), findsOneWidget);
     expect(find.text("Approve this week's post"), findsOneWidget);
-    expect(find.text('1 of 3 replies this week · 2 waiting'), findsOneWidget);
-    expect(find.text('2 of 5 requests sent this week'), findsOneWidget);
-    expect(find.text('0 of 1 photo added this week'), findsOneWidget);
-    expect(find.text('0 of 1 post approved this week'), findsOneWidget);
+    expect(find.text('1 of 3 replies in 7 days · 2 waiting'), findsOneWidget);
+    expect(find.text('2 of 5 requests sent in 7 days'), findsOneWidget);
+    expect(find.text('0 of 1 photo added in 7 days'), findsOneWidget);
+    expect(find.text('0 of 1 post approved in 7 days'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNWidgets(4));
     expect(bar(tester, 'reply').value, closeTo(1 / 3, 0.001));
     expect(bar(tester, 'ask').value, closeTo(0.4, 0.001));
@@ -179,7 +179,7 @@ void main() {
     expect(find.text('Checking…'), findsNWidgets(2));
     expect(find.textContaining('done so far'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('0 of 1 photo added this week'), findsNothing);
+    expect(find.text('0 of 1 photo added in 7 days'), findsNothing);
   });
 
   testWidgets('a failed load says so instead of staying on Checking', (tester) async {

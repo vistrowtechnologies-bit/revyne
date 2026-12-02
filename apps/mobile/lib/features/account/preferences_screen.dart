@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
@@ -14,7 +15,8 @@ import '../google_reviews/reply_settings_sheet.dart';
 import '../onboarding/options.dart';
 import '../shell/app_header.dart' show MenuAction;
 import 'account_logic.dart';
-import 'account_sections.dart' show FillRows;
+import 'account_sections.dart' show FillRows, trOr;
+import 'festival_religions.dart';
 import 'posting_time.dart';
 
 /// How many preference fields are filled, as (done, total). Counted from real
@@ -77,11 +79,21 @@ class PreferencesScreen extends ConsumerWidget {
   const PreferencesScreen({super.key});
 
   Future<void> _save(WidgetRef ref, Business b, {List<String>? products, List<String>? languages, String? tone}) async {
+    // updatePreferences writes all three columns, so the untouched ones must come from the LATEST
+    // saved row, not from the (possibly stale) one this field was built with: otherwise saving Tone
+    // right after Products would write the old products back. Awaiting the provider also waits for
+    // an in-flight refetch after the previous save.
+    Business base = b;
+    try {
+      base = await ref.read(myBusinessProvider.future) ?? b;
+    } catch (_) {
+      // keep b: the save below still works with what this card was built with
+    }
     await ref.read(businessRepositoryProvider).updatePreferences(
-          b.id,
-          products: products ?? b.products,
-          reviewLanguages: languages ?? b.reviewLanguages,
-          replyTone: tone ?? b.replyTone,
+          base.id,
+          products: products ?? base.products,
+          reviewLanguages: languages ?? base.reviewLanguages,
+          replyTone: tone ?? base.replyTone,
         );
     ref.invalidate(myBusinessProvider);
   }
@@ -90,13 +102,14 @@ class PreferencesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final business = ref.watch(myBusinessProvider).value;
     final slot = ref.watch(postingTimeSlotProvider);
+    final religions = ref.watch(festivalReligionsProvider);
     const gap = SizedBox(height: AppSpacing.md);
 
     Widget review(Business b) {
       final items = _reviewItems(b);
       return FillSection(
         icon: Icons.qr_code_2_rounded,
-        title: 'Review page',
+        title: trWatch(ref, 'account.pref.review.title'),
         description: 'Products, languages and reply tone',
         done: filledCount(items),
         total: items.length,
@@ -104,8 +117,8 @@ class PreferencesScreen extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FieldCard(
             icon: Icons.inventory_2_outlined,
-            label: 'Products or services',
-            placeholder: 'Not set',
+            label: trWatch(ref, 'account.fill.products'),
+            placeholder: trWatch(ref, 'google.notSet'),
             value: b.products.join(', '),
             maxLength: 1200,
             onSave: (v) => _save(ref, b, products: parseProducts(v)),
@@ -117,10 +130,10 @@ class PreferencesScreen extends ConsumerWidget {
           ),
           FieldCard(
             icon: Icons.record_voice_over_outlined,
-            label: 'Reply tone',
-            placeholder: 'Not set',
+            label: trWatch(ref, 'account.replyTone'),
+            placeholder: trWatch(ref, 'google.notSet'),
             value: b.replyTone,
-            options: [for (final (value, label, _) in replyToneOptions) KitOption(value, label)],
+            options: [for (final (value, label, _) in replyToneOptions) KitOption(value, trOr(ref, 'account.tone.$value', label))],
             onSave: (v) => _save(ref, b, tone: v),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -138,8 +151,8 @@ class PreferencesScreen extends ConsumerWidget {
         final items = _googleItems(profile.requireValue.profile);
         return FillSection(
           icon: Icons.storefront_outlined,
-          title: 'Google profile basics',
-          description: 'What customers see first on Google',
+          title: trWatch(ref, 'account.pref.googleBasics.title'),
+          description: trWatch(ref, 'account.pref.googleBasics.desc'),
           done: filledCount(items),
           total: items.length,
           child: Column(children: [
@@ -149,7 +162,7 @@ class PreferencesScreen extends ConsumerWidget {
               child: TextButton.icon(
                 onPressed: () => context.go(Routes.google),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit on the Google profile page'),
+                label: Text(trWatch(ref, 'account.pref.editOnGoogle')),
               ),
             ),
           ]),
@@ -157,7 +170,7 @@ class PreferencesScreen extends ConsumerWidget {
       }
       return AppCard(
         child: Text(
-          profile.hasError ? "Couldn't load your Google profile." : 'Loading your Google profile…',
+          trWatch(ref, profile.hasError ? 'account.pref.googleLoadError' : 'account.pref.googleLoading'),
           style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
         ),
       );
@@ -165,15 +178,15 @@ class PreferencesScreen extends ConsumerWidget {
 
     Widget posting() => FillSection(
           icon: Icons.schedule_rounded,
-          title: 'Posting',
+          title: trWatch(ref, 'account.pref.posting.title'),
           description: 'When to post, and how AI replies read',
           done: slot == null ? 0 : 1,
           total: 1,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             FieldCard(
               icon: Icons.schedule_rounded,
-              label: 'Posting time',
-              placeholder: 'Not set',
+              label: trWatch(ref, 'account.pref.postingTime'),
+              placeholder: trWatch(ref, 'google.notSet'),
               value: slot?.id ?? '',
               options: [for (final s in PostingSlot.values) KitOption(s.id, s.display)],
               onSave: (v) => ref.read(postingTimeSlotProvider.notifier).set(PostingSlot.fromId(v)),
@@ -194,10 +207,10 @@ class PreferencesScreen extends ConsumerWidget {
                     child: Row(children: [
                       const IconTile(Icons.auto_awesome_rounded),
                       const SizedBox(width: AppSpacing.gutter),
-                      const Expanded(
-                        child: Text('AI reply length & language', style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                      Expanded(
+                        child: Text(trWatch(ref, 'account.pref.aiReply'), style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700, color: AppColors.ink)),
                       ),
-                      const Text('By rating', style: TextStyle(fontSize: AppFont.body, color: AppColors.muted)),
+                      Text(trWatch(ref, 'account.pref.byRating'), style: const TextStyle(fontSize: AppFont.body, color: AppColors.muted)),
                       const SizedBox(width: 4),
                       const Icon(Icons.chevron_right_rounded, color: AppColors.outline),
                     ]),
@@ -208,8 +221,36 @@ class PreferencesScreen extends ConsumerWidget {
           ]),
         );
 
+    Widget festivals() => FillSection(
+          icon: Icons.celebration_outlined,
+          title: trWatch(ref, 'account.pref.festival.title'),
+          description: 'Which festivals your weekly greeting covers',
+          done: religions.length,
+          total: FestivalReligion.values.length,
+          unit: FillUnit.on,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(
+                'Pick the festivals you celebrate. Your weekly post idea then includes a short greeting for them. All are off until you choose. You edit and confirm every post.',
+                style: TextStyle(fontSize: AppFont.caption, color: AppColors.muted),
+              ),
+            ),
+            for (final r in FestivalReligion.values)
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  title: Text(trWatch(ref, 'fest.${r.id}'), style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  value: religions.contains(r),
+                  onChanged: (_) => ref.read(festivalReligionsProvider.notifier).toggle(r),
+                ),
+              ),
+          ]),
+        );
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Preferences'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'nav.preferences')), actions: const [MenuAction()]),
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -227,6 +268,8 @@ class PreferencesScreen extends ConsumerWidget {
               gap,
             ],
             posting(),
+            gap,
+            festivals(),
           ],
         ),
       ),
@@ -237,17 +280,17 @@ class PreferencesScreen extends ConsumerWidget {
 /// Review languages as a Dhanda-style field card: pencil to edit, then chips
 /// with a cancel X and a save check. Keeps the old rules: at least one
 /// language, at most [maxReviewLanguages].
-class _LanguagesCard extends StatefulWidget {
+class _LanguagesCard extends ConsumerStatefulWidget {
   const _LanguagesCard({required this.languages, required this.onSave});
 
   final List<String> languages;
   final Future<void> Function(List<String> codes) onSave;
 
   @override
-  State<_LanguagesCard> createState() => _LanguagesCardState();
+  ConsumerState<_LanguagesCard> createState() => _LanguagesCardState();
 }
 
-class _LanguagesCardState extends State<_LanguagesCard> {
+class _LanguagesCardState extends ConsumerState<_LanguagesCard> {
   bool _editing = false;
   bool _busy = false;
   String? _error;
@@ -280,7 +323,7 @@ class _LanguagesCardState extends State<_LanguagesCard> {
       setState(() => _editing = false);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not save. Check your connection.');
+      setState(() => _error = tr(ref, 'account.settings.saveFailed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -306,13 +349,13 @@ class _LanguagesCardState extends State<_LanguagesCard> {
         const SizedBox(width: AppSpacing.gutter),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Review languages', style: TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
+            Text(trWatch(ref, 'account.fill.languages'), style: const TextStyle(fontSize: AppFont.chip, fontWeight: FontWeight.w700, color: AppColors.muted, letterSpacing: 0.6)),
             const SizedBox(height: 2),
             if (!_editing)
               shown.isEmpty
-                  ? const Align(
+                  ? Align(
                       alignment: Alignment.centerLeft,
-                      child: StatusPill(label: 'Not set', background: AppColors.warningSoft, foreground: AppColors.warningText),
+                      child: StatusPill(label: trWatch(ref, 'google.notSet'), background: AppColors.warningSoft, foreground: AppColors.warningText),
                     )
                   : Text(shown, style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink))
             else
@@ -332,18 +375,18 @@ class _LanguagesCardState extends State<_LanguagesCard> {
         ),
         const SizedBox(width: AppSpacing.sm),
         if (!_editing)
-          _btn(Icons.edit_outlined, 'Edit Review languages', () => setState(() {
+          _btn(Icons.edit_outlined, trWatch(ref, 'kit.editLabel', args: {'label': trWatch(ref, 'account.fill.languages')}), () => setState(() {
                 _draft = [...widget.languages];
                 _error = null;
                 _editing = true;
               }))
         else
           Row(mainAxisSize: MainAxisSize.min, children: [
-            _btn(Icons.close, 'Cancel', _busy ? null : () => setState(() {
+            _btn(Icons.close, trWatch(ref, 'common.cancel'), _busy ? null : () => setState(() {
                   _editing = false;
                   _error = null;
                 })),
-            _btn(Icons.check, 'Save', _busy ? null : _save, busy: _busy, color: AppColors.primary),
+            _btn(Icons.check, trWatch(ref, 'common.save'), _busy ? null : _save, busy: _busy, color: AppColors.primary),
           ]),
       ]),
     );

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/ui.dart';
@@ -15,6 +16,7 @@ import '../../core/widgets/kit/card_action_button.dart';
 import '../google_content/content_sections.dart';
 import '../posts/post_detail_screen.dart';
 import '../posts/post_filters.dart';
+import 'home_i18n.dart';
 import 'home_sections.dart';
 
 /// The soonest post still waiting to go out (pending or publishing), or null.
@@ -59,8 +61,8 @@ class NextPostCard extends ConsumerWidget {
     final async = ref.watch(scheduledPostsProvider);
     final posts = async.value;
     return HomeSection(
-      title: 'Next post',
-      action: 'All posts',
+      title: trWatch(ref, 'home.nextPost.title'),
+      action: trWatch(ref, 'home.nextPost.allPosts'),
       onAction: () => context.go(Routes.posts),
       child: posts == null
           ? (async.hasError
@@ -83,7 +85,7 @@ class NextPostCard extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm),
             Semantics(
               button: true,
-              label: failedPostsLine(failed),
+              label: trPluralWatch(ref, 'home.nextPost.failed', failed),
               excludeSemantics: true,
               child: InkWell(
                 onTap: () => context.go(Routes.posts),
@@ -93,7 +95,7 @@ class NextPostCard extends ConsumerWidget {
                   child: Row(children: [
                     const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.danger),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(failedPostsLine(failed), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: AppFont.body))),
+                    Expanded(child: Text(trPluralWatch(ref, 'home.nextPost.failed', failed), style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700, fontSize: AppFont.body))),
                     const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.muted),
                   ]),
                 ),
@@ -110,11 +112,11 @@ class NextPostCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Cancel this scheduled post?'),
-            content: const Text("It won't be posted on Google."),
+            title: Text(tr(ref, 'home.nextPost.confirmTitle')),
+            content: Text(tr(ref, 'home.nextPost.confirmBody')),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel post')),
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr(ref, 'home.nextPost.confirmAction'))),
             ],
           ),
         ) ??
@@ -136,17 +138,17 @@ class NextPostCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _scheduledInfo(p, publishing, thumb),
+        _scheduledInfo(ref, p, publishing, thumb),
         const SizedBox(height: AppSpacing.sm),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: TextButton(onPressed: () => _cancel(context, ref, p), child: const Text('Cancel')),
+              child: TextButton(onPressed: () => _cancel(context, ref, p), child: Text(trWatch(ref, 'common.cancel'))),
             ),
             const SizedBox(width: 8),
-            CardActionButton(label: 'Edit', onPressed: () => PostDetailScreen.open(context, PostItem.fromScheduled(p))),
+            CardActionButton(label: trWatch(ref, 'common.edit'), onPressed: () => PostDetailScreen.open(context, PostItem.fromScheduled(p))),
           ],
         ),
       ],
@@ -163,7 +165,7 @@ class NextPostCard extends ConsumerWidget {
     );
   }
 
-  Widget _scheduledInfo(ScheduledPost p, bool publishing, Widget thumb) {
+  Widget _scheduledInfo(WidgetRef ref, ScheduledPost p, bool publishing, Widget thumb) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -178,8 +180,8 @@ class NextPostCard extends ConsumerWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  StatusPill(label: publishing ? 'Posting now' : 'Scheduled', background: AppColors.violet50, foreground: AppColors.violet700, dot: true),
-                  Text('${p.type.label} · Scheduled for ${_when(p.publishAt)}', style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+                  StatusPill(label: trWatch(ref, publishing ? 'common.postingNow' : 'common.scheduled'), background: AppColors.violet50, foreground: AppColors.violet700, dot: true),
+                  Text('${trWatch(ref, p.type.key)} · ${trWatch(ref, 'home.nextPost.scheduledFor', args: {'when': _when(p.publishAt)})}', style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                 ],
               ),
               if (p.title != null) ...[
@@ -189,7 +191,7 @@ class NextPostCard extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(p.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.body)),
               const SizedBox(height: 6),
-              const Text(nextPostApprovalNote, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+              Text(trWatch(ref, 'home.nextPost.approved'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             ],
           ),
         ),
@@ -201,18 +203,18 @@ class NextPostCard extends ConsumerWidget {
         children: [
           const IconTile(Icons.edit_note_rounded),
           const SizedBox(width: AppSpacing.gutter),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Nothing scheduled', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
-                Text('A weekly post keeps your profile fresh on Google.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+                Text(trWatch(ref, 'home.nextPost.nothing'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                Text(trWatch(ref, 'home.nextPost.nothingBody'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
               ],
             ),
           ),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: TextButton(onPressed: () => startNewPost(context, ref), child: const Text('Create')),
+            child: TextButton(onPressed: () => startNewPost(context, ref), child: Text(trWatch(ref, 'common.create'))),
           ),
         ],
       );

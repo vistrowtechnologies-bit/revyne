@@ -155,4 +155,29 @@ void main() {
     expect(calls, 0);
     expect(find.text('Save settings'), findsNothing);
   });
+
+  testWidgets('a new language shows its own chip, saves its wire value and notes the English sample', (tester) async {
+    ReplySettings? saved;
+    await open(tester, (s) async => saved = s);
+    expect(find.textContaining('Sample shown in English'), findsNothing);
+    await tapText(tester, 'More languages');
+    await tester.enterText(find.byType(TextField), 'Mara');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Marathi (मराठी)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marathi (मराठी)'), findsOneWidget);
+    expect(find.text('Sample shown in English. Real replies are written in Marathi.'), findsOneWidget);
+    await tapText(tester, 'English');
+    expect(find.textContaining('Sample shown in English'), findsNothing);
+    await tapText(tester, 'Hindi');
+    expect(find.textContaining('Sample shown in English'), findsNothing);
+    await tapText(tester, 'More languages');
+    await tester.enterText(find.byType(TextField), 'urdu');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Urdu (اردو)'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Save settings');
+    expect(saved!.high.language, ReplyLanguage.ur);
+    expect(saved!.toJson()['high'], {'language': 'ur'});
+  });
 }

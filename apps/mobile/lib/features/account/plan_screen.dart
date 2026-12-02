@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../shell/app_header.dart';
@@ -26,7 +27,7 @@ class PlanScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final planAsync = ref.watch(subscriptionProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('My plan'), actions: const [MenuAction()]),
+      appBar: AppBar(title: Text(trWatch(ref, 'nav.myPlan')), actions: const [MenuAction()]),
       body: ListView(
         padding: const EdgeInsets.all(AppSizes.screenMargin),
         children: [
@@ -36,7 +37,7 @@ class PlanScreen extends ConsumerWidget {
             error: (_, _) => PlanPlaceholder(onRetry: () => ref.invalidate(subscriptionProvider)),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionHeader(title: 'Billing history'),
+          SectionHeader(title: trWatch(ref, 'plan.billingHistory')),
           const SizedBox(height: AppSpacing.sm),
           // The app can only read the subscriptions row; there is no payments table to list.
           const AppCard(

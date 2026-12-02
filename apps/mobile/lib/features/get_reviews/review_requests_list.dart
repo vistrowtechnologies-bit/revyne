@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business.dart';
@@ -43,14 +44,14 @@ class ReviewRequestsList extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete this request from your list?'),
-            content: const Text('It is removed from RevYne for good. Messages already in WhatsApp are not affected.'),
+            title: Text(tr(ref, 'getReviews.recent.confirm.title')),
+            content: Text(tr(ref, 'getReviews.recent.confirm.body')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                child: const Text('Delete'),
+                child: Text(tr(ref, 'common.delete')),
               ),
             ],
           ),
@@ -71,14 +72,14 @@ class ReviewRequestsList extends ConsumerWidget {
     // While reloading after a delete or a new request, keep showing the last list.
     final Widget body = async.when(
       skipLoadingOnReload: true,
-      loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.sm), child: Text('Loading…', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
+      loading: () => Padding(padding: const EdgeInsets.all(AppSpacing.sm), child: Text(trWatch(ref, 'common.loading'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
       error: (_, _) => Row(
         children: [
           const Expanded(child: Text("Couldn't load your list.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => ref.invalidate(reviewRequestsProvider),
-            child: const Text('Try again'),
+            child: Text(trWatch(ref, 'common.tryAgain')),
           ),
         ],
       ),
@@ -92,8 +93,8 @@ class ReviewRequestsList extends ConsumerWidget {
       children: [
         AppCard(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm), child: body),
         const SizedBox(height: 6),
-        const Text(
-          'Only you can see this list. Entries are deleted after 90 days.',
+        Text(
+          trWatch(ref, 'getReviews.recent.note'),
           style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted),
         ),
       ],
@@ -102,18 +103,18 @@ class ReviewRequestsList extends ConsumerWidget {
 }
 
 /// Empty request log: icon, bold line and a hint pointing at the form above.
-class _EmptyLog extends StatelessWidget {
+class _EmptyLog extends ConsumerWidget {
   const _EmptyLog();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Column(
         children: [
           Icon(Icons.forum_outlined, size: 40, color: AppColors.violet),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Start collecting reviews', textAlign: TextAlign.center, style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          Text(trWatch(ref, 'getReviews.recent.empty.title'), textAlign: TextAlign.center, style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w800, color: AppColors.ink)),
           const SizedBox(height: 4),
           const Text('Send your first request on WhatsApp above.', textAlign: TextAlign.center, style: TextStyle(fontSize: AppFont.body, color: AppColors.muted)),
         ],
@@ -122,7 +123,7 @@ class _EmptyLog extends StatelessWidget {
   }
 }
 
-class _RequestRow extends StatelessWidget {
+class _RequestRow extends ConsumerWidget {
   const _RequestRow({required this.request, required this.now, required this.onAskAgain, required this.onDelete});
 
   final ReviewRequest request;
@@ -131,9 +132,9 @@ class _RequestRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final r = request;
-    final name = (r.name ?? '').isEmpty ? 'Customer' : r.name!;
+    final name = (r.name ?? '').isEmpty ? trWatch(ref, 'common.customer') : r.name!;
     return Row(
       children: [
         Expanded(
@@ -156,11 +157,11 @@ class _RequestRow extends StatelessWidget {
           child: TextButton(
             onPressed: onAskAgain,
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-            child: const Text('Ask again'),
+            child: Text(trWatch(ref, 'getReviews.recent.askAgain')),
           ),
         ),
         IconButton(
-          tooltip: 'Delete $name from the list',
+          tooltip: trWatch(ref, 'getReviews.recent.deleteAria', args: {'name': name}),
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           onPressed: onDelete,
           icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted),

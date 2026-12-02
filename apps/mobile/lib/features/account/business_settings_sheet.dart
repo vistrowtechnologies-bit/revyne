@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
+import 'account_sections.dart' show trOr;
 import '../../core/widgets/ui.dart';
 import '../business/business.dart';
 import '../business/business_repository.dart';
@@ -71,7 +73,7 @@ class _BusinessSettingsSheetState extends ConsumerState<BusinessSettingsSheet> {
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save. Check your connection.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'account.settings.saveFailed'))));
       }
     }
   }
@@ -90,9 +92,9 @@ class _BusinessSettingsSheetState extends ConsumerState<BusinessSettingsSheet> {
             child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2))),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text('Business settings', style: Theme.of(context).textTheme.headlineSmall),
+          Text(trWatch(ref, 'account.settings.title'), style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.lg),
-          const SectionHeader(title: 'Products & services'),
+          SectionHeader(title: trWatch(ref, 'prefs.productsTitle')),
           const SizedBox(height: AppSpacing.sm),
           TextField(
             controller: _product,
@@ -118,18 +120,18 @@ class _BusinessSettingsSheetState extends ConsumerState<BusinessSettingsSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionHeader(title: 'Reply tone'),
+          SectionHeader(title: trWatch(ref, 'account.replyTone')),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final (value, label, _) in replyToneOptions)
-                SelectChip(label: label, selected: _tone == value, onTap: () => setState(() => _tone = value)),
+                SelectChip(label: trOr(ref, 'account.tone.$value', label), selected: _tone == value, onTap: () => setState(() => _tone = value)),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionHeader(title: 'Review languages for customers'),
+          SectionHeader(title: trWatch(ref, 'prefs.languagesTitle')),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: 8,
@@ -140,7 +142,7 @@ class _BusinessSettingsSheetState extends ConsumerState<BusinessSettingsSheet> {
             ],
           ),
           const SizedBox(height: AppSpacing.xl),
-          GradientButton(label: 'Save changes', busy: _saving, onPressed: _save),
+          GradientButton(label: trWatch(ref, 'account.settings.saveChanges'), busy: _saving, onPressed: _save),
         ],
       ),
     );

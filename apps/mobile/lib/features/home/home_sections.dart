@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/card_action_button.dart';
 import '../../core/widgets/skeleton.dart';
@@ -17,6 +18,7 @@ import '../insights/insights_repository.dart';
 import '../insights/insights_screen.dart';
 import '../reviews/reviews_repository.dart';
 import 'dashboard.dart';
+import 'home_i18n.dart';
 
 void pushScreen(BuildContext context, Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
@@ -136,7 +138,7 @@ class GoogleKpis extends ConsumerWidget {
     return _KpiGrid([
       _Kpi(
         icon: Icons.star_rounded,
-        label: 'Google rating',
+        label: trWatch(ref, 'home.kpi.googleRating'),
         value: page?.averageRating == null
             ? _dash
             : Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
@@ -144,29 +146,31 @@ class GoogleKpis extends ConsumerWidget {
                 const SizedBox(width: 4),
                 const Text('★', style: TextStyle(fontSize: AppFont.section, color: AppColors.star)),
               ]),
-        sub: page != null ? '${page.totalCount} review${page.totalCount == 1 ? '' : 's'}' : (gr.hasError ? 'Not available' : null),
+        sub: page != null ? trPluralWatch(ref, 'common.review', page.totalCount) : (gr.hasError ? trWatch(ref, 'common.notAvailable') : null),
         onTap: () => context.go('${Routes.reviews}?tab=google'),
       ),
       _Kpi(
         icon: Icons.rate_review_outlined,
-        label: 'Waiting for a reply',
+        label: trWatch(ref, 'home.kpi.waiting'),
         value: waiting == null ? _dash : Text('$waiting'),
-        sub: unread > 0 ? '+ $unread private message${unread == 1 ? '' : 's'}' : 'Google reviews',
+        sub: unread > 0 ? trPluralWatch(ref, 'home.kpi.privateMsgs', unread) : trWatch(ref, 'home.kpi.googleReviews'),
         onTap: () => context.go('${Routes.reviews}?tab=google'),
       ),
       _Kpi(
         icon: Icons.visibility_outlined,
-        label: 'Profile views',
+        label: trWatch(ref, 'home.kpi.profileViews'),
         value: t == null ? _dash : CountUp(t.views),
-        sub: 'Last 28 days on Google',
+        sub: trWatch(ref, 'home.kpi.last28Google'),
         badge: t != null && p != null ? ChangeBadge(now: t.views, before: p.views) : null,
         onTap: stats,
       ),
       _Kpi(
         icon: Icons.call_outlined,
-        label: 'Calls & directions',
+        label: trWatch(ref, 'home.kpi.callsDirections'),
         value: t == null ? _dash : CountUp(t.calls + t.directions),
-        sub: t == null ? 'Last 28 days' : '${count(t.calls, 'call')} · ${count(t.directions, 'direction')}',
+        sub: t == null
+            ? trWatch(ref, 'home.range.28')
+            : trWatch(ref, 'home.kpi.callsDirectionsSub', args: {'calls': trPluralWatch(ref, 'home.kpi.call', t.calls), 'directions': trPluralWatch(ref, 'home.kpi.direction', t.directions)}),
         badge: t != null && p != null ? ChangeBadge(now: t.calls + t.directions, before: p.calls + p.directions) : null,
         onTap: stats,
       ),
@@ -175,18 +179,18 @@ class GoogleKpis extends ConsumerWidget {
 }
 
 /// Before Google is linked: numbers from the RevYne review page.
-class PageKpis extends StatelessWidget {
+class PageKpis extends ConsumerWidget {
   const PageKpis({super.key, required this.stats});
   final DashboardStats stats;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final d = stats;
     return _KpiGrid([
-      _Kpi(icon: Icons.visibility_outlined, label: 'Review page visits', value: CountUp(d.visits7d), sub: 'This week', onTap: () => context.go('${Routes.reviews}?tab=visits')),
-      _Kpi(icon: Icons.open_in_new_rounded, label: 'Went to Google', value: CountUp(d.google7d), sub: weekDelta(d.google7d, d.googlePrev7d), onTap: () => context.go('${Routes.reviews}?tab=visits')),
-      _Kpi(icon: Icons.star_rounded, label: 'Average rating', value: d.avgRating30d == null ? _dash : Text(d.avgRating30d!.toStringAsFixed(1)), sub: 'Last 30 days'),
-      _Kpi(icon: Icons.forum_outlined, label: 'Unread messages', value: Text('${d.unreadFeedback}'), sub: 'Private, only you see these', onTap: () => context.go('${Routes.reviews}?tab=private')),
+      _Kpi(icon: Icons.visibility_outlined, label: trWatch(ref, 'home.kpi.pageVisits'), value: CountUp(d.visits7d), sub: trWatch(ref, 'home.range.thisWeek'), onTap: () => context.go('${Routes.reviews}?tab=visits')),
+      _Kpi(icon: Icons.open_in_new_rounded, label: trWatch(ref, 'home.kpi.wentToGoogle'), value: CountUp(d.google7d), sub: weekDeltaWatch(ref, d.google7d, d.googlePrev7d), onTap: () => context.go('${Routes.reviews}?tab=visits')),
+      _Kpi(icon: Icons.star_rounded, label: trWatch(ref, 'home.kpi.avgRating'), value: d.avgRating30d == null ? _dash : Text(d.avgRating30d!.toStringAsFixed(1)), sub: trWatch(ref, 'home.range.30')),
+      _Kpi(icon: Icons.forum_outlined, label: trWatch(ref, 'home.kpi.unreadMessages'), value: Text('${d.unreadFeedback}'), sub: trWatch(ref, 'home.kpi.privateOnly'), onTap: () => context.go('${Routes.reviews}?tab=private')),
     ]);
   }
 }
@@ -223,22 +227,22 @@ class NeedsReply extends ConsumerWidget {
     final waiting = gr.value?.reviews.where((r) => r.needsReply).toList() ?? const <GoogleReview>[];
     void open() => context.go('${Routes.reviews}?tab=google');
     return HomeSection(
-      title: 'Needs your reply',
-      action: waiting.isNotEmpty ? 'See all' : 'Reviews',
+      title: trWatch(ref, 'home.needsReply.title'),
+      action: waiting.isNotEmpty ? trWatch(ref, 'common.seeAll') : trWatch(ref, 'nav.reviews'),
       onAction: open,
       child: gr.when(
         loading: () => const ListSkeleton(rows: 2, label: 'Loading reviews'),
-        error: (e, _) => EmptyState(icon: Icons.reviews_outlined, title: "Reviews aren't available right now", body: e.toString()),
+        error: (e, _) => EmptyState(icon: Icons.reviews_outlined, title: trWatch(ref, 'home.needsReply.unavailable'), body: e.toString()),
         data: (_) => waiting.isEmpty
             ? AppCard(
                 padding: const EdgeInsets.all(18),
                 child: Row(children: [
                   const IconTile(Icons.task_alt_rounded, background: AppColors.successSoft, foreground: AppColors.success),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('All caught up', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
-                      Text("You've replied to every recent Google review.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+                      Text(trWatch(ref, 'home.caughtUp.title'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                      Text(trWatch(ref, 'home.caughtUp.body'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                     ]),
                   ),
                 ]),
@@ -258,13 +262,13 @@ class NeedsReply extends ConsumerWidget {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Expanded(child: Text(r.reviewer ?? 'Google user', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
+                                Expanded(child: Text(r.reviewer ?? trWatch(ref, 'common.googleUser'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                                 const SizedBox(width: 8),
                                 Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                               ]),
                               if (r.rating > 0) ...[const SizedBox(height: 3), Stars(r.rating, size: 14)],
                               const SizedBox(height: 4),
-                              Text(r.displayComment.isEmpty ? 'Rating only — no written review.' : r.displayComment,
+                              Text(r.displayComment.isEmpty ? trWatch(ref, 'common.ratingOnly') : r.displayComment,
                                   maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                               const SizedBox(height: 6),
                               Align(
@@ -293,8 +297,8 @@ class ScorePeek extends ConsumerWidget {
     if (p.hasError) return const SizedBox.shrink();
     final v = p.value;
     return HomeSection(
-      title: 'Google Score',
-      action: 'Improve',
+      title: trWatch(ref, 'home.score.title'),
+      action: trWatch(ref, 'home.score.improve'),
       onAction: () => context.go(Routes.google),
       child: AppCard(
         padding: const EdgeInsets.all(18),
@@ -314,9 +318,9 @@ class ScorePeek extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.score >= 80 ? 'Strong profile' : v.score >= 55 ? 'Good — a few quick wins left' : 'Room to grow',
+                      Text(trWatch(ref, v.score >= 80 ? 'home.score.strong' : v.score >= 55 ? 'home.score.good' : 'home.score.room'),
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
-                      Text(v.tasks.isEmpty ? 'Nothing left to fix' : '${v.tasks.length} way${v.tasks.length == 1 ? '' : 's'} to improve',
+                      Text(v.tasks.isEmpty ? trWatch(ref, 'home.score.nothingLeft') : trPluralWatch(ref, 'home.score.ways', v.tasks.length),
                           style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                     ]),
                   ),
@@ -349,8 +353,8 @@ class PrivateMessagesPeek extends ConsumerWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     void open() => context.go('${Routes.reviews}?tab=private');
     return HomeSection(
-      title: unread > 0 ? 'Private messages · $unread new' : 'Private messages',
-      action: 'All',
+      title: unread > 0 ? trWatch(ref, 'home.private.titleNew', args: {'n': '$unread'}) : trWatch(ref, 'home.private.title'),
+      action: trWatch(ref, 'common.all'),
       onAction: open,
       child: AppCard(
         padding: EdgeInsets.zero,
@@ -368,7 +372,7 @@ class PrivateMessagesPeek extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(
-                          child: Text(f.contactName ?? 'Customer',
+                          child: Text(f.contactName ?? trWatch(ref, 'common.customer'),
                               overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: f.isUnread ? FontWeight.w800 : FontWeight.w700, fontSize: AppFont.cardTitle)),
                         ),
                         Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
@@ -400,13 +404,13 @@ class RecentActivity extends ConsumerWidget {
     if (all == null) return const SizedBox.shrink();
     final items = all.take(4).toList();
     return HomeSection(
-      title: 'Recent activity',
-      action: items.isEmpty ? null : 'Activity log',
+      title: trWatch(ref, 'home.recent.title'),
+      action: items.isEmpty ? null : trWatch(ref, 'nav.activityLog'),
       onAction: () => pushScreen(context, const ActivityScreen()),
       child: items.isEmpty
-          ? const AppCard(
-              padding: EdgeInsets.all(18),
-              child: Text('Replies, profile edits, posts and photos you make through RevYne will show up here.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
+          ? AppCard(
+              padding: const EdgeInsets.all(18),
+              child: Text(trWatch(ref, 'home.recent.empty'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             )
           : AppCard(
               padding: const EdgeInsets.symmetric(vertical: 6),

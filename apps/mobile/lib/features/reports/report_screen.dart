@@ -1,8 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../insights/insights_repository.dart';
@@ -11,6 +14,11 @@ import 'report_kpis.dart';
 import 'report_pdf.dart';
 import 'report_repository.dart';
 import '../../core/widgets/skeleton.dart';
+
+/// Shares the report PDF. Swappable so tests need no share sheet.
+typedef ReportSharer = Future<void> Function(Uint8List bytes, String filename);
+
+final reportSharerProvider = Provider<ReportSharer>((ref) => (bytes, filename) => Printing.sharePdf(bytes: bytes, filename: filename));
 
 /// Monthly report: Google stats, reviews, RevYne review page, posts, searches.
 /// Opens on last month (the latest complete one); share as PDF.
@@ -39,7 +47,11 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     try {
       final bytes = await buildReportPdf(r);
       final slug = r.businessName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '');
-      await Printing.sharePdf(bytes: bytes, filename: '$slug-${r.month.year}-${r.month.month.toString().padLeft(2, '0')}.pdf');
+      await ref.read(reportSharerProvider)(bytes, '$slug-${r.month.year}-${r.month.month.toString().padLeft(2, '0')}.pdf');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not share the report. Please try again.')));
+      }
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -49,7 +61,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(monthlyReportProvider(_month));
     return Scaffold(
-      appBar: AppBar(title: const Text('Monthly report'), actions: [
+      appBar: AppBar(title: Text(trWatch(ref, 'home.monthlyReport')), actions: [
         IconButton(
           key: const Key('report-pdf'),
           tooltip: 'Share as PDF',
@@ -74,18 +86,18 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               child: Row(children: [
                 IconButton(
-                  tooltip: 'Previous month',
+                  tooltip: trWatch(ref, 'report.prevMonth'),
                   onPressed: _month.isAfter(_oldest) ? () => _shift(-1) : null,
                   icon: const Icon(Icons.chevron_left_rounded),
                 ),
                 Expanded(
                   child: Column(children: [
                     Text(monthLabel(_month), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section)),
-                    if (_month == _thisMonth) const Text('So far this month', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+                    if (_month == _thisMonth) Text(trWatch(ref, 'report.soFar'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                   ]),
                 ),
                 IconButton(
-                  tooltip: 'Next month',
+                  tooltip: trWatch(ref, 'report.nextMonth'),
                   onPressed: _month.isBefore(_thisMonth) ? () => _shift(1) : null,
                   icon: const Icon(Icons.chevron_right_rounded),
                 ),
@@ -145,8 +157,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: AppColors.violet100, borderRadius: BorderRadius.circular(AppRadius.chip)),
       child: Row(children: [
-        segment(_ReportTab.growth, Icons.trending_up_rounded, 'Growth'),
-        segment(_ReportTab.performance, Icons.bar_chart_rounded, 'Performance'),
+        segment(_ReportTab.growth, Icons.trending_up_rounded, trWatch(ref, 'report.tab.growth')),
+        segment(_ReportTab.performance, Icons.bar_chart_rounded, trWatch(ref, 'report.tab.performance')),
       ]),
     );
   }
@@ -186,25 +198,25 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     if (_tab == _ReportTab.growth) {
       return [
       if (r.reviews != null)
-        card('Reviews', Icons.star_rounded, [
-          stat('New Google reviews', '${r.reviews!.received}'),
-          if (r.reviews!.averageRating != null) stat('Average rating this month', '${r.reviews!.averageRating} ★'),
-          stat('Replied', '${r.reviews!.replied} of ${r.reviews!.received}'),
+        card(trWatch(ref, 'report.growth.reviews'), Icons.star_rounded, [
+          stat(trWatch(ref, 'report.kpi.newReviews'), '${r.reviews!.received}'),
+          if (r.reviews!.averageRating != null) stat('Average rating this month', '${r.reviews!.averageRating!.toStringAsFixed(1)} ★'),
+          stat(trWatch(ref, 'report.kpi.replied'), trWatch(ref, 'report.kpi.repliedOf', args: {'replied': '${r.reviews!.replied}', 'received': '${r.reviews!.received}'})),
           if (r.ratingAverage != null) stat('Overall rating now', '${r.ratingAverage!.toStringAsFixed(1)} ★ · ${r.ratingTotal}'),
         ]),
       if (r.pageVisits != null)
-        card('Your RevYne review page', Icons.qr_code_2_rounded, [
+        card(trWatch(ref, 'report.growth.page'), Icons.qr_code_2_rounded, [
           stat('Opened your review link', '${r.pageVisits}'),
-          stat('Went on to Google', '${r.wentToGoogle}'),
+          stat(trWatch(ref, 'report.growth.wentOn'), '${r.wentToGoogle}'),
           stat('Private messages to you', '${r.privateMessages}'),
         ]),
       if (r.postsPublished != null)
-        card('Posts', Icons.campaign_outlined, [
-          stat('Published', '${r.postsPublished}'),
-          if (r.offers + r.events > 0) stat('Offers · Events', '${r.offers} · ${r.events}'),
+        card(trWatch(ref, 'report.growth.posts'), Icons.campaign_outlined, [
+          stat(trWatch(ref, 'report.growth.published'), '${r.postsPublished}'),
+          if (r.offers + r.events > 0) stat('${trWatch(ref, 'report.growth.offers')} · ${trWatch(ref, 'report.growth.events')}', '${r.offers} · ${r.events}'),
         ]),
         if (!hasGrowth)
-          const EmptyState(icon: Icons.trending_up_rounded, title: 'No growth numbers yet', body: 'Reviews, replies and posts for this month will show here.'),
+          EmptyState(icon: Icons.trending_up_rounded, title: trWatch(ref, 'report.growth.none.title'), body: 'Reviews, replies and posts for this month will show here.'),
       ];
     }
 
@@ -212,21 +224,21 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       if (g != null)
         GradientCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('On Google', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
+            Text(trWatch(ref, 'nav.onGoogle'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${g.views}', style: const TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, height: 1)),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Padding(
-                padding: EdgeInsets.only(bottom: 4),
-                child: Text('people saw your profile', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(trWatch(ref, 'stats.peopleSaw'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
               )),
             ]),
             if (pg != null) ...[const SizedBox(height: 4), ChangeBadge(now: g.views, before: pg.views, onDark: true)],
             const SizedBox(height: AppSpacing.md),
             Row(children: [
-              for (final (label, value) in [('Calls', g.calls), ('Directions', g.directions), ('Website', g.websiteClicks)])
+              for (final (label, value) in [(trWatch(ref, 'report.kpi.calls'), g.calls), (trWatch(ref, 'report.kpi.directions'), g.directions), (trWatch(ref, 'google.contact.website'), g.websiteClicks)])
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('$value', style: const TextStyle(color: Colors.white, fontSize: AppFont.page, fontWeight: FontWeight.w800)),
@@ -240,20 +252,20 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       if (g != null) ReportCompareChart(now: g, before: pg),
       if (g != null) const SizedBox(height: AppSpacing.gutter),
       if (g != null)
-        card('Where they found you', Icons.travel_explore_rounded, [
-          stat('Google Search', '${g.searchViews}', now: g.searchViews, before: pg?.searchViews),
-          stat('Google Maps', '${g.mapsViews}', now: g.mapsViews, before: pg?.mapsViews),
-          stat('Chats', '${g.chats}'),
+        card(trWatch(ref, 'report.perf.found'), Icons.travel_explore_rounded, [
+          stat(trWatch(ref, 'report.perf.search'), '${g.searchViews}', now: g.searchViews, before: pg?.searchViews),
+          stat(trWatch(ref, 'report.perf.maps'), '${g.mapsViews}', now: g.mapsViews, before: pg?.mapsViews),
+          stat(trWatch(ref, 'report.perf.chats'), '${g.chats}'),
         ]),
       if (r.searches.isNotEmpty)
-        card('Top searches', Icons.search_rounded, [for (final k in r.searches) stat(k.keyword, k.label)]),
+        card(trWatch(ref, 'report.perf.top'), Icons.search_rounded, [for (final k in r.searches) stat(k.keyword, k.label)]),
       if (!hasPerformance)
-        const EmptyState(icon: Icons.insert_chart_outlined_rounded, title: 'No Google numbers yet', body: 'Google stats for this month will show here.'),
+        EmptyState(icon: Icons.insert_chart_outlined_rounded, title: trWatch(ref, 'report.perf.none.title'), body: 'Google stats for this month will show here.'),
       const SizedBox(height: AppSpacing.sm),
       Text(
         r.statsThrough == null
-            ? 'Google stats for this month aren\'t available yet — they run 2–3 days behind.'
-            : 'Google figures up to ${r.statsThrough!.day} ${monthNames[r.statsThrough!.month - 1]}.${r.complete ? '' : ' Search terms appear once the month ends.'}',
+            ? trWatch(ref, 'report.statsNone')
+            : '${trWatch(ref, 'report.statsThrough', args: {'day': '${r.statsThrough!.day}', 'month': monthNames[r.statsThrough!.month - 1]})}${r.complete ? '' : ' ${trWatch(ref, 'report.statsAfter')}'}',
         style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
       ),
     ];

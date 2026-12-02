@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/kit/date_filter.dart';
@@ -14,6 +15,7 @@ import '../../core/format.dart';
 import '../../core/widgets/ui.dart';
 import '../insights/insights_repository.dart';
 import '../insights/insights_screen.dart';
+import 'home_i18n.dart';
 import 'home_sections.dart';
 
 /// The ranges offered on the card, in the order shown.
@@ -34,9 +36,9 @@ String? performanceChangeLabel(int now, int before) {
   return '${pct >= 0 ? '▲' : '▼'} ${pct.abs()}%';
 }
 
-String _rangeName(int days) {
+String _rangeName(WidgetRef ref, int days) {
   for (final o in performanceRanges) {
-    if (o.value == days) return o.label.toLowerCase();
+    if (o.value == days) return trWatch(ref, 'home.range.$days').toLowerCase();
   }
   return 'last $days days';
 }
@@ -63,8 +65,8 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
     final up = v != null && v.totals.views >= v.previous.views;
 
     return HomeSection(
-      title: 'Google performance',
-      action: 'Full stats',
+      title: trWatch(ref, 'home.perf.title'),
+      action: trWatch(ref, 'home.perf.fullStats'),
       onAction: () => pushScreen(context, const InsightsScreen()),
       child: AppCard(
         padding: const EdgeInsets.all(18),
@@ -78,7 +80,7 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Profile views', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip, fontWeight: FontWeight.w600)),
+                      Text(trWatch(ref, 'home.kpi.profileViews'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.end,
@@ -99,15 +101,15 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
                     ],
                   ),
                 ),
-                DateFilter<int>(options: performanceRanges, value: _days, onChanged: (d) => setState(() => _days = d)),
+                DateFilter<int>(options: [for (final o in performanceRanges) KitOption(o.value, trWatch(ref, 'home.range.${o.value}'))], value: _days, onChanged: (d) => setState(() => _days = d)),
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
             if (v != null) ..._data(v) else if (async.hasError) _error(range) else _loading(),
             const SizedBox(height: AppSpacing.sm),
-            const Text(
-              'From your Google profile. Numbers run 2 to 3 days behind.',
-              style: TextStyle(color: AppColors.muted, fontSize: AppFont.caption),
+            Text(
+              trWatch(ref, 'home.perf.trust'),
+              style: const TextStyle(color: AppColors.muted, fontSize: AppFont.caption),
             ),
           ],
         ),
@@ -121,10 +123,10 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            const Expanded(child: Text("Couldn't load Google stats.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
+            Expanded(child: Text(trWatch(ref, 'home.perf.error'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body))),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: TextButton(onPressed: () => ref.invalidate(insightsProvider(range)), child: const Text('Try again')),
+              child: TextButton(onPressed: () => ref.invalidate(insightsProvider(range)), child: Text(trWatch(ref, 'common.tryAgain'))),
             ),
           ],
         ),
@@ -136,12 +138,12 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
       if (v.daily.length >= 2)
         TrendArea(
           height: 160,
-          semanticLabel: 'Profile views per day, ${_rangeName(_days)}',
+          semanticLabel: trWatch(ref, 'home.perf.chartLabel', args: {'range': _rangeName(ref, _days)}),
           firstLabel: _short(v.daily.first.date),
           lastLabel: _short(v.daily.last.date),
           points: [
             for (final d in v.daily)
-              ChartPoint(value: d.views, title: _short(d.date), lines: ['${d.views} view${d.views == 1 ? '' : 's'} on Google']),
+              ChartPoint(value: d.views, title: _short(d.date), lines: [trPluralWatch(ref, 'home.perf.viewsOnGoogle', d.views)]),
           ],
         )
       else
@@ -149,24 +151,24 @@ class _GooglePerformanceCardState extends ConsumerState<GooglePerformanceCard> {
       const SizedBox(height: AppSpacing.gutter),
       Semantics(
         container: true,
-        label: '${count(t.calls, 'call')}, ${count(t.directions, 'direction')}, ${count(t.websiteClicks, 'website click')}',
+        label: '${trPluralWatch(ref, 'home.kpi.call', t.calls)}, ${trPluralWatch(ref, 'home.kpi.direction', t.directions)}, ${groupIndian(t.websiteClicks)} ${trWatch(ref, 'home.perf.websiteClick.${t.websiteClicks == 1 ? 'one' : 'other'}')}',
         excludeSemantics: true,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _total(t.calls, 'call'),
-            _total(t.directions, 'direction'),
-            _total(t.websiteClicks, 'website click'),
+            _total(t.calls, 'home.perf.call'),
+            _total(t.directions, 'home.perf.direction'),
+            _total(t.websiteClicks, 'home.perf.websiteClick'),
           ],
         ),
       ),
     ];
   }
 
-  Widget _total(int n, String singular) => Text.rich(
+  Widget _total(int n, String keyBase) => Text.rich(
         TextSpan(children: [
           TextSpan(text: groupIndian(n), style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
-          TextSpan(text: ' ${n == 1 ? singular : '${singular}s'}'),
+          TextSpan(text: ' ${trWatch(ref, '$keyBase.${n == 1 ? 'one' : 'other'}')}'),
         ]),
         style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
       );

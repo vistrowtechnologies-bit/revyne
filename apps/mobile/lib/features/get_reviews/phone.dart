@@ -47,7 +47,8 @@ String nationalDigits(Country c, String typed) {
   if (typed.trim().startsWith('+') || d.length > c.max) {
     if (d.startsWith(c.dial)) d = d.substring(c.dial.length);
   }
-  if (d.startsWith('0')) d = d.replaceFirst(RegExp(r'^0+'), '');
+  // Drop the single trunk 0 (098765 43210 -> 9876543210).
+  if (d.startsWith('0')) d = d.substring(1);
   return d;
 }
 

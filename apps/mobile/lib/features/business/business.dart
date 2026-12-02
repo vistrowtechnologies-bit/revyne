@@ -21,6 +21,7 @@ class Business {
     this.replySettings = ReplySettings.none,
     this.weeklyTargets,
     this.postingTime,
+    this.festivalReligions,
   });
 
   final String id;
@@ -50,6 +51,24 @@ class Business {
   /// Preferred posting time: none, morning, afternoon or evening. Null when
   /// never set or the column does not exist yet.
   final String? postingTime;
+
+  /// Religions whose festivals the owner celebrates (hindu, muslim, christian,
+  /// sikh, jain, buddhist). An empty list means none picked; null when the
+  /// column does not exist yet.
+  final List<String>? festivalReligions;
+
+  static const festivalReligionValues = ['hindu', 'muslim', 'christian', 'sikh', 'jain', 'buddhist'];
+
+  /// Tolerant: null when the key is absent or not a list; otherwise only the
+  /// allowed values, de-duplicated, at most six.
+  static List<String>? parseFestivalReligions(Object? raw) {
+    if (raw is! List) return null;
+    final out = <String>[];
+    for (final v in raw) {
+      if (v is String && festivalReligionValues.contains(v) && !out.contains(v)) out.add(v);
+    }
+    return out.take(festivalReligionValues.length).toList();
+  }
 
   static const postingTimeValues = ['none', 'morning', 'afternoon', 'evening'];
 
@@ -93,5 +112,6 @@ class Business {
         replySettings: ReplySettings.fromJson(json['reply_settings']),
         weeklyTargets: parseWeeklyTargets(json['weekly_targets']),
         postingTime: parsePostingTime(json['posting_time']),
+        festivalReligions: parseFestivalReligions(json['festival_religions']),
       );
 }

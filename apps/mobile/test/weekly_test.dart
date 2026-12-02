@@ -56,7 +56,7 @@ void main() {
 
     test('reply: counts reply_posted in 7 days, waiting reviews decide done', () {
       final t = task(weeklyTasks(input(waiting: 1, activity: [act('reply_posted', const Duration(days: 1)), act('reply_posted', const Duration(days: 2))])), WeeklyKey.reply);
-      expect(t.detail, '2 of 3 replies this week · 1 waiting');
+      expect(t.detail, '2 of 3 replies in 7 days · 1 waiting');
       expect(t.count, 2);
       expect(t.target, 3);
       expect(t.done, isFalse);
@@ -73,7 +73,7 @@ void main() {
 
     test('reply: singular wording when the target is 1', () {
       final t = task(weeklyTasks(input(waiting: 2, targets: const WeeklyTargets(reply: 1))), WeeklyKey.reply);
-      expect(t.detail, '0 of 1 reply this week · 2 waiting');
+      expect(t.detail, '0 of 1 reply in 7 days · 2 waiting');
     });
 
     test('reply: null while reviews or activity are loading', () {
@@ -106,12 +106,12 @@ void main() {
     test('ask: counts requests in the last 7 days against the target', () {
       final reqs = [now.subtract(const Duration(days: 1)), now.subtract(const Duration(days: 3)), now.subtract(const Duration(days: 20))];
       final t = task(weeklyTasks(input(requests: reqs)), WeeklyKey.ask);
-      expect(t.detail, '2 of 5 requests sent this week');
+      expect(t.detail, '2 of 5 requests sent in 7 days');
       expect(t.done, isFalse);
       final done = task(weeklyTasks(input(requests: reqs, targets: const WeeklyTargets(ask: 2))), WeeklyKey.ask);
       expect(done.done, isTrue);
-      expect(task(weeklyTasks(input(requests: const [])), WeeklyKey.ask).detail, '0 of 5 requests sent this week');
-      expect(task(weeklyTasks(input(requests: const [], targets: const WeeklyTargets(ask: 1))), WeeklyKey.ask).detail, '0 of 1 request sent this week');
+      expect(task(weeklyTasks(input(requests: const [])), WeeklyKey.ask).detail, '0 of 5 requests sent in 7 days');
+      expect(task(weeklyTasks(input(requests: const [], targets: const WeeklyTargets(ask: 1))), WeeklyKey.ask).detail, '0 of 1 request sent in 7 days');
     });
 
     test('ask: null while loading', () {
@@ -125,11 +125,11 @@ void main() {
       final t = task(weeklyTasks(input(activity: [act('photo_added', const Duration(days: 3)), act('photo_deleted', const Duration(days: 1))])), WeeklyKey.photo);
       expect(t.count, 1);
       expect(t.done, isTrue);
-      expect(t.detail, '1 of 1 photo added this week');
+      expect(t.detail, '1 of 1 photo added in 7 days');
       final none = task(weeklyTasks(input()), WeeklyKey.photo);
-      expect(none.detail, '0 of 1 photo added this week');
+      expect(none.detail, '0 of 1 photo added in 7 days');
       expect(none.done, isFalse);
-      expect(task(weeklyTasks(input(targets: const WeeklyTargets(photo: 3))), WeeklyKey.photo).detail, '0 of 3 photos added this week');
+      expect(task(weeklyTasks(input(targets: const WeeklyTargets(photo: 3))), WeeklyKey.photo).detail, '0 of 3 photos added in 7 days');
     });
 
     test('post: created or scheduled counts, deleted does not', () {
@@ -140,9 +140,9 @@ void main() {
       ]));
       final t = task(ts, WeeklyKey.post);
       expect(t.count, 2);
-      expect(t.detail, '2 of 1 post approved this week');
+      expect(t.detail, '2 of 1 post approved in 7 days');
       expect(t.done, isTrue);
-      expect(task(weeklyTasks(input()), WeeklyKey.post).detail, '0 of 1 post approved this week');
+      expect(task(weeklyTasks(input()), WeeklyKey.post).detail, '0 of 1 post approved in 7 days');
     });
 
     test('photo and post: null while the activity log loads', () {

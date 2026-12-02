@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pickers.dart';
 import '../../core/widgets/ui.dart';
@@ -58,14 +59,15 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
 
   void _toast(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  Future<bool> _confirm(String title, String body, String yes, {String no = 'Not now'}) async {
+  Future<bool> _confirm(String title, String body, String yes, {String? no}) async {
+    final noLabel = no ?? tr(ref, 'common.notNow');
     final r = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(no)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(noLabel)),
           TextButton(onPressed: () => Navigator.pop(c, true), child: Text(yes)),
         ],
       ),
@@ -80,7 +82,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     final time = await pickTime(context, initial: TimeOfDay.fromDateTime(_at ?? now.add(const Duration(hours: 1))), title: 'Publish at');
     if (time == null) return;
     final at = DateTime(date.year, date.month, date.day, time.hour, time.minute);
-    if (at.isBefore(DateTime.now().add(const Duration(minutes: 10)))) return _toast('Pick a time at least 10 minutes from now.');
+    if (at.isBefore(DateTime.now().add(const Duration(minutes: 10)))) return _toast(tr(ref, 'createPost.tenMinutes'));
     setState(() => _at = at);
   }
 
@@ -90,11 +92,11 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     if (text.isEmpty) return _toast('Write something for the post first.');
     final at = _at;
     if (at == null) return _toast('Pick when it should go out.');
-    if (at.isBefore(DateTime.now().add(const Duration(minutes: 10)))) return _toast('Pick a time at least 10 minutes from now.');
+    if (at.isBefore(DateTime.now().add(const Duration(minutes: 10)))) return _toast(tr(ref, 'createPost.tenMinutes'));
     final ok = await _confirm(
       item.kind == PostItemKind.failed ? 'Try this post again?' : 'Save your changes?',
       'RevYne will post it on your Google profile on ${dateTimeLabel(at)} (within 5 minutes of that time). You can cancel it until then.',
-      item.kind == PostItemKind.failed ? 'Schedule again' : 'Save',
+      item.kind == PostItemKind.failed ? 'Schedule again' : tr(ref, 'common.save'),
     );
     if (!ok || !mounted) return;
     final repo = ref.read(contentRepositoryProvider);
@@ -102,7 +104,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
     final nav = Navigator.of(context);
     setState(() => _busy = true);
     try {
-      await repo.schedulePost(PostForm(type: item.type, summary: text, title: item.title ?? ''), at);
+      await repo.schedulePost(PostForm(type: item.type, summary: text, title: item.title ?? ''), at, mediaPath: item.mediaPath);
     } on ContentException catch (e) {
       if (mounted) setState(() => _busy = false);
       return _toast(e.message);
@@ -124,7 +126,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   }
 
   Future<void> _cancelPost() async {
-    final ok = await _confirm('Cancel this post?', 'It will not be posted to Google.', 'Cancel post', no: 'Keep it');
+    final ok = await _confirm('Cancel this post?', 'It will not be posted to Google.', tr(ref, 'home.nextPost.confirmAction'), no: 'Keep it');
     if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
@@ -151,7 +153,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   }
 
   Future<void> _delete() async {
-    final ok = await _confirm('Delete this post?', 'It will be removed from your Google profile. This cannot be undone.', 'Delete', no: 'Keep it');
+    final ok = await _confirm(tr(ref, 'posts.detail.deleteTitle'), 'It will be removed from your Google profile. This cannot be undone.', tr(ref, 'common.delete'), no: 'Keep it');
     if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
@@ -166,7 +168,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       return _toast("Couldn't delete this post. Please try again.");
     }
     ref.invalidate(gbpPostsProvider);
-    messenger.showSnackBar(const SnackBar(content: Text('Post deleted.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'posts.detail.toast.deleted'))));
     nav.pop();
   }
 
@@ -215,16 +217,17 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final status = statusLineFor(item);
-    final bar = _bottomBar(status);
+    final statusText = status.key == null ? status.text : trWatch(ref, status.key!, args: status.args);
+    final bar = _bottomBar(status, statusText);
     return Scaffold(
-      appBar: AppBar(title: Text(item.kind == PostItemKind.idea ? 'Idea' : 'Post')),
+      appBar: AppBar(title: Text(item.kind == PostItemKind.idea ? 'Idea' : trWatch(ref, 'posts.detail.label'))),
       bottomNavigationBar: bar,
       body: SafeArea(
         child: ListView(
           // Extra bottom room so nothing hides behind the sticky bar.
           padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, bar == null ? AppSpacing.md : AppSpacing.xl),
           children: [
-            Text(status.text, style: TextStyle(color: toneColor(status.tone), fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+            Text(statusText, style: TextStyle(color: toneColor(status.tone), fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
             if (item.kind == PostItemKind.failed && (item.error ?? '').isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(item.error!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
@@ -243,7 +246,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
               const SizedBox(height: AppSpacing.md),
             ],
             if (item.kind != PostItemKind.idea) ...[
-              Text('Type: ${item.type.label}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+              Text('Type: ${trWatch(ref, item.type.key)}', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
               if ((item.title ?? '').isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
@@ -258,20 +261,20 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
   }
 
   /// Sticky bar with the one primary action; null when the post has none.
-  Widget? _bottomBar(StatusLine status) {
+  Widget? _bottomBar(StatusLine status, String statusText) {
     String? label;
     VoidCallback? onTap;
     var busy = false;
     if (item.kind == PostItemKind.idea) {
       if (item.idea?.status == 'new') {
-        label = 'Review & post';
+        label = trWatch(ref, 'idea.reviewPost');
         onTap = _busy ? null : _reviewIdea;
       }
     } else if (item.kind == PostItemKind.failed && !_publishing) {
-      label = 'Retry';
+      label = trWatch(ref, 'common.retry');
       onTap = _busy ? null : _retry;
     } else if (_editable && item.kind == PostItemKind.scheduled) {
-      label = 'Save changes';
+      label = trWatch(ref, 'account.settings.saveChanges');
       busy = _busy;
       onTap = _saveChanges;
     }
@@ -287,7 +290,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  status.text,
+                  statusText,
                   key: const ValueKey('post-bar-status'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -315,16 +318,16 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       Text(s.summary, style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.4)),
       if (s.imageHint.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('Photo idea: ${s.imageHint}', style: const TextStyle(color: AppColors.muted)),
+        Text(trWatch(ref, 'idea.photoIdea', args: {'hint': s.imageHint}), style: const TextStyle(color: AppColors.muted)),
       ],
       const SizedBox(height: 10),
-      const Text('An AI draft for you to edit. Nothing is posted until you review it and confirm.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+      Text(trWatch(ref, 'idea.note'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
       if (s.status == 'new') ...[
         const SizedBox(height: AppSpacing.md),
         if (_image != null) ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadius.card),
-            child: Image.memory(_image!.bytes, key: const ValueKey('idea-image'), height: 160, width: double.infinity, fit: BoxFit.cover),
+            child: AspectRatio(aspectRatio: 1, child: Image.memory(_image!.bytes, key: const ValueKey('idea-image'), width: double.infinity, fit: BoxFit.contain)), // the poster is square: show all of it
           ),
           const SizedBox(height: 6),
           const Text('This image goes into your post when you press Review & post. You can still change it there.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
@@ -333,7 +336,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
         OutlinedButton.icon(
           onPressed: _busy ? null : _makeImage,
           icon: const Icon(Icons.image_outlined, size: 18),
-          label: Text(_image == null ? 'Make an image' : 'Change the image'),
+          label: Text(_image == null ? trWatch(ref, 'poster.title') : 'Change the image'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(onPressed: _busy ? null : _skipIdea, child: const Text('Not this one')),
@@ -359,7 +362,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
           OutlinedButton.icon(
             onPressed: () => launchUrl(Uri.parse(item.searchUrl!), mode: LaunchMode.externalApplication),
             icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: const Text('Open in Google'),
+            label: Text(trWatch(ref, 'google.openInGoogle')),
           ),
         const SizedBox(height: 8),
         OutlinedButton(
@@ -399,7 +402,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.md),
       if (failed) ...[
-        OutlinedButton(onPressed: _busy ? null : _saveChanges, child: const Text('Save changes')),
+        OutlinedButton(onPressed: _busy ? null : _saveChanges, child: Text(trWatch(ref, 'account.settings.saveChanges'))),
         const SizedBox(height: 8),
       ],
       OutlinedButton(onPressed: _busy ? null : _cancelPost, child: const Text('Cancel this post')),

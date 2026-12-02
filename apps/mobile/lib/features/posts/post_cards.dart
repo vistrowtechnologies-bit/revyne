@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/supabase/supabase_providers.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/card_action_button.dart';
@@ -31,11 +32,11 @@ Future<void> retryFailedPost(BuildContext context, WidgetRef ref, PostItem item)
   final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Post this on Google now?'),
+          title: Text(tr(ref, 'posts.detail.retryTitle')),
           content: const Text('It will be sent to your Google profile again within a few minutes. Google checks posts first.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Post now')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.notNow'))),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(ref, 'createPost.postNow'))),
           ],
         ),
       ) ??
@@ -50,6 +51,10 @@ Future<void> retryFailedPost(BuildContext context, WidgetRef ref, PostItem item)
     case RetryOutcome.invalid:
       messenger.showSnackBar(SnackBar(content: Text(r.message ?? 'Could not retry this post.')));
     case RetryOutcome.fallback:
+      // The stored image is a storage path, not bytes, so it can't be passed to the create flow.
+      if ((item.mediaPath ?? '').isNotEmpty) {
+        messenger.showSnackBar(const SnackBar(content: Text('The image was not copied; add it again.')));
+      }
       await startNewPost(context, ref, initialText: item.text, initialBrief: item.title);
   }
 }
@@ -103,13 +108,13 @@ class PostCard extends ConsumerWidget {
                 style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.3),
               ),
               const SizedBox(height: 8),
-              Text(status.text, style: TextStyle(color: toneColor(status.tone), fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
+              Text(status.key == null ? status.text : trWatch(ref, status.key!, args: status.args), style: TextStyle(color: toneColor(status.tone), fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
               if (item.kind == PostItemKind.failed) ...[
                 const SizedBox(height: 6),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: CardActionButton(
-                    label: 'Retry',
+                    label: trWatch(ref, 'common.retry'),
                     icon: Icons.refresh_rounded,
                     small: true,
                     onPressed: () => retryFailedPost(context, ref, item),

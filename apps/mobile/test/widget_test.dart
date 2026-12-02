@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revyne_app/core/widgets/ui.dart';
 import 'package:revyne_app/features/business/business.dart';
@@ -33,7 +34,7 @@ void main() {
 
   testWidgets('LocationPickerSheet returns the tapped profile and blocks taken ones', (tester) async {
     GbpLocationOption? picked;
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(ProviderScope(child: MaterialApp(
       home: Builder(
         builder: (context) => TextButton(
           onPressed: () async => picked = await showModalBottomSheet<GbpLocationOption>(
@@ -46,7 +47,7 @@ void main() {
           child: const Text('open'),
         ),
       ),
-    ));
+    )));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('Linked to another RevYne account'), findsOneWidget);

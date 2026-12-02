@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../account/plan_screen.dart';
@@ -18,13 +19,17 @@ import '../google_profile/business_logo.dart';
 import '../insights/insights_screen.dart';
 import '../insights/keywords_screen.dart';
 import '../reports/report_screen.dart';
-import 'home_shell.dart' show pushInShell;
+import 'home_shell.dart' show popTabToRoot, pushInShell, topShellPageName;
 import '../templates/reply_templates.dart';
 
 /// One row of the menu. Pure data so the list can be tested without a device.
 class DrawerItem {
-  const DrawerItem({required this.key, required this.icon, required this.title, required this.subtitle});
+  const DrawerItem({required this.key, required this.icon, required this.title, required this.subtitle, this.titleKey, this.subtitleKey});
   final String key;
+
+  /// String ids (lib/core/i18n) for the title and subtitle; the English text below is what shows today.
+  final String? titleKey;
+  final String? subtitleKey;
   final IconData icon;
   final String title;
   final String subtitle;
@@ -33,15 +38,15 @@ class DrawerItem {
 /// Rows in the order the owner chose (27 Nov): profile first, then reports and
 /// settings, then Account.
 List<DrawerItem> drawerItems() => const [
-      DrawerItem(key: 'google', icon: Icons.storefront_rounded, title: 'Google Profile', subtitle: 'Edit your profile'),
-      DrawerItem(key: 'report', icon: Icons.bar_chart_rounded, title: 'Reports', subtitle: 'Monthly growth report'),
-      DrawerItem(key: 'stats', icon: Icons.insights_rounded, title: 'Google stats', subtitle: 'Views, actions, searches'),
-      DrawerItem(key: 'keywords', icon: Icons.manage_search_rounded, title: 'Keywords', subtitle: 'Search terms you can use'),
-      DrawerItem(key: 'plan', icon: Icons.calendar_month_rounded, title: 'My plan', subtitle: 'Subscription & billing'),
-      DrawerItem(key: 'prefs', icon: Icons.tune_rounded, title: 'Preferences', subtitle: 'Business and replies'),
-      DrawerItem(key: 'templates', icon: Icons.bookmarks_outlined, title: 'Reply templates', subtitle: 'Saved replies'),
-      DrawerItem(key: 'activity', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'What you and RevYne did'),
-      DrawerItem(key: 'account', icon: Icons.person_outline_rounded, title: 'Account', subtitle: 'Photo, theme, help'),
+      DrawerItem(key: 'google', titleKey: 'nav.googleProfile', subtitleKey: 'nav.sub.googleProfile', icon: Icons.storefront_rounded, title: 'Google Profile', subtitle: 'Edit your profile'),
+      DrawerItem(key: 'report', titleKey: 'nav.reports', subtitleKey: 'nav.sub.reports', icon: Icons.bar_chart_rounded, title: 'Reports', subtitle: 'Monthly growth report'),
+      DrawerItem(key: 'stats', titleKey: 'nav.googleStats', subtitleKey: 'nav.sub.googleStats', icon: Icons.insights_rounded, title: 'Google stats', subtitle: 'Views, actions, searches'),
+      DrawerItem(key: 'keywords', titleKey: 'nav.keywords', subtitleKey: 'nav.sub.keywords', icon: Icons.manage_search_rounded, title: 'Keywords', subtitle: 'Search terms you can use'),
+      DrawerItem(key: 'plan', titleKey: 'nav.myPlan', subtitleKey: 'nav.sub.myPlan', icon: Icons.calendar_month_rounded, title: 'My plan', subtitle: 'Subscription & billing'),
+      DrawerItem(key: 'prefs', titleKey: 'nav.preferences', subtitleKey: 'nav.sub.preferences', icon: Icons.tune_rounded, title: 'Preferences', subtitle: 'Business and replies'),
+      DrawerItem(key: 'templates', titleKey: 'nav.replyTemplates', subtitleKey: 'nav.sub.replyTemplates', icon: Icons.bookmarks_outlined, title: 'Reply templates', subtitle: 'Saved replies'),
+      DrawerItem(key: 'activity', titleKey: 'nav.activityLog', subtitleKey: 'nav.sub.activityLog', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'What you and RevYne did'),
+      DrawerItem(key: 'account', titleKey: 'nav.account', subtitleKey: 'nav.sub.account', icon: Icons.person_outline_rounded, title: 'Account', subtitle: 'Photo, theme, help'),
     ];
 
 class AppDrawer extends ConsumerWidget {
@@ -50,24 +55,33 @@ class AppDrawer extends ConsumerWidget {
   void _open(BuildContext context, String key) {
     // Close the drawer first; then go where the row points.
     Scaffold.of(context).closeDrawer();
+    // The same page already on top: nothing to open again.
+    void open(Widget page) {
+      if (topShellPageName() == page.runtimeType.toString()) return;
+      popTabToRoot();
+      pushInShell(context, page);
+    }
+
     switch (key) {
       case 'report':
-        pushInShell(context, const ReportScreen());
+        open(const ReportScreen());
       case 'stats':
-        pushInShell(context, const InsightsScreen());
+        open(const InsightsScreen());
       case 'templates':
-        pushInShell(context, const ReplyTemplatesScreen());
+        open(const ReplyTemplatesScreen());
       case 'activity':
-        pushInShell(context, const ActivityScreen());
+        open(const ActivityScreen());
       case 'keywords':
-        pushInShell(context, const KeywordsScreen());
+        open(const KeywordsScreen());
       case 'plan':
-        pushInShell(context, const PlanScreen());
+        open(const PlanScreen());
       case 'prefs':
-        pushInShell(context, const PreferencesScreen());
+        open(const PreferencesScreen());
       case 'account':
+        popTabToRoot(); // a page left on top would hide the Account page
         context.go(Routes.account);
       case 'google':
+        popTabToRoot();
         context.go(Routes.google);
     }
   }
@@ -79,8 +93,8 @@ class AppDrawer extends ConsumerWidget {
             title: const Text('Sign out of RevYne?'),
             content: const Text('Your business and reviews stay safe. You can sign back in any time.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sign out')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
+              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(ref, 'nav.signOut'))),
             ],
           ),
         ) ??
@@ -144,8 +158,8 @@ class AppDrawer extends ConsumerWidget {
                           visualDensity: const VisualDensity(vertical: -1),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                           leading: IconTile(it.icon, size: 38),
-                          title: Text(it.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
-                          subtitle: Text(it.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+                          title: Text(it.titleKey == null ? it.title : trWatch(ref, it.titleKey!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                          subtitle: Text(it.subtitleKey == null ? it.subtitle : trWatch(ref, it.subtitleKey!), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                           trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.muted, size: 20),
                           onTap: () => _open(context, it.key),
                         ),
@@ -161,7 +175,7 @@ class AppDrawer extends ConsumerWidget {
                     key: const Key('drawer-signout'),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                     leading: const Icon(Icons.logout_rounded, color: AppColors.danger),
-                    title: const Text('Sign out', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
+                    title: Text(trWatch(ref, 'nav.signOut'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w800)),
                     onTap: () => _signOut(context, ref),
                   ),
                 ),

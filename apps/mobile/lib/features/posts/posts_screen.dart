@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/skeleton.dart';
@@ -59,6 +60,17 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
     ref.invalidate(scheduledPostsProvider);
     ref.invalidate(weeklyIdeaProvider);
     ref.invalidate(postIdeasProvider);
+    // Keep the spinner until the lists have reloaded; a failed load is shown by the lists themselves.
+    for (final load in <Future<Object?>>[
+      ref.read(gbpPostsProvider.future),
+      ref.read(scheduledPostsProvider.future),
+      ref.read(weeklyIdeaProvider.future),
+      ref.read(postIdeasProvider.future),
+    ]) {
+      try {
+        await load;
+      } catch (_) {}
+    }
   }
 
   @override
@@ -72,7 +84,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
         child: IntrinsicWidth(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: GradientButton(label: 'Create post', icon: Icons.edit, onPressed: () => startNewPost(context, ref)),
+            child: GradientButton(label: trWatch(ref, 'title.createPost'), icon: Icons.edit, onPressed: () => startNewPost(context, ref)),
           ),
         ),
       ),
@@ -86,7 +98,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
             children: [
               const AppHeader(),
               const SizedBox(height: AppSpacing.md),
-              Text('Posts', style: Theme.of(context).textTheme.headlineMedium),
+              Text(trWatch(ref, 'nav.posts'), style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: AppSpacing.md),
               // Chips first so they are never pushed under the Create post pill. The
               // idea banner shows on the other chips; on Ideas the idea is the list.
@@ -113,7 +125,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
         scrollDirection: Axis.horizontal,
         child: Row(children: [
           for (final t in PostTab.values) ...[
-            SelectChip(label: t.label, selected: _tab == t, onTap: () => setState(() => _tab = t)),
+            SelectChip(label: trWatch(ref, t.key), selected: _tab == t, onTap: () => setState(() => _tab = t)),
             const SizedBox(width: AppSpacing.sm),
           ],
         ]),
@@ -124,7 +136,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(children: [
             for (final f in IdeaFilter.values) ...[
-              SelectChip(label: f.label, selected: _idea == f, onTap: () => setState(() => _idea = f)),
+              SelectChip(label: trWatch(ref, f.key), selected: _idea == f, onTap: () => setState(() => _idea = f)),
               const SizedBox(width: AppSpacing.sm),
             ],
           ]),
@@ -137,20 +149,20 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
             tooltip: 'Filter by date',
             initialValue: _range,
             onSelected: (r) => setState(() => _range = r),
-            itemBuilder: (_) => [for (final r in PostRange.values) PopupMenuItem(value: r, child: Text(r.label))],
+            itemBuilder: (_) => [for (final r in PostRange.values) PopupMenuItem(value: r, child: Text(trWatch(ref, r.key)))],
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppRadius.chip), border: Border.all(color: AppColors.line)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(Icons.calendar_today_outlined, size: 16, color: AppColors.muted),
                 const SizedBox(width: 6),
-                Text(_range.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body)),
+                Text(trWatch(ref, _range.key), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body)),
                 const Icon(Icons.arrow_drop_down_rounded, color: AppColors.muted),
               ]),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          StatusPill(label: count(shown, 'post'), background: AppColors.violet50, foreground: AppColors.violet700),
+          StatusPill(label: trWatch(ref, shown == 1 ? 'posts.count.one' : 'posts.count.other', args: {'n': groupIndian(shown)}), background: AppColors.violet50, foreground: AppColors.violet700),
         ]),
       ],
     ]);
@@ -178,7 +190,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
             PostTab.posted => Icons.campaign_outlined,
             PostTab.notPosted => Icons.error_outline_rounded,
           },
-          title: c.title,
+          title: emptyCopyKeys[c.title] == null ? c.title : trWatch(ref, emptyCopyKeys[c.title]!),
           body: c.hint,
         ),
       ];
@@ -207,7 +219,7 @@ class _IdeaBanner extends ConsumerWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text("This week's idea", style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+            Text(trWatch(ref, 'idea.title'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             Text(idea.topic, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
           ]),
         ),

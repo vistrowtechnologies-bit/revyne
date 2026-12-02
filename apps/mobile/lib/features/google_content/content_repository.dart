@@ -16,6 +16,9 @@ enum PostType {
   final String api;
   final String label;
 
+  /// i18n key of [label] (posts.type.STANDARD / OFFER / EVENT).
+  String get key => 'posts.type.$api';
+
   static PostType parse(String? v) => values.firstWhere((t) => t.api == v, orElse: () => update);
 }
 
@@ -31,6 +34,9 @@ enum PostButton {
   final String api;
   final String label;
   final bool needsLink;
+
+  /// i18n key of [label] (posts.button.CALL etc.).
+  String get key => 'posts.button.$api';
 }
 
 /// Where a photo shows on the Google profile.
@@ -46,6 +52,9 @@ enum PhotoCategory {
   const PhotoCategory(this.api, this.label);
   final String api;
   final String label;
+
+  /// i18n key of [label] (Cover photo uses photos.catAdd.COVER).
+  String get key => this == cover ? 'photos.catAdd.COVER' : 'photos.cat.$api';
 }
 
 class GbpPost {

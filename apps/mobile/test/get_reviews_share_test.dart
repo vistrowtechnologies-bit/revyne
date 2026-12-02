@@ -94,7 +94,7 @@ void main() {
     });
 
     testWidgets('sheet shows Popular and All countries headers', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => showCountryPicker(c, value: 'IN'), child: const Text('go'))))));
+      await tester.pumpWidget(ProviderScope(child: MaterialApp(home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => showCountryPicker(c, value: 'IN'), child: const Text('go')))))));
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
       expect(find.text('POPULAR'), findsOneWidget);

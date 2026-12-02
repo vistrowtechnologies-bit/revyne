@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import 'phone.dart';
 
@@ -25,15 +27,15 @@ List<Country> filterCountries(String query) {
   return all.where((c) => c.name.toLowerCase().contains(term) || c.dial.contains(term)).toList();
 }
 
-class _CountrySheet extends StatefulWidget {
+class _CountrySheet extends ConsumerStatefulWidget {
   const _CountrySheet({required this.value});
   final String value;
 
   @override
-  State<_CountrySheet> createState() => _CountrySheetState();
+  ConsumerState<_CountrySheet> createState() => _CountrySheetState();
 }
 
-class _CountrySheetState extends State<_CountrySheet> {
+class _CountrySheetState extends ConsumerState<_CountrySheet> {
   String _q = '';
 
   Widget _header(String text) => Padding(
@@ -90,9 +92,9 @@ class _CountrySheetState extends State<_CountrySheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSizes.screenMargin, AppSpacing.md, AppSpacing.sm, AppSpacing.sm),
             child: Row(children: [
-              Expanded(child: Semantics(header: true, child: const Text('Country code', style: TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800, color: AppColors.ink)))),
+              Expanded(child: Semantics(header: true, child: Text(trWatch(ref, 'getReviews.countryCode'), style: const TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w800, color: AppColors.ink)))),
               IconButton(
-                tooltip: 'Close',
+                tooltip: trWatch(ref, 'common.close'),
                 constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close, size: 22, color: AppColors.muted),
@@ -105,7 +107,7 @@ class _CountrySheetState extends State<_CountrySheet> {
               autofocus: true,
               onChanged: (v) => setState(() => _q = v),
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(hintText: 'Search countries', prefixIcon: Icon(Icons.search, size: 20, color: AppColors.outline)),
+              decoration: InputDecoration(hintText: trWatch(ref, 'getReviews.searchCountries'), prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.outline)),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -113,7 +115,7 @@ class _CountrySheetState extends State<_CountrySheet> {
             child: shown.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Align(alignment: Alignment.topCenter, child: Text('No match for "$_q"', style: const TextStyle(color: AppColors.muted))),
+                    child: Align(alignment: Alignment.topCenter, child: Text(trWatch(ref, 'kit.noMatch', args: {'q': _q}), style: const TextStyle(color: AppColors.muted))),
                   )
                 : ListView(children: items),
           ),

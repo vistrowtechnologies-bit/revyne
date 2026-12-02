@@ -67,7 +67,7 @@ void main() {
   });
 
   testWidgets('chart copes with no previous month', (t) async {
-    await t.pumpWidget(_host(const ReportCompareChart(now: InsightTotals(searchViews: 5, mapsViews: 5, calls: 2))));
+    await t.pumpWidget(ProviderScope(child: _host(const ReportCompareChart(now: InsightTotals(searchViews: 5, mapsViews: 5, calls: 2)))));
     expect(t.takeException(), isNull);
     expect(find.text("Last month isn't available."), findsOneWidget);
     expect(find.text('Last month'), findsNothing);
@@ -75,7 +75,7 @@ void main() {
   });
 
   testWidgets('chart shows an honest empty message when every total is zero', (t) async {
-    await t.pumpWidget(_host(const ReportCompareChart(now: InsightTotals(), before: InsightTotals())));
+    await t.pumpWidget(ProviderScope(child: _host(const ReportCompareChart(now: InsightTotals(), before: InsightTotals()))));
     expect(find.text('Nothing to chart yet this month.'), findsOneWidget);
   });
 

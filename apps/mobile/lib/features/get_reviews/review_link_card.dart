@@ -13,11 +13,26 @@ import '../business/business.dart';
 String reviewRequestMessage(Business business, {String? customerName}) {
   final name = customerName?.trim() ?? '';
   return 'Namaste${name.isEmpty ? '' : ' $name'}! Thank you for visiting ${business.name}. '
-      'We\'d love to hear about your experience: ${Env.reviewLink(business.publicSlug)}';
+      'We\'d love to hear about your experience: ${cleanReviewLink(Env.reviewLink(business.publicSlug))}';
+}
+
+/// A plain https URL: no spaces, no double slashes in the path, no trailing slash.
+String cleanReviewLink(String link) {
+  final t = link.replaceAll(RegExp(r'\s+'), '');
+  final m = RegExp(r'^(https?://)(.*)$', caseSensitive: false).firstMatch(t);
+  if (m == null) return t;
+  var rest = m.group(2)!.replaceAll(RegExp(r'/{2,}'), '/');
+  while (rest.endsWith('/')) {
+    rest = rest.substring(0, rest.length - 1);
+  }
+  return 'https://$rest';
 }
 
 /// The wa.me link. [digits] is the full international number (dial code included), or empty.
-Uri whatsAppUri(String text, String digits) => Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(text)}');
+Uri whatsAppUri(String text, String digits) {
+  final d = digits.replaceAll(RegExp(r'\D'), '');
+  return Uri.parse('https://wa.me/$d?text=${Uri.encodeComponent(text)}');
+}
 
 /// wa.me share link with no recipient: the owner picks the chat in WhatsApp.
 /// Same friendly line as the request message, plus the review link. No star-asking.
@@ -49,7 +64,9 @@ Future<bool> shareReviewLink(
 /// Opens WhatsApp with [text]. [phone] is an Indian mobile number (91 is added to 10 digits)
 /// unless [international] is true, when it is already the full number with its dial code.
 Future<bool> openWhatsApp(String text, {String? phone, bool international = false}) {
-  final digits = phone?.replaceAll(RegExp(r'\D'), '') ?? '';
+  var digits = phone?.replaceAll(RegExp(r'\D'), '') ?? '';
+  // A single leading trunk 0 (098765 43210) is dropped before the country code is added.
+  if (!international && digits.length == 11 && digits.startsWith('0')) digits = digits.substring(1);
   final to = digits.isEmpty ? '' : (!international && digits.length == 10 ? '91$digits' : digits);
   return launchUrl(whatsAppUri(text, to), mode: LaunchMode.externalApplication);
 }

@@ -155,7 +155,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
       title: 'Reply to reviews',
       detail: replies == null || w == null
           ? 'Checking your reviews…'
-          : (w == 0 ? 'No reviews are waiting for a reply' : '$replies of $t ${t == 1 ? 'reply' : 'replies'} this week · $w waiting'),
+          : (w == 0 ? 'No reviews are waiting for a reply' : '$replies of $t ${t == 1 ? 'reply' : 'replies'} in 7 days · $w waiting'),
       count: replies,
       target: t,
       // Nothing waiting counts as done: there is nobody left to answer.
@@ -180,7 +180,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
   tasks.add(WeeklyTask(
     key: WeeklyKey.ask,
     title: 'Ask customers for reviews',
-    detail: asked == null ? 'Checking your requests…' : '$asked of $at ${at == 1 ? 'request' : 'requests'} sent this week',
+    detail: asked == null ? 'Checking your requests…' : '$asked of $at ${at == 1 ? 'request' : 'requests'} sent in 7 days',
     count: asked,
     target: at,
     done: asked == null ? null : asked >= at,
@@ -193,7 +193,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
     tasks.add(WeeklyTask(
       key: WeeklyKey.photo,
       title: 'Add a photo',
-      detail: photos == null ? 'Checking…' : '$photos of $pt ${pt == 1 ? 'photo' : 'photos'} added this week',
+      detail: photos == null ? 'Checking…' : '$photos of $pt ${pt == 1 ? 'photo' : 'photos'} added in 7 days',
       count: photos,
       target: pt,
       done: photos == null ? null : photos >= pt,
@@ -205,7 +205,7 @@ List<WeeklyTask> weeklyTasks(WeeklyInput i) {
     tasks.add(WeeklyTask(
       key: WeeklyKey.post,
       title: "Approve this week's post",
-      detail: posts == null ? 'Checking…' : '$posts of $qt ${qt == 1 ? 'post' : 'posts'} approved this week',
+      detail: posts == null ? 'Checking…' : '$posts of $qt ${qt == 1 ? 'post' : 'posts'} approved in 7 days',
       count: posts,
       target: qt,
       done: posts == null ? null : posts >= qt,

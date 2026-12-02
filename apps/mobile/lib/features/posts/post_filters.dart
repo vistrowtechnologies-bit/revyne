@@ -7,34 +7,43 @@ import '../home/weekly_idea.dart';
 
 /// Row 1 chips. Each chip shows only its label.
 enum PostTab {
-  ideas('Ideas'),
-  scheduled('Scheduled'),
-  posted('Posted'),
-  notPosted('Not posted');
+  ideas('Ideas', 'posts.tab.ideas'),
+  scheduled('Scheduled', 'common.scheduled'),
+  posted('Posted', 'posts.tab.posted'),
+  notPosted('Not posted', 'posts.tab.notPosted');
 
-  const PostTab(this.label);
+  const PostTab(this.label, this.key);
   final String label;
+
+  /// i18n key of [label].
+  final String key;
 }
 
 /// Row 2 chips, shown under Ideas only.
 enum IdeaFilter {
-  pending('Pending'),
-  approved('Approved'),
-  rejected('Rejected');
+  pending('Pending', 'posts.idea.pending'),
+  approved('Approved', 'posts.idea.approved'),
+  rejected('Rejected', 'posts.idea.rejected');
 
-  const IdeaFilter(this.label);
+  const IdeaFilter(this.label, this.key);
   final String label;
+
+  /// i18n key of [label].
+  final String key;
 }
 
 /// Date filter for the Posted list.
 enum PostRange {
-  thisWeek('This week'),
-  thisMonth('This month'),
-  last3Months('Last 3 months'),
-  allTime('All time');
+  thisWeek('This week', 'posts.range.week'),
+  thisMonth('This month', 'posts.range.month'),
+  last3Months('Last 3 months', 'posts.range.quarter'),
+  allTime('All time', 'posts.range.all');
 
-  const PostRange(this.label);
+  const PostRange(this.label, this.key);
   final String label;
+
+  /// i18n key of [label].
+  final String key;
 
   /// Whether [date] falls inside this range as of [now]. Dates after [now]
   /// (clock drift) still count. The week starts on Monday.
@@ -45,14 +54,23 @@ enum PostRange {
       case PostRange.allTime:
         return true;
       case PostRange.thisWeek:
-        final monday = today.subtract(Duration(days: today.weekday - 1));
+        // Calendar arithmetic, not Duration: a Duration of whole days is 24h each and slips an hour across DST.
+        final monday = DateTime(today.year, today.month, today.day - (today.weekday - 1));
         return !d.isBefore(monday);
       case PostRange.thisMonth:
         return !d.isBefore(DateTime(now.year, now.month));
       case PostRange.last3Months:
-        return !d.isBefore(DateTime(now.year, now.month - 3, now.day));
+        return !d.isBefore(threeMonthsBefore(now));
     }
   }
+}
+
+/// Start of the "Last 3 months" window: the same day three months back, with the
+/// day cut to the target month's length (31 May gives 28/29 Feb, not 3 Mar).
+DateTime threeMonthsBefore(DateTime now) {
+  final first = DateTime(now.year, now.month - 3);
+  final daysInMonth = DateTime(first.year, first.month + 1, 0).day;
+  return DateTime(first.year, first.month, now.day > daysInMonth ? daysInMonth : now.day);
 }
 
 enum PostItemKind { idea, scheduled, posted, failed, rejected }
@@ -60,9 +78,15 @@ enum PostItemKind { idea, scheduled, posted, failed, rejected }
 enum StatusTone { amber, green, red, muted }
 
 class StatusLine {
-  const StatusLine(this.text, this.tone);
+  const StatusLine(this.text, this.tone, {this.key, this.args = const {}});
   final String text;
   final StatusTone tone;
+
+  /// i18n key when the whole [text] has a translation (null: stays English).
+  final String? key;
+
+  /// Values for the {placeholders} of [key].
+  final Map<String, String> args;
 }
 
 /// One row in any Posts list, whatever it was made from.
@@ -77,6 +101,7 @@ class PostItem {
     this.photoUrl,
     this.searchUrl,
     this.error,
+    this.mediaPath,
     this.idea,
     this.scheduledPost,
     this.gbpPost,
@@ -91,6 +116,9 @@ class PostItem {
   final String? photoUrl;
   final String? searchUrl;
   final String? error;
+
+  /// The poster/photo (storage path) a scheduled post carries, if any.
+  final String? mediaPath;
   final Suggestion? idea;
   final ScheduledPost? scheduledPost;
   final GbpPost? gbpPost;
@@ -106,6 +134,7 @@ class PostItem {
         type: p.type,
         date: p.publishAt,
         error: p.error,
+        mediaPath: p.mediaPath,
         scheduledPost: p,
       );
 
@@ -200,24 +229,32 @@ StatusLine statusLineFor(PostItem item) {
   switch (item.kind) {
     case PostItemKind.idea:
       return switch (item.idea?.status) {
-        'used' => const StatusLine('Approved', StatusTone.green),
+        'used' => const StatusLine('Approved', StatusTone.green, key: 'posts.idea.approved'),
         'dismissed' => const StatusLine('Not this one', StatusTone.muted),
         _ => const StatusLine('Waiting for you to review', StatusTone.amber),
       };
     case PostItemKind.scheduled:
-      if (item.scheduledPost?.status == 'publishing') return const StatusLine('Posting now', StatusTone.amber);
-      return StatusLine('Scheduled for ${dateTimeLabel(item.date!)}', StatusTone.amber);
+      if (item.scheduledPost?.status == 'publishing') return const StatusLine('Posting now', StatusTone.amber, key: 'common.postingNow');
+      final when = dateTimeLabel(item.date!);
+      return StatusLine('Scheduled for $when', StatusTone.amber, key: 'home.nextPost.scheduledFor', args: {'when': when});
     case PostItemKind.failed:
-      return const StatusLine('Failed', StatusTone.red);
+      return const StatusLine('Failed', StatusTone.red, key: 'posts.status.failed');
     case PostItemKind.rejected:
       return const StatusLine("Google didn't accept this post", StatusTone.red);
     case PostItemKind.posted:
       if (item.isProcessing) return const StatusLine('Waiting for Google', StatusTone.amber);
-      return StatusLine('Posted ${shortDate(item.date!)}', StatusTone.green);
+      final date = shortDate(item.date!);
+      return StatusLine('Posted $date', StatusTone.green, key: 'posts.line.posted', args: {'date': date});
   }
 }
 
 /// Empty-state copy for a list: (title, hint).
+/// i18n keys for the empty-state strings that have one (English text -> key).
+const emptyCopyKeys = {
+  'No rejected ideas': 'posts.history.none.dismissed',
+  'No posts in this time': 'posts.posted.emptyRange.title',
+};
+
 ({String title, String hint}) emptyCopyFor(PostTab tab, IdeaFilter ideaFilter) {
   switch (tab) {
     case PostTab.ideas:

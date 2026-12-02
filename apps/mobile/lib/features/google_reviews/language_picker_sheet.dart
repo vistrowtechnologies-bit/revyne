@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
 import 'reply_settings.dart';
+import 'tr_scope.dart';
 
 /// Opens the searchable list of every reply language the backend supports
 /// (the values of [ReplyLanguage]). Returns the tapped language, or null.
@@ -40,11 +41,13 @@ class _LanguagePickerSheetState extends State<LanguagePickerSheet> {
   String _q = '';
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TrBuilder(builder: _sheet);
+
+  Widget _sheet(BuildContext context, Tr t) {
     final q = _q.trim().toLowerCase();
     final shown = [
       for (final l in widget.languages)
-        if (q.isEmpty || l.label.toLowerCase().contains(q)) l,
+        if (q.isEmpty || l.label.toLowerCase().contains(q) || replyLanguageLabel(l, t).toLowerCase().contains(q)) l,
     ];
     final height = MediaQuery.sizeOf(context).height * 0.7;
     return Padding(
@@ -58,9 +61,9 @@ class _LanguagePickerSheetState extends State<LanguagePickerSheet> {
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
               child: Semantics(
                 header: true,
-                child: const Text(
-                  'Reply language',
-                  style: TextStyle(
+                child: Text(
+                  t('replyset.language'),
+                  style: const TextStyle(
                     fontSize: AppFont.page,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
@@ -73,9 +76,9 @@ class _LanguagePickerSheetState extends State<LanguagePickerSheet> {
               child: TextField(
                 autofocus: false,
                 onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(
-                  hintText: 'Search languages',
-                  prefixIcon: Icon(Icons.search_rounded),
+                decoration: InputDecoration(
+                  hintText: t('replyset.searchLanguages'),
+                  prefixIcon: const Icon(Icons.search_rounded),
                 ),
               ),
             ),
@@ -96,7 +99,7 @@ class _LanguagePickerSheetState extends State<LanguagePickerSheet> {
                         return ListTile(
                           minTileHeight: 48,
                           title: Text(
-                            l.label,
+                            replyLanguageLabel(l, t),
                             style: const TextStyle(fontSize: AppFont.body, color: AppColors.ink),
                           ),
                           trailing: sel

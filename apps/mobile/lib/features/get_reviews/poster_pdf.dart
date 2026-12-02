@@ -8,9 +8,17 @@ import '../business/business.dart';
 
 /// Printable counter poster (A5/A4) for a business's review link.
 /// Asks customers to share their experience — never for a rating or "5 stars".
-Future<Uint8List> buildReviewPoster(Business business, {PdfPageFormat format = PdfPageFormat.a5}) async {
+///
+/// [qrLink] replaces the review link (a named QR's link) and [caption] adds a small
+/// line under it (that QR's name). Both default to the main poster.
+Future<Uint8List> buildReviewPoster(
+  Business business, {
+  PdfPageFormat format = PdfPageFormat.a5,
+  String? qrLink,
+  String? caption,
+}) async {
   final logo = pw.MemoryImage((await rootBundle.load('assets/brand/logo.png')).buffer.asUint8List());
-  final link = Env.reviewLink(business.publicSlug);
+  final link = qrLink ?? Env.reviewLink(business.publicSlug);
 
   const magenta = PdfColor.fromInt(0xFFB02FE5);
   const violet = PdfColor.fromInt(0xFF6334E2);
@@ -56,6 +64,10 @@ Future<Uint8List> buildReviewPoster(Business business, {PdfPageFormat format = P
                 pw.Text('Scan with your phone camera', style: pw.TextStyle(fontSize: AppFont.body, fontWeight: pw.FontWeight.bold, color: ink)),
                 pw.SizedBox(height: 4),
                 pw.Text(link, style: const pw.TextStyle(fontSize: AppFont.tab, color: muted)),
+                if (caption != null && caption.trim().isNotEmpty) ...[
+                  pw.SizedBox(height: 4),
+                  pw.Text(caption.trim(), style: const pw.TextStyle(fontSize: AppFont.tab, color: muted)),
+                ],
                 pw.SizedBox(height: 18),
                 pw.Row(mainAxisAlignment: pw.MainAxisAlignment.center, children: [
                   pw.ClipRRect(horizontalRadius: 5, verticalRadius: 5, child: pw.Image(logo, width: 18, height: 18)),

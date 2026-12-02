@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:revyne_app/features/account/posting_time.dart';
+import 'package:revyne_app/features/business/business.dart';
+import 'package:revyne_app/features/business/business_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  raceTests();
   group('defaultScheduleTime', () {
     test('before the slot: the slot start today', () {
       expect(defaultScheduleTime(PostingSlot.morning, DateTime(2026, 11, 28, 7, 30)), DateTime(2026, 11, 28, 9));
@@ -82,5 +87,38 @@ void main() {
       await c.read(postingTimeSlotProvider.notifier).set(null);
       expect((await SharedPreferences.getInstance()).getString('posting_time_slot'), isNull);
     });
+  });
+}
+
+class _SlowGateway implements AccountSettingsGateway {
+  final gate = Completer<void>();
+
+  @override
+  Future<Business?> mine() async {
+    await gate.future;
+    return const Business(id: 'b', ownerId: 'o', name: 'n', publicSlug: 's', postingTime: 'morning');
+  }
+
+  @override
+  Future<void> setPostingTime(String businessId, String postingTime) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void raceTests() {
+  test('a choice made while the account load is in flight survives, in state and on the device', () async {
+    SharedPreferences.setMockInitialValues({});
+    final gw = _SlowGateway();
+    final c = ProviderContainer(overrides: [accountSettingsGatewayProvider.overrideWithValue(gw)]);
+    addTearDown(c.dispose);
+    c.read(postingTimeSlotProvider);
+    final setting = c.read(postingTimeSlotProvider.notifier).set(PostingSlot.evening);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    gw.gate.complete(); // stale 'morning' arrives late
+    await setting;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(c.read(postingTimeSlotProvider), PostingSlot.evening);
+    expect((await SharedPreferences.getInstance()).getString(postingTimePrefsKey), 'evening');
   });
 }

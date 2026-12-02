@@ -10,6 +10,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/config/env.dart';
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
@@ -68,6 +69,8 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
   String? _err;
   Timer? _debounce;
   int _turn = 0;
+  int _renders = 0; // renders still using _logo/_photo
+  final _retired = <ui.Image>[]; // replaced or removed images a render may still hold
 
   @override
   void initState() {
@@ -87,9 +90,29 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
     for (final c in [_name, _headline]) {
       c.dispose();
     }
-    _logo?.dispose();
-    _photo?.dispose();
+    _retire(_logo);
+    _retire(_photo);
+    _logo = null;
+    _photo = null;
     super.dispose();
+  }
+
+  /// Disposes [img] now, or once the running render is done with it.
+  void _retire(ui.Image? img) {
+    if (img == null) return;
+    if (_renders > 0) {
+      _retired.add(img);
+    } else {
+      img.dispose();
+    }
+  }
+
+  void _flushRetired() {
+    if (_renders > 0) return;
+    for (final i in _retired) {
+      i.dispose();
+    }
+    _retired.clear();
   }
 
   String get _city => ref.read(myBusinessProvider).value?.city?.trim() ?? '';
@@ -118,6 +141,7 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
 
   Future<void> _renderNow() async {
     final mine = ++_turn;
+    _renders++;
     try {
       final bytes = await widget.render(_spec, logo: _logo, photo: _photo);
       if (!mounted || mine != _turn) return;
@@ -132,6 +156,9 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
         _err = e is PosterSizeException ? e.message : 'Could not make the image. Try a different photo or style.';
         _busy = false;
       });
+    } finally {
+      _renders--;
+      _flushRetired();
     }
   }
 
@@ -143,26 +170,26 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
       if (!mounted) return img.dispose();
       setState(() {
         if (logo) {
-          _logo?.dispose();
+          _retire(_logo);
           _logo = img;
         } else {
-          _photo?.dispose();
+          _retire(_photo);
           _photo = img;
         }
       });
       _schedule();
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not read that picture. Try a JPG or PNG.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'poster.readFailed'))));
     }
   }
 
   void _removeImage({required bool logo}) {
     setState(() {
       if (logo) {
-        _logo?.dispose();
+        _retire(_logo);
         _logo = null;
       } else {
-        _photo?.dispose();
+        _retire(_photo);
         _photo = null;
       }
     });
@@ -186,13 +213,13 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
     final canUse = _out != null && !_busy && _err == null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Make an image')),
+      appBar: AppBar(title: Text(trWatch(ref, 'poster.title'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xl),
         children: [
-          const Text(
-            'For your Google post. For the Photos tab, use real photos of your place instead; Google asks for photos you took yourself, without added text.',
-            style: TextStyle(color: AppColors.muted, fontSize: AppFont.body),
+          Text(
+            trWatch(ref, 'poster.intro'),
+            style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
           ),
           const SizedBox(height: AppSpacing.md),
           Center(
@@ -207,7 +234,7 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
                     if (_out != null)
                       Opacity(
                         opacity: _busy ? 0.5 : 1,
-                        child: Image.memory(_out!, key: const ValueKey('poster-preview'), fit: BoxFit.cover, gaplessPlayback: true, semanticLabel: 'Poster preview', errorBuilder: (_, _, _) => const SizedBox()),
+                        child: Image.memory(_out!, key: const ValueKey('poster-preview'), fit: BoxFit.cover, gaplessPlayback: true, semanticLabel: trWatch(ref, 'poster.previewAlt'), errorBuilder: (_, _, _) => const SizedBox()),
                       ),
                     if (_busy) const Center(child: SizedBox(width: 28, height: 28, child: CircularProgressIndicator(strokeWidth: 2.6))),
                   ]),
@@ -225,7 +252,7 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
           Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
             for (final s in PosterStyle.values)
               SelectChip(
-                label: s.label,
+                label: trWatch(ref, s.key),
                 selected: _style == s,
                 onTap: () {
                   setState(() => _style = s);
@@ -234,9 +261,9 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
               ),
           ]),
           if (needsPhoto)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text('Add a photo below to use the full-photo look (without one it shows a plain violet background).', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(trWatch(ref, 'poster.needsPhoto'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             ),
           const SizedBox(height: AppSpacing.lg),
           const SectionHeader(title: 'Your words'),
@@ -252,20 +279,20 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
             OutlinedButton.icon(
               onPressed: () => _pick(logo: true),
               icon: const Icon(Icons.add_photo_alternate_outlined, size: 18),
-              label: Text(_logo == null ? 'Add logo' : 'Change logo'),
+              label: Text(trWatch(ref, _logo == null ? 'poster.addLogo' : 'poster.changeLogo')),
             ),
-            if (_logo != null) TextButton(onPressed: () => _removeImage(logo: true), child: const Text('Remove logo')),
+            if (_logo != null) TextButton(onPressed: () => _removeImage(logo: true), child: Text(trWatch(ref, 'poster.removeLogo'))),
             OutlinedButton.icon(
               onPressed: () => _pick(logo: false),
               icon: const Icon(Icons.photo_camera_outlined, size: 18),
-              label: Text(_photo == null ? 'Add photo' : 'Change photo'),
+              label: Text(trWatch(ref, _photo == null ? 'poster.addPhoto' : 'poster.changePhoto')),
             ),
-            if (_photo != null) TextButton(onPressed: () => _removeImage(logo: false), child: const Text('Remove photo')),
+            if (_photo != null) TextButton(onPressed: () => _removeImage(logo: false), child: Text(trWatch(ref, 'poster.removePhoto'))),
           ]),
           const SizedBox(height: AppSpacing.sm),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Show the review QR code'),
+            title: Text(trWatch(ref, 'poster.showQr')),
             value: _showQr,
             onChanged: (v) {
               setState(() => _showQr = v);
@@ -276,7 +303,7 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
           if (b != null && (b.phone ?? '').trim().isNotEmpty)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Show my phone number on the image'),
+              title: Text(trWatch(ref, 'poster.showPhone')),
               value: _showPhone,
               onChanged: (v) {
                 setState(() => _showPhone = v);
@@ -285,7 +312,7 @@ class _PosterStudioScreenState extends ConsumerState<PosterStudioScreen> {
             ),
           const SizedBox(height: AppSpacing.md),
           GradientButton(
-            label: 'Use this image',
+            label: trWatch(ref, 'poster.use'),
             icon: Icons.check_rounded,
             onPressed: canUse ? () => Navigator.of(context).pop<PosterResult>((bytes: _out!, png: isPngBytes(_out!))) : null,
           ),

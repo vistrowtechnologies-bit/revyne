@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:revyne_app/features/account/festival_religions.dart';
 import 'package:revyne_app/features/account/posting_time.dart';
 import 'package:revyne_app/features/business/business.dart';
 import 'package:revyne_app/features/business/business_repository.dart';
@@ -18,6 +19,7 @@ class FakeGateway implements AccountSettingsGateway {
   bool failRead;
   final targetWrites = <Map<String, int>>[];
   final timeWrites = <String>[];
+  final religionWrites = <List<String>>[];
 
   @override
   Future<Business?> mine() async {
@@ -35,6 +37,12 @@ class FakeGateway implements AccountSettingsGateway {
   Future<void> setPostingTime(String businessId, String postingTime) async {
     if (failWrites) throw Exception('column "posting_time" does not exist');
     timeWrites.add(postingTime);
+  }
+
+  @override
+  Future<void> setFestivalReligions(String businessId, List<String> religions) async {
+    if (failWrites) throw Exception('column "festival_religions" does not exist');
+    religionWrites.add(religions);
   }
 }
 
@@ -185,6 +193,92 @@ void main() {
       await c.read(postingTimeSlotProvider.notifier).set(PostingSlot.evening);
       expect(c.read(postingTimeSlotProvider), PostingSlot.evening);
       expect((await SharedPreferences.getInstance()).getString('posting_time_slot'), 'evening');
+    });
+  });
+
+  group('festival religions', () {
+    Business withR(Object? v) => Business.fromJson(row({'festival_religions': v}));
+
+    ProviderContainer make(FakeGateway gw) {
+      final c = ProviderContainer(overrides: [accountSettingsGatewayProvider.overrideWithValue(gw)]);
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('parsing: absent is null, junk is null, empty list is empty', () {
+      expect(Business.fromJson(row()).festivalReligions, isNull);
+      for (final v in ['x', 5, null, {'a': 1}]) {
+        expect(withR(v).festivalReligions, isNull, reason: '$v');
+      }
+      expect(withR(<String>[]).festivalReligions, isEmpty);
+    });
+
+    test('parsing: unknown values and non-strings dropped, duplicates removed, max six', () {
+      expect(withR(['hindu', 'jedi', 3, 'hindu', 'sikh', null]).festivalReligions, ['hindu', 'sikh']);
+      expect(
+        withR(['hindu', 'muslim', 'christian', 'sikh', 'jain', 'buddhist', 'hindu', 'muslim']).festivalReligions,
+        ['hindu', 'muslim', 'christian', 'sikh', 'jain', 'buddhist'],
+      );
+    });
+
+    test('provider defaults to empty', () async {
+      final c = make(FakeGateway(null));
+      expect(c.read(festivalReligionsProvider), isEmpty);
+      await settle();
+      expect(c.read(festivalReligionsProvider), isEmpty);
+    });
+
+    test('toggle persists locally, writes the account, and toggles back', () async {
+      final gw = FakeGateway(withR(null));
+      final c = make(gw);
+      final n = c.read(festivalReligionsProvider.notifier);
+      await n.toggle(FestivalReligion.sikh);
+      await n.toggle(FestivalReligion.hindu);
+      expect(c.read(festivalReligionsProvider), {FestivalReligion.hindu, FestivalReligion.sikh});
+      expect((await SharedPreferences.getInstance()).getString('festival_religions'), '["hindu","sikh"]');
+      expect(gw.religionWrites.last, ['hindu', 'sikh']);
+      await n.toggle(FestivalReligion.sikh);
+      expect(c.read(festivalReligionsProvider), {FestivalReligion.hindu});
+      expect(gw.religionWrites.last, ['hindu']);
+    });
+
+    test('local copy loads when the account has none', () async {
+      SharedPreferences.setMockInitialValues({'festival_religions': '["jain","bogus"]'});
+      for (final b in [withR(null), null]) {
+        final c = make(FakeGateway(b));
+        c.read(festivalReligionsProvider);
+        await settle();
+        expect(c.read(festivalReligionsProvider), {FestivalReligion.jain});
+      }
+    });
+
+    test('account value wins (even empty) and refreshes the local copy', () async {
+      SharedPreferences.setMockInitialValues({'festival_religions': '["jain"]'});
+      var c = make(FakeGateway(withR(['muslim', 'christian'])));
+      c.read(festivalReligionsProvider);
+      await settle();
+      expect(c.read(festivalReligionsProvider), {FestivalReligion.muslim, FestivalReligion.christian});
+      expect((await SharedPreferences.getInstance()).getString('festival_religions'), '["muslim","christian"]');
+
+      c = make(FakeGateway(withR(<String>[])));
+      c.read(festivalReligionsProvider);
+      await settle();
+      expect(c.read(festivalReligionsProvider), isEmpty);
+      expect((await SharedPreferences.getInstance()).getString('festival_religions'), '[]');
+    });
+
+    test('an account failure keeps the local value silently', () async {
+      final gw = FakeGateway(withR(null), failWrites: true);
+      final c = make(gw);
+      await c.read(festivalReligionsProvider.notifier).toggle(FestivalReligion.buddhist);
+      expect(c.read(festivalReligionsProvider), {FestivalReligion.buddhist});
+      expect((await SharedPreferences.getInstance()).getString('festival_religions'), '["buddhist"]');
+
+      SharedPreferences.setMockInitialValues({'festival_religions': '["sikh"]'});
+      final c2 = make(FakeGateway(null, failRead: true));
+      c2.read(festivalReligionsProvider);
+      await settle();
+      expect(c2.read(festivalReligionsProvider), {FestivalReligion.sikh});
     });
   });
 }

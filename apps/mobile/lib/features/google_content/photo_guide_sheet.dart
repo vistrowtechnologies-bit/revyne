@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import 'photo_rules.dart';
@@ -14,11 +16,11 @@ Future<void> showPhotoGuide(BuildContext context) => showModalBottomSheet<void>(
       builder: (_) => const PhotoGuideSheet(),
     );
 
-class PhotoGuideSheet extends StatelessWidget {
+class PhotoGuideSheet extends ConsumerWidget {
   const PhotoGuideSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     const muted = TextStyle(color: AppColors.muted, fontSize: AppFont.chip);
     return DraggableScrollableSheet(
       expand: false,
@@ -30,9 +32,9 @@ class PhotoGuideSheet extends StatelessWidget {
           controller: controller,
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            Text(photoGuideTitle, style: Theme.of(context).textTheme.headlineSmall),
+            Text(trWatch(ref, 'photos.guideButton'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: AppSpacing.sm),
-            const Text(photoGuideLead, style: muted),
+            Text(trWatch(ref, 'photoGuide.lead'), style: muted),
             const SizedBox(height: AppSpacing.md),
             for (final c in photoGuideCategories)
               Padding(
@@ -59,36 +61,36 @@ class PhotoGuideSheet extends StatelessWidget {
                       const SizedBox(height: 10),
                     ],
                     Row(children: [
-                      Expanded(child: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
-                      Text(c.min, style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
+                      Expanded(child: Text(c.nameKey == null ? c.name : trWatch(ref, c.nameKey!), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
+                      Text(c.minKey == null ? c.min : trWatch(ref, c.minKey!), style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
                     ]),
                     const SizedBox(height: 4),
-                    Text(c.tip, style: muted),
+                    Text(c.tipKey == null ? c.tip : trWatch(ref, c.tipKey!), style: muted),
                   ]),
                 ),
               ),
-            const Text(photoGuideCoverNote, style: muted),
+            Text(trWatch(ref, 'photoGuide.coverLogo'), style: muted),
             const SizedBox(height: AppSpacing.md),
-            Text('Avoid', style: Theme.of(context).textTheme.titleMedium),
+            Text(trWatch(ref, 'photoGuide.avoid'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: AppSpacing.sm),
-            for (final a in photoGuideAvoid)
+            for (var i = 0; i < photoGuideAvoid.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   IconTile(Icons.block, size: 28, background: AppColors.danger.withValues(alpha: 0.1), foreground: AppColors.danger),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(a, style: const TextStyle(fontSize: AppFont.body))),
+                  Expanded(child: Text(trWatch(ref, photoGuideAvoidKeys[i]), style: const TextStyle(fontSize: AppFont.body))),
                 ]),
               ),
             const SizedBox(height: AppSpacing.sm),
-            const Text(photoGuideFileRule, style: muted),
+            Text(trWatch(ref, 'photoGuide.files'), style: muted),
             const SizedBox(height: AppSpacing.sm),
             AppCard(
               padding: const EdgeInsets.all(14),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Icon(Icons.info_outline, size: 18, color: AppColors.violet),
                 const SizedBox(width: 8),
-                const Expanded(child: Text(photoGuideNote, style: TextStyle(fontSize: AppFont.chip))),
+                Expanded(child: Text(trWatch(ref, 'photoGuide.note'), style: const TextStyle(fontSize: AppFont.chip))),
               ]),
             ),
           ],

@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/card_action_button.dart';
 import '../../core/widgets/skeleton.dart';
@@ -40,7 +41,7 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
         ref.invalidate(weeklyIdeaProvider);
       }
     } catch (e) {
-      if (mounted) setState(() => _note = e is WeeklyIdeaException ? e.message : "Couldn't get another idea right now. Please try again.");
+      if (mounted) setState(() => _note = e is WeeklyIdeaException ? e.message : tr(ref, 'idea.anotherFailed'));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -85,16 +86,16 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
     final s = async.value;
     if (async.hasError && s == null) return _error(async.error);
     if (s == null) {
-      if (async.isLoading) return const HomeSection(title: "This week's idea", child: ListSkeleton(rows: 2, label: "Loading this week's idea"));
+      if (async.isLoading) return HomeSection(title: trWatch(ref, 'idea.title'), child: ListSkeleton(rows: 2, label: "Loading this week's idea"));
       return const SizedBox.shrink();
     }
-    return HomeSection(title: "This week's idea", child: _idea(s));
+    return HomeSection(title: trWatch(ref, 'idea.title'), child: _idea(s));
   }
 
   Widget _error(Object? error) {
-    final msg = error is WeeklyIdeaException ? error.message : "Couldn't load this week's idea. Please try again.";
+    final msg = error is WeeklyIdeaException ? error.message : trWatch(ref, 'idea.loadError');
     return HomeSection(
-      title: "This week's idea",
+      title: trWatch(ref, 'idea.title'),
       child: AppCard(
         padding: const EdgeInsets.all(18),
         child: Row(children: [
@@ -102,7 +103,7 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
           const SizedBox(width: AppSpacing.gutter),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text("This week's idea isn't ready", style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+              Text(trWatch(ref, 'idea.notReady'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
               Text(msg, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             ]),
           ),
@@ -111,7 +112,7 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
             child: TextButton.icon(
               onPressed: () => ref.invalidate(weeklyIdeaProvider),
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Retry'),
+              label: Text(trWatch(ref, 'common.retry')),
             ),
           ),
         ]),
@@ -134,7 +135,7 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
                 if (s.isFestival) ...[
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: StatusPill(label: s.festivalLabel, background: AppColors.warningSoft, foreground: AppColors.warningText),
+                    child: StatusPill(label: (s.festival ?? '').trim().isEmpty ? trWatch(ref, 'idea.festival') : trWatch(ref, 'idea.festivalNamed', args: {'name': s.festival!.trim()}), background: AppColors.warningSoft, foreground: AppColors.warningText),
                   ),
                   const SizedBox(height: 6),
                 ],
@@ -146,14 +147,14 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Icon(Icons.photo_camera_outlined, size: 18, color: AppColors.muted),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('Photo idea: ${s.imageHint}', style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
+                    Expanded(child: Text(trWatch(ref, 'idea.photoIdea', args: {'hint': s.imageHint}), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
                   ]),
                 ],
               ]),
             ),
           ]),
           const SizedBox(height: 12),
-          const Text(weeklyIdeaDraftNote, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+          Text(trWatch(ref, 'idea.note'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
           if (_note != null) ...[
             const SizedBox(height: 8),
             Semantics(
@@ -164,7 +165,7 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
           const SizedBox(height: 14),
           SizedBox(
             width: double.infinity,
-            child: CardActionButton(label: 'Review & post', icon: Icons.edit, onPressed: busy ? null : () => _review(s)),
+            child: CardActionButton(label: trWatch(ref, 'idea.reviewPost'), icon: Icons.edit, onPressed: busy ? null : () => _review(s)),
           ),
           const SizedBox(height: 8),
           Row(children: [
@@ -174,11 +175,11 @@ class _WeeklyIdeaCardState extends ConsumerState<WeeklyIdeaCard> {
                 icon: _busy == 'another'
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.refresh_rounded, size: 18),
-                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('Another idea', maxLines: 1)),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(trWatch(ref, 'idea.another'), maxLines: 1)),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: OutlinedButton(onPressed: busy ? null : () => _dismiss(s), child: const Text('Not now'))),
+            Expanded(child: OutlinedButton(onPressed: busy ? null : () => _dismiss(s), child: Text(trWatch(ref, 'common.notNow')))),
           ]),
         ],
       ),

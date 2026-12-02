@@ -3,28 +3,36 @@
 // it so the menu is always one tap away. Pushed pages, which keep a back arrow,
 // use [MenuAction] in their AppBar instead.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/widgets/ui.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/user_avatar.dart';
 import 'home_shell.dart' show shellScaffoldKey;
 
-class AppHeader extends StatelessWidget {
+class AppHeader extends ConsumerWidget {
   const AppHeader({super.key});
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Row(
         children: [
           const MenuAction(),
           const BrandMark(),
           const Spacer(),
           const NotificationBell(),
           const SizedBox(width: 4),
-          GestureDetector(
-            onTap: () => context.go(Routes.account),
-            child: const UserAvatar(size: 40),
+          Semantics(
+            button: true,
+            label: trWatch(ref, 'nav.account'),
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => context.go(Routes.account),
+              child: const SizedBox(width: 48, height: 48, child: Center(child: UserAvatar(size: 40))),
+            ),
           ),
         ],
       );

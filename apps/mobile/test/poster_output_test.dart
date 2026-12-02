@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as gen;
 import 'package:revyne_app/features/poster/poster_renderer.dart';
 import 'package:revyne_app/features/poster/poster_templates.dart';
 
@@ -51,6 +52,28 @@ void main() {
       expect(r.png, isFalse);
       expect(r.bytes, jpeg);
       expect(qualities, [85]);
+    });
+
+    test('a generated noisy image: real PNG stays PNG when it fits, real JPEG is a valid JPEG', () async {
+      final im = gen.Image(width: 256, height: 256);
+      var v = 12345;
+      for (final p in im) {
+        v = (v * 1103515245 + 12345) & 0x7fffffff;
+        p.setRgb(v & 255, (v >> 8) & 255, (v >> 16) & 255);
+      }
+      final png = Uint8List.fromList(gen.encodePng(im));
+      expect(isPngBytes(png), isTrue);
+      expect(png.length, greaterThan(posterMinBytes));
+      final same = await fitPosterOutput(png, (q) async => Uint8List(1));
+      expect(same.png, isTrue);
+      expect(same.bytes, png);
+      // Force the JPEG path by pretending the PNG is oversize.
+      final fat = Uint8List(posterMaxBytes + 1)..setAll(0, png.sublist(0, 16));
+      final r = await fitPosterOutput(fat, (q) async => Uint8List.fromList(gen.encodeJpg(im, quality: q)));
+      expect(r.png, isFalse);
+      expect(r.bytes[0], 0xFF);
+      expect(r.bytes[1], 0xD8);
+      expect(r.bytes.length, inInclusiveRange(posterMinBytes, posterMaxBytes));
     });
 
     test('a JPEG still over 5 MB is retried at a lower quality, then given up', () async {

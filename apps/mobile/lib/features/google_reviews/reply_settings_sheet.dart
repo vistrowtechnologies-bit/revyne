@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
+
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/kit/kit.dart';
 import '../../core/widgets/ui.dart';
@@ -8,6 +10,7 @@ import '../business/business_repository.dart';
 import 'language_picker_sheet.dart';
 import 'reply_samples.dart';
 import 'reply_settings.dart';
+import 'tr_scope.dart';
 
 const replySettingsSaveError =
     'Could not save. Check your connection and try again.';
@@ -80,6 +83,7 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
   ReplyGroup _group = ReplyGroup.high;
   bool _busy = false;
   String? _error;
+  Tr _t = (key, {args = const {}}) => translate(AppLanguage.en, key, args: args);
 
   GroupSettings get _cur => _s.of(_group);
 
@@ -97,7 +101,7 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = replySettingsSaveError;
+          _error = _t('replyset.saveFailed');
         });
       }
     }
@@ -109,7 +113,8 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
     ReplyLength.medium,
     ReplyLength.long,
   ];
-  static const _stopNames = ['Ultra short', 'Short', 'Medium', 'Long'];
+  static const _stopKeys = ['replyset.stop.ultra_short', 'replyset.stop.short', 'replyset.stop.medium', 'replyset.stop.long'];
+  List<String> get _stopNames => [for (final k in _stopKeys) _t(k)];
 
   static const _quickLanguages = [
     ReplyLanguage.same,
@@ -133,7 +138,8 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
   Widget _lengthControl() {
     final auto = _cur.length == ReplyLength.auto;
     final idx = auto ? 2 : _stops.indexOf(_cur.length);
-    final name = auto ? 'AI chooses the length' : _stopNames[idx];
+    final names = _stopNames;
+    final name = auto ? 'AI chooses the length' : names[idx];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -157,13 +163,13 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                   length: auto ? ReplyLength.medium : ReplyLength.auto,
                 ),
               ),
-              options: const [KitOption(true, 'Automatic')],
+              options: [KitOption(true, _t('replyset.auto'))],
             ),
           ],
         ),
         Semantics(
-          label: 'Reply length',
-          value: auto ? 'Automatic' : _stopNames[idx],
+          label: _t('replyset.length'),
+          value: auto ? _t('replyset.auto') : names[idx],
           child: SliderTheme(
             data: SliderTheme.of(context).copyWith(
               trackHeight: 6,
@@ -185,8 +191,8 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                 min: 0,
                 max: 3,
                 divisions: 3,
-                label: _stopNames[idx],
-                semanticFormatterCallback: (v) => _stopNames[v.round()],
+                label: names[idx],
+                semanticFormatterCallback: (v) => names[v.round()],
                 onChanged: auto
                     ? null
                     : (v) => _set(_cur.copyWith(length: _stops[v.round()])),
@@ -209,7 +215,7 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        _stopNames[i],
+                        names[i],
                         maxLines: 1,
                         style: TextStyle(
                           fontSize: AppFont.chip,
@@ -245,7 +251,14 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TrBuilder(
+    builder: (context, t) {
+      _t = t;
+      return _sheet(context);
+    },
+  );
+
+  Widget _sheet(BuildContext context) {
     final muted = TextStyle(fontSize: AppFont.chip, color: AppColors.muted);
     return PopScope(
       canPop: !_busy,
@@ -271,9 +284,9 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                   children: [
                     Semantics(
                       header: true,
-                      child: const Text(
-                        'Reply settings',
-                        style: TextStyle(
+                      child: Text(
+                        _t('replyset.title'),
+                        style: const TextStyle(
                           fontSize: AppFont.page,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
@@ -282,20 +295,20 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'How AI drafts your replies. You still check and edit every reply before it is posted.',
+                      _t('replyset.intro'),
                       style: muted,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     FilterChips<ReplyGroup>(
-                      label: 'Review group',
+                      label: _t('replyset.group'),
                       value: _group,
                       onChanged: (g) => setState(() => _group = g),
                       options: [
                         for (final g in ReplyGroup.values)
-                          KitOption(g, g.label),
+                          KitOption(g, _t('replyset.group.${g.wire}')),
                       ],
                     ),
-                    Text(_group.note, style: muted),
+                    Text(_t('replyset.note.${_group.wire}'), style: muted),
                     const SizedBox(height: AppSpacing.md),
                     _label('SAMPLE REPLY'),
                     Semantics(
@@ -318,6 +331,22 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                         ),
                       ),
                     ),
+                    if (!const [
+                      ReplyLanguage.same,
+                      ReplyLanguage.en,
+                      ReplyLanguage.hi,
+                      ReplyLanguage.hinglish,
+                    ].contains(_cur.language)) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Sample shown in English. Real replies are written in ${_cur.language.englishName}.',
+                        key: const Key('sample-english-note'),
+                        style: const TextStyle(
+                          fontSize: AppFont.chip,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Illustrative text only, never sent. Real drafts answer what each review says${_cur.language == ReplyLanguage.same ? ', in the language of the review' : ''}.',
@@ -327,13 +356,13 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    _label('REPLY LENGTH'),
+                    _label(_t('replyset.length').toUpperCase()),
                     _lengthControl(),
                     const SizedBox(height: AppSpacing.sm),
-                    _label('REPLY LANGUAGE'),
+                    _label(_t('replyset.language').toUpperCase()),
                     FilterChips<ReplyLanguage?>(
                       wrap: true,
-                      label: 'Reply language',
+                      label: _t('replyset.language'),
                       value: _cur.language,
                       onChanged: (v) async {
                         if (v != null) {
@@ -354,8 +383,8 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                           if (!_quickLanguages.contains(_cur.language))
                             _cur.language,
                         ])
-                          KitOption<ReplyLanguage?>(o, o.label),
-                        const KitOption<ReplyLanguage?>(null, 'More languages'),
+                          KitOption<ReplyLanguage?>(o, replyLanguageLabel(o, _t)),
+                        KitOption<ReplyLanguage?>(null, _t('replyset.more')),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -367,7 +396,7 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                         onPressed: _busy
                             ? null
                             : () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel'),
+                        child: Text(_t('common.cancel')),
                       ),
                     ),
                   ],
@@ -408,7 +437,7 @@ class _ReplySettingsSheetState extends State<ReplySettingsSheet> {
                     excludeSemantics: true,
                     onTap: _busy ? null : _save,
                     child: GradientButton(
-                      label: 'Save settings',
+                      label: _t('replyset.save'),
                       icon: Icons.check_rounded,
                       busy: _busy,
                       onPressed: _busy ? null : _save,

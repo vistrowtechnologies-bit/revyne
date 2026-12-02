@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/format.dart';
+import 'tr_scope.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/charts.dart';
 import '../../core/widgets/ui.dart';
@@ -103,7 +104,9 @@ class _WeekPage extends StatelessWidget {
   final List<WeekCount> weeks;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TrBuilder(builder: _page);
+
+  Widget _page(BuildContext context, Tr t) {
     if (weeks.length < 2) {
       return const Center(
         child: Text(
@@ -117,7 +120,7 @@ class _WeekPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Reviews per week${weeks.length < 8 ? ' (last ${weeks.length} weeks loaded)' : ' (last 8 weeks)'}',
+          '${t('reviews.hero.perWeek')} (${lowerFirst(weeks.length < 8 ? t('reviews.hero.weeksLoaded', args: {'n': '${weeks.length}'}) : t('reviews.hero.last8'))})',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.9),
             fontSize: AppFont.chip,
@@ -140,7 +143,7 @@ class _WeekPage extends StatelessWidget {
                   ChartPoint(
                     value: w.count,
                     title: w.title,
-                    lines: [count(w.count, 'review')],
+                    lines: [t(w.count == 1 ? 'common.review.one' : 'common.review.other', args: {'n': groupIndian(w.count)})],
                   ),
               ],
               labels: [for (final w in weeks) w.label],
@@ -158,7 +161,9 @@ class _RatingPage extends StatelessWidget {
   final int waiting;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TrBuilder(builder: _page);
+
+  Widget _page(BuildContext context, Tr t) {
     final avg = page.averageRating;
     return Row(
       children: [
@@ -191,7 +196,7 @@ class _RatingPage extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Based on ${count(page.totalCount, 'rating')}',
+                t(page.totalCount == 1 ? 'reviews.hero.basedOn.one' : 'reviews.hero.basedOn.other', args: {'n': groupIndian(page.totalCount)}),
                 style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
@@ -199,9 +204,9 @@ class _RatingPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Read live from your Google profile',
-                style: TextStyle(color: Colors.white, fontSize: AppFont.caption),
+              Text(
+                t('reviews.hero.live'),
+                style: const TextStyle(color: Colors.white, fontSize: AppFont.caption),
               ),
             ],
           ),
@@ -224,9 +229,9 @@ class _RatingPage extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const Text(
-                  'to reply',
-                  style: TextStyle(
+                Text(
+                  t('reviews.hero.toReply'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: AppFont.chip,
                     fontWeight: FontWeight.w600,

@@ -17,11 +17,24 @@ enum ReplyLanguage {
   same('same', "Review's language"),
   en('en', 'English'),
   hi('hi', 'Hindi'),
-  hinglish('hinglish', 'Hinglish');
+  hinglish('hinglish', 'Hinglish'),
+  mr('mr', 'Marathi (मराठी)'),
+  gu('gu', 'Gujarati (ગુજરાતી)'),
+  ta('ta', 'Tamil (தமிழ்)'),
+  te('te', 'Telugu (తెలుగు)'),
+  kn('kn', 'Kannada (ಕನ್ನಡ)'),
+  ml('ml', 'Malayalam (മലയാളം)'),
+  bn('bn', 'Bengali (বাংলা)'),
+  pa('pa', 'Punjabi (ਪੰਜਾਬੀ)'),
+  or('or', 'Odia (ଓଡ଼ିଆ)'),
+  ur('ur', 'Urdu (اردو)');
 
   const ReplyLanguage(this.wire, this.label);
   final String wire;
   final String label;
+
+  /// English name only, e.g. "Marathi" (used in the sample note).
+  String get englishName => label.split(' (').first;
 }
 
 /// high = 3 to 5 stars and unrated reviews; low = 1 to 2 stars.
@@ -123,6 +136,6 @@ const Map<ReplyLength, int> _count = {ReplyLength.ultraShort: 1, ReplyLength.sho
 
 /// An example of the style for the settings sheet (fixed text, not an AI draft).
 String sampleReply(ReplyGroup group, GroupSettings s, String businessName) {
-  final lang = s.language == ReplyLanguage.same ? ReplyLanguage.en : s.language;
+  final lang = _samples.containsKey(s.language) ? s.language : ReplyLanguage.en;
   return _samples[lang]![group]!.take(_count[s.length]!).map((x) => x.replaceAll('{name}', businessName)).join(' ');
 }

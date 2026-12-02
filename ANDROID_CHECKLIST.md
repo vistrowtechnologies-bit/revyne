@@ -316,7 +316,7 @@ popover, tracker table, KPI horizontal scroller, help/troubleshooting list.
 - [ ] H6-1b. Tap "Review & post" (opens the post screen with the draft filled, confirm dialog before posting), "Another idea" (limit 3 a week, uses AI quota) and "Not now" on the phone. status: not tried; needs the owner's OK because it writes rows and the post step reaches Google.
 - [x] H6-2. Google stats "Keywords to use" section built (`keyword_advice.dart`, 12 tests) and seen on the phone against the real `gbp-keywords` function. State seen: "Nothing missing" (the two search terms are the brand name, which the function skips). Evidence: `Revyen-tools/shots/android/b2006_keywords.png`.
 - [ ] H6-2b. See a real list of gaps with "Write a post about this" opening the post screen with only the brief filled. status: not seen; the live profile has no non-brand keywords yet.
-- [ ] H6-3. Cosmetic: "Another idea" wraps to two lines on a 360 dp phone; decide whether to shorten it.
+- [x] H6-3. Cosmetic: "Another idea" wraps to two lines on a 360 dp phone; decide whether to shorten it. (1 Dec 2026: label scales down on one line; layout test at 360 dp and text scale 1.3; not seen on the phone.)
 
 ### H7. Dhanda-style side menu and the real Google logo (owner asked 27 Nov; keeps the 5 bottom tabs, adds a drawer)
 - [x] H7-1. Real business logo: `business_logo.dart` picks the Google photo filed as LOGO (then PROFILE), initial letter when none; 14 tests incl. the picking rules. Seen on the phone (build 2008): the Vistrow logo in the drawer header and in the Google profile card. Evidence: `Revyen-tools/shots/android/b2008_drawer.png`, `b2008_google.png` (status bar cropped).
@@ -325,14 +325,14 @@ popover, tracker table, KPI horizontal scroller, help/troubleshooting list.
 - [x] H7-2a. Drawer header is one compact row (logo beside name) and header, 7 rows and Sign out fit without scrolling; seen on the phone, build 2010 (`shots/android/b2010_drawer.png`). Open: "Manage Google Profile" title wraps to two lines and "Business, reply & post settings" is cut off with an ellipsis.
 - [x] H7-2b. Reports row opens the Monthly report; seen on the phone, build 2010. The other six rows (Google stats, My plan, Preferences, Reply templates, Activity log, Manage Google Profile) not tapped yet.
 - [x] H7-3a. Pages opened from the drawer or a screen keep the bottom tabs, and Android Back closes the page first (test `shell_tabs_stay_test.dart`; on the phone with build 2010: Monthly report showed the tabs and Back returned to Home). Not yet seen on the other pushed pages (Stats, Templates, Activity, post screen, photo viewer, Notifications) or from the other tabs.
-- [ ] H7-3. Menu button on the other tabs and edge-swipe to open. status: only Home has the button; swipe not tried.
+- [x] H7-3. Menu button on the other tabs and edge-swipe to open. status: only Home has the button; swipe not tried. (1 Dec 2026: all four tab screens show the shared header whose menu button opens the drawer; no edge swipe, it collides with Android Back gesture.)
 - [ ] H7-4. Compare the remaining Dhanda features with `COMPETITOR_STUDY.md` and list what is still missing (Social Connect Guide has no RevYne equivalent and was left out on purpose). status: todo.
 
 ### H8. Photo guide and poster studio (A11, A3 in FEATURE_PLAN.md; web parity)
 - [ ] H8-1. Photo guide + upload checks built (`photo_rules.dart`, `photo_guide_sheet.dart`, hooked into the add-photo flow; 12 tests: every limit at its exact boundary, the web's messages). status: built, analyze clean, 345 tests pass, build 2011 installed; NOT seen on the phone. Known gaps: checks run on the bytes after the picker already shrinks the photo to 2048 px, and the file type is guessed from a flag, so the "not JPG/PNG" and "over 5 MB" errors are unit-tested only.
 - [x] H8-2. "What to upload" opens the guide sheet from the Google photos section (own line under the title since build 2012); seen on the phone, build 2014, with an example photo on each card (`shots/android/b2014_guide.png`). Only the first two cards were looked at; scroll to the other six not yet checked on the phone.
 - [x] H8-3. Poster studio seen on the phone, build 2023: preview renders all four styles (Classic, Bold, Photo, Light) with name, city and review QR, phone toggle off by default, "Use this image" present (`shots/android/audit/sheet_poster.png`, `sheet_styles.png`); not used to post. Devanagari wrapping still only tested with a fake width. Original entry: Poster studio built (`features/poster/`, 4 styles: classic, bold, photo, light; 1080x1080 PNG; only owner-supplied fields; phone OFF by default; QR to the review link; 17 tests). Reached from "Make a poster" on the New Google post screen. status: built, not seen; output has never been looked at. Devanagari text wrapping is tested with a fake width measure only; check real Hindi text on the phone.
-- [ ] H8-4. Poster output size: always PNG, no 5 MB / 10 KB check like the web's re-encode. status: open, low risk at 1080x1080.
+- [x] H8-4. Poster output size: always PNG, no 5 MB / 10 KB check like the web's re-encode. status: open, low risk at 1080x1080. (1 Dec 2026: already built; fitPosterOutput keeps PNG up to 5 MB, else JPEG q85/70/55, error under 10 KB or still over 5 MB; unit-tested only, a PNG under 10 KB is padded to 10 KB, unlike the web which throws.)
 
 ### H9. Same top header on every main page, example images in the guide (owner asked 27 Nov)
 - [x] H9-1. Shared header (menu, RevYne mark, bell, owner photo) at the top of Home, Reviews, Get Reviews, Google and Account; seen on the phone, build 2012 (`shots/android/b2012_headers.png`). Menu button opens the drawer from Get Reviews (seen).
@@ -392,6 +392,23 @@ popover, tracker table, KPI horizontal scroller, help/troubleshooting list.
 - [ ] H14-6. Not tried by design (would send or save): Reply settings Save, Targets Save, Add photo upload, Create post, poster "Use this image", Retry, Cancel post, Reconnect Google Profile (done by the owner), Help email, Cancel plan, language change.
 - [ ] H14-7. Known gaps: no scheduled/failed post exists to see the scheduled-post detail, Retry, Next post card with a post, thumbnail; categories/opening date not editable (backend); reply languages = 4 (backend); My plan has no billing data; app version in the Help email is hard-coded; sync of targets/posting time waits for the Browser migration to be applied.
 
+### H15. What is left after the feature builds (consolidated with the Revyne session, 1 Dec 2026)
+Status codes: a = buildable now, b = waiting for Browser's contract, c = owner decision, d = deliberately not copying.
+- [ ] H15-1. (a) Verify on the phone, build after the shell fix: festival toggles (A4), several QR codes (A13), profile completion steps (A18), Hindi (beta) switch (A20), 14 reply languages (R4), poster Photo/Light styles and idea-page crop fix (A3), drawer pages light no tab, one Help row, wide-screen menu, Back behaviour.
+  - Seen on the phone, build 2036 (1 Dec 2026): tab tap from Preferences goes to Home's first page; Back from Posts after leaving Account lands on Home, not Account; Home tab lit again after Back from Account (fixed in 2036: the shell now reads the router delegate's location); no tab lit on the Account page; Hindi (beta) on Home, Reviews, Posts and Photos tabs, then back to English. Not seen: wide screen, profile completion sheet, poster styles on 2036.
+  - Seen on the Android 16 emulator (Pixel 6 image on the SSD, signed in as the owner, nothing saved or sent), builds 2036 to 2038, 1 Dec 2026: Home tab from a pushed page goes to Home's first page; Home tab lit again after Back from Account; Hindi (beta) in the drawer (titles and subtitles), Account, Get Reviews, Google profile, Reviews, Posts, Photos. FOUND on Android 16: Back on a non-Home tab closed the app (Back never reached the shell). Fixed in 2038 by setting android:enableOnBackInvokedCallback="false" in AndroidManifest.xml (legacy Back, same as the owner's older phone); Back on Posts now goes Home and Home shows 'Press back again to exit'. Predictive-back animations are off by design. A blind tap sequence opened a 'remove your reply' confirmation; it was cancelled, nothing changed on Google.
+  - TODO before targetSdk goes up again: replace the legacy-Back opt-out (android:enableOnBackInvokedCallback="false") with a proper predictive-back implementation (PopScope / onBackInvoked in the shell); Google may stop honouring the opt-out for future target SDKs.
+  - Seen on the phone, build 2033 (1 Dec 2026): Home to-do card with "in 7 days" and the page ending above the raised circle; drawer (9 rows + Sign out fits); Festival posts group (6 toggles, all off, not switched on); Your QR codes section (empty state, nothing added); App language Hindi (beta) switch (tabs and Account labels in Hindi, back to English). Still to see: adding a QR code, profile completion, 14 reply languages, poster Photo/Light styles, Back behaviour, wide screen.
+- [ ] H15-2. (a) A20 Hindi coverage: only tabs, drawer, Home greeting and Account labels are translated; extend screen by screen once Browser adds keys. (c) Native-speaker review before "beta" is dropped.
+- [ ] H15-3. (c) H4 Next post card with a real scheduled post: owner must schedule one (or OK a test post).
+- [ ] H15-4. A13 scan counting end to end: Vercel root directory set to apps/website and redeployed on 1 Dec 2026 (owner entered the 2FA code); /r/<code> now returns 200 on revyne-pied. Still to do: scan a QR with a phone and check the count.
+- [ ] H15-5. (c) A22 delete account end to end: needs a throwaway test account, never the owner's real one.
+- [ ] H15-6. (c) A4 festival dates: Eid 2027 depends on moon sighting, 2027 dates rest on one source, no Muharram: owner OK on the dates.
+- [ ] H15-7. (c) A21 prices and billing (Play Billing or Razorpay); A10 nearby competitor comparison (Places API + billing); A15 NFC standee and QR/NFC sales (chip, supplier, price); A16 business website (free or paid, domain); video posts (whether to offer at all).
+- [ ] H15-8. (c) A26 per-screen Hindi how-to videos (owner records; player buildable after). (b)+(c) A27 several businesses per account (backend contract + pricing). (c) A28 owner alerts on WhatsApp (needs WhatsApp Business API; never for sales). (c) A29 voice assistant (not asked). (c) A30 Facebook/Instagram posting (out of scope for now).
+- [x] H15-9. (d) Deliberately NOT copying: auto-approve/auto-post, countdown to auto-post, auto-reply, five-star request images, fake Google-result posters, meme/viral videos, "free till" offers, ethnicity targeting, birthdays by default, refund deductions, sales-only Help, manual review entry, logout without confirm; A31 floating per-tab pill (strip + per-screen buttons instead).
+- [ ] H15-10. Open product question: weekly to-do counts a rolling last 7 days but the strip says "done this week" and resets on Monday (matches web). Owner to choose rolling-with-new-wording or Monday to Sunday.
+
 ## E. Existing app: known open items (from HANDOFF.md section 8B, still unverified on the phone)
 - [ ] Splash, notifications bell, reply templates work on the phone
 - [ ] 17-18 Nov Android changes: new sign-in, Home dashboard, skeletons, charts, Google changes, photo viewer,
@@ -415,7 +432,7 @@ popover, tracker table, KPI horizontal scroller, help/troubleshooting list.
 
 ---
 ## Progress count (update every turn)
-Verified: 76 of 163 items (87 open). Counted with `grep -c` on the `[ ]`/`[x]` boxes; recount whenever a box changes.
+Verified: 80 of 173 items (93 open). Counted with `grep -c` on the `[ ]`/`[x]` boxes; recount whenever a box changes.
 
 ## Log
 | Date | What changed | Evidence |
