@@ -322,3 +322,8 @@ Verified = on the sample page (Sample Sweets) at desktop width, plus code checks
 
 ## H4 real scheduled post (1 Dec, owner OK'd a test)
 - [x] Create post > Schedule: set Thu 3 Dec 6:28 pm with the text "TEST ONLY: scheduling check. This post will be cancelled before it publishes."; the confirm said RevYne would post it on the Google profile within 5 minutes of that time and that it can be cancelled until then; after confirming, a "Scheduled" toast showed and the Home Next post card showed "Scheduled for Thu 3 Dec, 6:28 pm"; Cancel (with its confirm) removed it and Home shows "Nothing scheduled". Nothing was ever posted on Google. Not tested: the post actually publishing at its time
+
+## Weekly to-do counts Monday to Sunday (2 Dec, owner decision relayed by Revyne)
+- [x] lib/weekly.ts: "done this week" now runs from Monday 00:00 local time to now (was a rolling 7 days); card header says "Mon to Sun" (new key home.week.range, Hindi draft); rows and the strip still say "this week"
+- [x] tests/weekly.test.ts (npm test in apps/web-preview): 6 pass, including Sunday-night and Monday-morning edges (Sunday 23:59 does not count on Monday 00:10; Monday 00:00 does)
+- Seen on the real Home: header "Mon to Sun". Note: the Approve this week's post row shows 1 of 1, which may include the test post scheduled and cancelled on 1 Dec (it counts the scheduling activity)

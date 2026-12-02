@@ -150,6 +150,7 @@ const hi: Record<Key, string> = {
   'home.week.doneThisWeek': 'इस हफ़्ते {total} में से {done} हो गए',
   'home.week.seeLeft': 'देखें क्या बाकी है',
   'home.week.hide': 'इस हफ़्ते छुपाएँ',
+  'home.week.range': 'सोम से रवि',
   'home.week.doneOf': '{total} में से {done} हो गए',
   'home.week.targets': 'लक्ष्य',
   'home.week.ariaTasks': 'हफ़्ते के काम: पूरे हुए',

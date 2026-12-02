@@ -26,7 +26,7 @@ export type WeeklyInput = {
   verified: boolean; // Google Business Profile linked
   reviewsWaiting: number | null; // Google reviews without a reply; null = not loaded
   requests: Date[] | null; // when review requests were sent (RevYne's log); null = not loaded
-  activity: { kind: string; at: Date }[] | null; // RevYne's activity log; null = not loaded
+  activity: { kind: string; at: Date; detail?: string | null }[] | null; // RevYne's activity log; null = not loaded
   targets: Targets;
 };
 
@@ -41,11 +41,35 @@ export type WeeklyTask = {
   action: { label: string; route: string; query?: string };
 };
 
-const WEEK_MS = 7 * 86_400_000;
-const within = (d: Date, now: Date) => now.getTime() - d.getTime() <= WEEK_MS && d.getTime() <= now.getTime() + 60_000;
+/** Monday 00:00 (local time) of the week that contains `now`. The week runs Monday to Sunday. */
+export function weekStartLocal(now: Date): Date {
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+}
+/** Done this week = from Monday 00:00 local time up to now (a minute of clock slack for just-created items). */
+export const within = (d: Date, now: Date) => d.getTime() >= weekStartLocal(now).getTime() && d.getTime() <= now.getTime() + 60_000;
 const countKinds = (activity: WeeklyInput['activity'], kinds: string[], now: Date): number | null =>
   activity ? activity.filter((a) => kinds.includes(a.kind) && within(a.at, now)).length : null;
 
+
+/**
+ * Posts approved this week, from the activity log (one rule, shared with Android):
+ *   post_created without a "scheduled ..." detail   a post published straight away
+ * + post_scheduled with a detail                      a post scheduled this week (the detail is its type)
+ * - post_schedule_cancelled                           a scheduled post the owner cancelled
+ * Not counted: post_created with detail "scheduled <type>" (the scheduler publishing a post that was already
+ * counted when it was scheduled) and post_scheduled without a detail (a failed post being retried).
+ * Never below 0. A post scheduled in an earlier week and cancelled this week can lower this week's count; rare.
+ */
+export function postsApproved(activity: WeeklyInput['activity'], now: Date): number | null {
+  if (!activity) return null;
+  const inWeek = activity.filter((a) => within(a.at, now));
+  const published = inWeek.filter((a) => a.kind === 'post_created' && !(a.detail ?? '').startsWith('scheduled')).length;
+  const scheduled = inWeek.filter((a) => a.kind === 'post_scheduled' && !!a.detail).length;
+  const cancelled = inWeek.filter((a) => a.kind === 'post_schedule_cancelled').length;
+  return Math.max(0, published + scheduled - cancelled);
+}
 
 export function weeklyTasks(i: WeeklyInput): WeeklyTask[] {
   const tasks: WeeklyTask[] = [];
@@ -104,7 +128,7 @@ export function weeklyTasks(i: WeeklyInput): WeeklyTask[] {
       done: photos == null ? null : photos >= i.targets.photo,
       action: { label: t('week.photo.action'), route: 'photos' },
     });
-    const posts = countKinds(i.activity, ['post_created', 'post_scheduled'], i.now);
+    const posts = postsApproved(i.activity, i.now);
     tasks.push({
       key: 'post',
       icon: 'campaign',
