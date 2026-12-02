@@ -64,7 +64,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
       appBar: AppBar(title: Text(trWatch(ref, 'home.monthlyReport')), actions: [
         IconButton(
           key: const Key('report-pdf'),
-          tooltip: 'Share as PDF',
+          tooltip: 'Download PDF',
           onPressed: async.value == null || _sharing ? null : () => _share(async.value!),
           icon: _sharing
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

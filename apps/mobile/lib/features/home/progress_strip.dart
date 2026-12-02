@@ -84,7 +84,7 @@ class ProgressStrip extends ConsumerWidget {
                   const SizedBox(width: 8),
                   Text(trWatch(ref, 'home.week.seeLeft'), maxLines: 1, style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.chip, color: AppColors.violet)),
                   IconButton(
-                    tooltip: 'Hide until next week',
+                    tooltip: 'Hide for this week',
                     onPressed: onClose,
                     icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
                   ),

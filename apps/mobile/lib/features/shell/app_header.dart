@@ -45,7 +45,7 @@ class MenuAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
         key: const Key('home-menu'),
-        tooltip: 'Menu',
+        tooltip: 'Main menu',
         icon: const Icon(Icons.menu_rounded),
         onPressed: () => shellScaffoldKey.currentState?.openDrawer(),
       );
