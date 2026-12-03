@@ -7,6 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../core/supabase/supabase_providers.dart';
 import '../core/theme/tokens.dart';
 import '../features/account/account_screen.dart';
+import '../features/account/deletion/deletion_repository.dart';
+import '../features/account/deletion/deletion_state.dart';
+import '../features/account/deletion/pending_deletion_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/business/business_repository.dart';
 import '../features/get_reviews/get_reviews_screen.dart';
@@ -20,6 +23,7 @@ class Routes {
   static const signIn = '/sign-in';
   static const loading = '/loading';
   static const loadError = '/load-error';
+  static const pendingDeletion = '/pending-deletion';
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const reviews = '/reviews';
@@ -37,6 +41,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(currentUserIdProvider, (_, _) => refresh.value++);
   ref.listen(myBusinessProvider, (_, _) => refresh.value++);
+  // Deletion gate: only watched when the flag is on (flag off = no status call).
+  final deletionV2 = ref.read(accountDeletionV2Provider);
+  if (deletionV2) ref.listen(accountDeletionStateProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   const gateRoutes = {Routes.signIn, Routes.loading, Routes.loadError, Routes.onboarding};
@@ -50,6 +57,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (ref.read(currentUserIdProvider) == null) return goTo(Routes.signIn);
 
+      if (deletionV2) {
+        final deletion = ref.read(accountDeletionStateProvider);
+        if (deletion.value is AccountDeletionPending) return goTo(Routes.pendingDeletion);
+        if (!deletion.hasValue && !deletion.hasError) return goTo(Routes.loading);
+        // Active (or the status check failed: never lock the owner out) falls through.
+        if (location == Routes.pendingDeletion) return Routes.home;
+      }
+
       final business = ref.read(myBusinessProvider);
       if (!business.hasValue) {
         return business.hasError ? goTo(Routes.loadError) : goTo(Routes.loading);
@@ -59,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(path: Routes.pendingDeletion, builder: (_, _) => const PendingDeletionScreen()),
       GoRoute(path: Routes.loading, builder: (_, _) => const _LoadingScreen()),
       GoRoute(path: Routes.loadError, builder: (_, _) => const _LoadErrorScreen()),
       GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),

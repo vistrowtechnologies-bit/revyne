@@ -20,6 +20,8 @@ import '../reports/report_screen.dart';
 import '../auth/auth_repository.dart';
 import '../business/business_repository.dart';
 import '../google_profile/profile_repository.dart';
+import 'deletion/delete_flow_screen.dart';
+import 'deletion/deletion_repository.dart';
 import 'account_logic.dart';
 import 'account_sections.dart';
 import 'help_screen.dart';
@@ -147,6 +149,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    if (ref.read(accountDeletionV2Provider)) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeleteAccountFlowScreen()));
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
