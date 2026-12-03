@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/kit/card_action_button.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/ui.dart';
 import '../activity/activity_screen.dart';
@@ -16,8 +18,9 @@ import '../insights/insights_repository.dart';
 import '../insights/insights_screen.dart';
 import '../reviews/reviews_repository.dart';
 import 'dashboard.dart';
+import 'home_i18n.dart';
 
-void pushScreen(BuildContext context, Widget screen) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => screen));
+void pushScreen(BuildContext context, Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
 /// A number that counts up from 0 when it first appears.
 class CountUp extends StatelessWidget {
@@ -66,35 +69,52 @@ class _Kpi extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [IconTile(icon, size: 36), const Spacer(), ?badge]),
-            const SizedBox(height: 14),
-            DefaultTextStyle.merge(style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.1, color: AppColors.ink), child: value),
+            IconTile(icon, size: 36),
+            const SizedBox(height: 12),
+            // The number is the loudest thing; its change badge sits right beside it.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                DefaultTextStyle.merge(style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1, color: AppColors.ink), child: value),
+                ?badge,
+              ],
+            ),
             const SizedBox(height: 4),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13.5, fontWeight: FontWeight.w600)),
-            Text(sub ?? ' ', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip, fontWeight: FontWeight.w600)),
+            Text(sub ?? ' ', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
           ],
         ),
       );
 }
 
-/// Two tiles per row on a phone.
+/// One row of equal-height cards that scrolls sideways. It runs 16 dp past the
+/// page padding on both sides so the next card peeks in at the edge.
 class _KpiGrid extends StatelessWidget {
   const _KpiGrid(this.tiles);
   final List<Widget> tiles;
 
+  static const double cardWidth = 150;
+
+  // A plain horizontal scroller inside the page's own padding. (An OverflowBox here
+  // gets unbounded height inside Home's list and breaks everything below it.)
+  // clipBehavior none lets the next card paint into the page margin while scrolling.
   @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          for (var i = 0; i < tiles.length; i += 2) ...[
-            if (i > 0) const SizedBox(height: 12),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [Expanded(child: tiles[i]), const SizedBox(width: 12), Expanded(child: i + 1 < tiles.length ? tiles[i + 1] : const SizedBox())],
-              ),
-            ),
-          ],
-        ],
+  Widget build(BuildContext context) => SingleChildScrollView(
+        key: const ValueKey('kpi-row'),
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                SizedBox(width: cardWidth, child: tiles[i]),
+              ],
+            ],
+          ),
+        ),
       );
 }
 
@@ -118,37 +138,39 @@ class GoogleKpis extends ConsumerWidget {
     return _KpiGrid([
       _Kpi(
         icon: Icons.star_rounded,
-        label: 'Google rating',
+        label: trWatch(ref, 'home.kpi.googleRating'),
         value: page?.averageRating == null
             ? _dash
-            : Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+            : Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                 Text(page!.averageRating!.toStringAsFixed(1)),
                 const SizedBox(width: 4),
-                const Text('★', style: TextStyle(fontSize: 18, color: AppColors.star)),
+                const Text('★', style: TextStyle(fontSize: AppFont.section, color: AppColors.star)),
               ]),
-        sub: page != null ? '${page.totalCount} review${page.totalCount == 1 ? '' : 's'}' : (gr.hasError ? 'Not available' : null),
+        sub: page != null ? trPluralWatch(ref, 'common.review', page.totalCount) : (gr.hasError ? trWatch(ref, 'common.notAvailable') : null),
         onTap: () => context.go('${Routes.reviews}?tab=google'),
       ),
       _Kpi(
         icon: Icons.rate_review_outlined,
-        label: 'Waiting for a reply',
+        label: trWatch(ref, 'home.kpi.waiting'),
         value: waiting == null ? _dash : Text('$waiting'),
-        sub: unread > 0 ? '+ $unread private message${unread == 1 ? '' : 's'}' : 'Google reviews',
+        sub: unread > 0 ? trPluralWatch(ref, 'home.kpi.privateMsgs', unread) : trWatch(ref, 'home.kpi.googleReviews'),
         onTap: () => context.go('${Routes.reviews}?tab=google'),
       ),
       _Kpi(
         icon: Icons.visibility_outlined,
-        label: 'Profile views',
+        label: trWatch(ref, 'home.kpi.profileViews'),
         value: t == null ? _dash : CountUp(t.views),
-        sub: 'Last 28 days on Google',
+        sub: trWatch(ref, 'home.kpi.last28Google'),
         badge: t != null && p != null ? ChangeBadge(now: t.views, before: p.views) : null,
         onTap: stats,
       ),
       _Kpi(
         icon: Icons.call_outlined,
-        label: 'Calls & directions',
+        label: trWatch(ref, 'home.kpi.callsDirections'),
         value: t == null ? _dash : CountUp(t.calls + t.directions),
-        sub: t == null ? 'Last 28 days' : '${t.calls} calls · ${t.directions} directions',
+        sub: t == null
+            ? trWatch(ref, 'home.range.28')
+            : trWatch(ref, 'home.kpi.callsDirectionsSub', args: {'calls': trPluralWatch(ref, 'home.kpi.call', t.calls), 'directions': trPluralWatch(ref, 'home.kpi.direction', t.directions)}),
         badge: t != null && p != null ? ChangeBadge(now: t.calls + t.directions, before: p.calls + p.directions) : null,
         onTap: stats,
       ),
@@ -157,18 +179,18 @@ class GoogleKpis extends ConsumerWidget {
 }
 
 /// Before Google is linked: numbers from the RevYne review page.
-class PageKpis extends StatelessWidget {
+class PageKpis extends ConsumerWidget {
   const PageKpis({super.key, required this.stats});
   final DashboardStats stats;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final d = stats;
     return _KpiGrid([
-      _Kpi(icon: Icons.visibility_outlined, label: 'Review page visits', value: CountUp(d.visits7d), sub: 'This week', onTap: () => context.go('${Routes.reviews}?tab=visits')),
-      _Kpi(icon: Icons.open_in_new_rounded, label: 'Went to Google', value: CountUp(d.google7d), sub: weekDelta(d.google7d, d.googlePrev7d), onTap: () => context.go('${Routes.reviews}?tab=visits')),
-      _Kpi(icon: Icons.star_rounded, label: 'Average rating', value: d.avgRating30d == null ? _dash : Text(d.avgRating30d!.toStringAsFixed(1)), sub: 'Last 30 days'),
-      _Kpi(icon: Icons.forum_outlined, label: 'Unread messages', value: Text('${d.unreadFeedback}'), sub: 'Private, only you see these', onTap: () => context.go('${Routes.reviews}?tab=private')),
+      _Kpi(icon: Icons.visibility_outlined, label: trWatch(ref, 'home.kpi.pageVisits'), value: CountUp(d.visits7d), sub: trWatch(ref, 'home.range.thisWeek'), onTap: () => context.go('${Routes.reviews}?tab=visits')),
+      _Kpi(icon: Icons.open_in_new_rounded, label: trWatch(ref, 'home.kpi.wentToGoogle'), value: CountUp(d.google7d), sub: weekDeltaWatch(ref, d.google7d, d.googlePrev7d), onTap: () => context.go('${Routes.reviews}?tab=visits')),
+      _Kpi(icon: Icons.star_rounded, label: trWatch(ref, 'home.kpi.avgRating'), value: d.avgRating30d == null ? _dash : Text(d.avgRating30d!.toStringAsFixed(1)), sub: trWatch(ref, 'home.range.30')),
+      _Kpi(icon: Icons.forum_outlined, label: trWatch(ref, 'home.kpi.unreadMessages'), value: Text('${d.unreadFeedback}'), sub: trWatch(ref, 'home.kpi.privateOnly'), onTap: () => context.go('${Routes.reviews}?tab=private')),
     ]);
   }
 }
@@ -205,22 +227,22 @@ class NeedsReply extends ConsumerWidget {
     final waiting = gr.value?.reviews.where((r) => r.needsReply).toList() ?? const <GoogleReview>[];
     void open() => context.go('${Routes.reviews}?tab=google');
     return HomeSection(
-      title: 'Needs your reply',
-      action: waiting.isNotEmpty ? 'See all' : 'Reviews',
+      title: trWatch(ref, 'home.needsReply.title'),
+      action: waiting.isNotEmpty ? trWatch(ref, 'common.seeAll') : trWatch(ref, 'nav.reviews'),
       onAction: open,
       child: gr.when(
         loading: () => const ListSkeleton(rows: 2, label: 'Loading reviews'),
-        error: (e, _) => EmptyState(icon: Icons.reviews_outlined, title: "Reviews aren't available right now", body: e.toString()),
+        error: (e, _) => EmptyState(icon: Icons.reviews_outlined, title: trWatch(ref, 'home.needsReply.unavailable'), body: e.toString()),
         data: (_) => waiting.isEmpty
             ? AppCard(
                 padding: const EdgeInsets.all(18),
                 child: Row(children: [
                   const IconTile(Icons.task_alt_rounded, background: AppColors.successSoft, foreground: AppColors.success),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('All caught up', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text("You've replied to every recent Google review.", style: TextStyle(color: AppColors.muted, fontSize: 14)),
+                      Text(trWatch(ref, 'home.caughtUp.title'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                      Text(trWatch(ref, 'home.caughtUp.body'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                     ]),
                   ),
                 ]),
@@ -240,20 +262,19 @@ class NeedsReply extends ConsumerWidget {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Flexible(child: Text(r.reviewer ?? 'Google user', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
-                                if (r.rating > 0) ...[const SizedBox(width: 6), Stars(r.rating, size: 14)],
-                                const Spacer(),
-                                Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                                Expanded(child: Text(r.reviewer ?? trWatch(ref, 'common.googleUser'), overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
+                                const SizedBox(width: 8),
+                                Text(timeAgo(r.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                               ]),
-                              const SizedBox(height: 2),
-                              Text(r.displayComment.isEmpty ? 'Rating only — no written review.' : r.displayComment,
-                                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                              if (r.rating > 0) ...[const SizedBox(height: 3), Stars(r.rating, size: 14)],
+                              const SizedBox(height: 4),
+                              Text(r.displayComment.isEmpty ? trWatch(ref, 'common.ratingOnly') : r.displayComment,
+                                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                               const SizedBox(height: 6),
-                              Row(children: [
-                                Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.violet),
-                                const SizedBox(width: 4),
-                                Text('Reply with AI', style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                              ]),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: CardActionButton(label: 'Reply with AI', icon: Icons.auto_awesome_rounded, small: true, onPressed: open),
+                              ),
                             ]),
                           ),
                         ]),
@@ -276,8 +297,8 @@ class ScorePeek extends ConsumerWidget {
     if (p.hasError) return const SizedBox.shrink();
     final v = p.value;
     return HomeSection(
-      title: 'Google Score',
-      action: 'Improve',
+      title: trWatch(ref, 'home.score.title'),
+      action: trWatch(ref, 'home.score.improve'),
       onAction: () => context.go(Routes.google),
       child: AppCard(
         padding: const EdgeInsets.all(18),
@@ -297,10 +318,10 @@ class ScorePeek extends ConsumerWidget {
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(v.score >= 80 ? 'Strong profile' : v.score >= 55 ? 'Good — a few quick wins left' : 'Room to grow',
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text(v.tasks.isEmpty ? 'Nothing left to fix' : '${v.tasks.length} way${v.tasks.length == 1 ? '' : 's'} to improve',
-                          style: const TextStyle(color: AppColors.muted, fontSize: 13.5)),
+                      Text(trWatch(ref, v.score >= 80 ? 'home.score.strong' : v.score >= 55 ? 'home.score.good' : 'home.score.room'),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                      Text(v.tasks.isEmpty ? trWatch(ref, 'home.score.nothingLeft') : trPluralWatch(ref, 'home.score.ways', v.tasks.length),
+                          style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                     ]),
                   ),
                 ]),
@@ -310,10 +331,10 @@ class ScorePeek extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: AppColors.successSoft, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                      child: Text('+${t.max - t.earned}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: 12)),
+                      child: Text('+${t.max - t.earned}', style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(t.label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14))),
+                    Expanded(child: Text(t.label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body))),
                   ]),
                 ],
               ]),
@@ -332,8 +353,8 @@ class PrivateMessagesPeek extends ConsumerWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     void open() => context.go('${Routes.reviews}?tab=private');
     return HomeSection(
-      title: unread > 0 ? 'Private messages · $unread new' : 'Private messages',
-      action: 'All',
+      title: unread > 0 ? trWatch(ref, 'home.private.titleNew', args: {'n': '$unread'}) : trWatch(ref, 'home.private.title'),
+      action: trWatch(ref, 'common.all'),
       onAction: open,
       child: AppCard(
         padding: EdgeInsets.zero,
@@ -351,17 +372,17 @@ class PrivateMessagesPeek extends ConsumerWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
                         Expanded(
-                          child: Text(f.contactName ?? 'Customer',
-                              overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: f.isUnread ? FontWeight.w800 : FontWeight.w700, fontSize: 15)),
+                          child: Text(f.contactName ?? trWatch(ref, 'common.customer'),
+                              overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: f.isUnread ? FontWeight.w800 : FontWeight.w700, fontSize: AppFont.cardTitle)),
                         ),
-                        Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                        Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                         if (f.isUnread) ...[
                           const SizedBox(width: 6),
                           Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.magenta, shape: BoxShape.circle)),
                         ],
                       ]),
                       const SizedBox(height: 2),
-                      Text('"${f.message}"', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                      Text('"${f.message}"', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                     ]),
                   ),
                 ]),
@@ -383,13 +404,13 @@ class RecentActivity extends ConsumerWidget {
     if (all == null) return const SizedBox.shrink();
     final items = all.take(4).toList();
     return HomeSection(
-      title: 'Recent activity',
-      action: items.isEmpty ? null : 'Activity log',
+      title: trWatch(ref, 'home.recent.title'),
+      action: items.isEmpty ? null : trWatch(ref, 'nav.activityLog'),
       onAction: () => pushScreen(context, const ActivityScreen()),
       child: items.isEmpty
-          ? const AppCard(
-              padding: EdgeInsets.all(18),
-              child: Text('Replies, profile edits, posts and photos you make through RevYne will show up here.', style: TextStyle(color: AppColors.muted, fontSize: 14)),
+          ? AppCard(
+              padding: const EdgeInsets.all(18),
+              child: Text(trWatch(ref, 'home.recent.empty'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             )
           : AppCard(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -400,9 +421,13 @@ class RecentActivity extends ConsumerWidget {
                     child: Row(children: [
                       IconTile(e.display.$1, size: 34),
                       const SizedBox(width: 12),
-                      Expanded(child: Text(e.display.$2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5))),
-                      const SizedBox(width: 8),
-                      Text(timeAgo(e.at), style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(e.display.$2, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body)),
+                          const SizedBox(height: 2),
+                          Text(timeAgo(e.at), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
+                        ]),
+                      ),
                     ]),
                   ),
               ]),

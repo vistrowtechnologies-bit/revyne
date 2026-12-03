@@ -37,6 +37,10 @@ class AppColors {
   static const dangerSoft = Color(0xFFFBE9EA);
   static const amberSoft = Color(0xFFFFF4E0);
 
+  /// Warning text on [warningSoft] (web token `warning`); [warning] stays the star amber.
+  static const warningText = Color(0xFF8A5A00);
+  static const warningSoft = amberSoft;
+
   // Semantic aliases used across the app.
   static Color get primary => violet;
   static Color get primaryDark => violet600;
@@ -67,6 +71,8 @@ class AppRadius {
   static const button = 999.0; // pill
   static const input = 14.0;
   static const chip = 999.0;
+  static const dialog = 28.0;
+  static const menuItem = 10.0;
 }
 
 class AppSpacing {
@@ -80,9 +86,51 @@ class AppSpacing {
 
 class AppShadows {
   /// Very soft, violet-tinted elevation for cards.
-  static const card = [BoxShadow(color: Color(0x0F2B1174), blurRadius: 24, offset: Offset(0, 8))];
+  static const card = [
+    BoxShadow(color: Color(0x0F2B1174), blurRadius: 24, offset: Offset(0, 8)),
+  ];
 
   /// Glow under gradient hero cards and the center nav button (theme-tinted).
-  static List<BoxShadow> get glow =>
-      [BoxShadow(color: BrandPalette.current.shade600.withValues(alpha: 0.25), blurRadius: 28, offset: const Offset(0, 12))];
+  static List<BoxShadow> get glow => [
+    BoxShadow(
+      color: BrandPalette.current.shade600.withValues(alpha: 0.25),
+      blurRadius: 28,
+      offset: const Offset(0, 12),
+    ),
+  ];
+}
+
+/// Fixed sizes shared with the web kit (tokens.json `size`, px = dp).
+/// Font sizes (sp), the same names and values as the web's tokens.json `font.size`
+/// (owner chose "match the spec", CLONE_SPEC 2.2 to 2.4). Big KPI numbers (22 and up)
+/// and text-field text (16, from the theme's bodyLarge) are deliberately not on this scale.
+class AppFont {
+  static const page = 20.0; // page title (headlineMedium)
+  static const section = 18.0; // section / sheet title (headlineSmall)
+  static const cardTitle = 15.0; // card and list-row titles
+  static const body = 14.0; // body text (bodyMedium)
+  static const chip = 13.0; // chips, table cells, secondary lines
+  static const caption = 11.0; // small labels, caps section labels
+  static const tab = 10.0; // bottom tab labels
+}
+
+class AppSizes {
+  static const rowHeight = 62.0;
+  static const menuItemHeight = 40.0;
+  static const chipHeight = 36.0;
+  static const buttonHeight = 48.0;
+  static const iconColumn = 44.0;
+  static const headerHeight = 72.0;
+  static const screenMargin = 16.0;
+}
+
+/// Motion tokens (tokens.json `motion`).
+class AppMotion {
+  static const fast = Duration(milliseconds: 150);
+  static const panel = Duration(milliseconds: 220);
+  static const easing = Cubic(.2, .8, .2, 1);
+
+  /// [d] unless the system asks for reduced motion, then [Duration.zero].
+  static Duration of(BuildContext context, Duration d) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : d;
 }

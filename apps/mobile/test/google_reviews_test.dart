@@ -60,8 +60,11 @@ void main() {
         ]),
       ),
     ));
+    // The rating is page 2 of the summary carousel.
+    await tester.drag(find.byType(PageView), const Offset(-700, 0));
+    await tester.pumpAndSettle();
     expect(find.text('4.3'), findsOneWidget);
-    expect(find.text('12 Google reviews'), findsOneWidget);
+    expect(find.text('Based on 12 ratings'), findsOneWidget);
     expect(find.text('Priya Sharma'), findsOneWidget);
     expect(find.text('Needs reply'), findsOneWidget);
     expect(find.text('Google user'), findsOneWidget);

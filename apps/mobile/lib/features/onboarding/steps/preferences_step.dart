@@ -89,7 +89,7 @@ class _PreferencesStepState extends ConsumerState<PreferencesStep> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                        Text('"$example"', style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant)),
+                        Text('"$example"', style: const TextStyle(fontSize: AppFont.chip, color: AppColors.onSurfaceVariant)),
                       ],
                     ),
                   ),
@@ -101,7 +101,7 @@ class _PreferencesStepState extends ConsumerState<PreferencesStep> {
         const SectionHeader(title: 'Review languages for customers'),
         Text(
           '${draft.reviewLanguages.length} selected (up to $maxReviewLanguages)',
-          style: const TextStyle(fontSize: 13, color: AppColors.onSurfaceVariant),
+          style: const TextStyle(fontSize: AppFont.chip, color: AppColors.onSurfaceVariant),
         ),
         const SizedBox(height: AppSpacing.sm),
         Wrap(

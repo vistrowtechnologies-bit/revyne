@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_language.dart';
+import '../shell/app_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app/router.dart';
 import '../../core/format.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
@@ -65,13 +68,13 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
               children: [
                 Icon(icon, size: 17, color: selected ? AppColors.violet : AppColors.muted),
                 const SizedBox(width: 6),
-                Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: selected ? AppColors.violet : AppColors.muted)),
+                Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.body, color: selected ? AppColors.violet : AppColors.muted))),
                 if (badge != null && badge > 0) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                     decoration: BoxDecoration(color: AppColors.violet, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                    child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    child: Text('$badge', style: const TextStyle(color: Colors.white, fontSize: AppFont.caption, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ],
@@ -82,14 +85,25 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
     }
 
     return Scaffold(
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 190),
+        child: IntrinsicWidth(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: GradientButton(label: trWatch(ref, 'home.askForReviews'), icon: Icons.share_rounded, onPressed: () => context.go(Routes.getReviews)),
+          ),
+        ),
+      ),
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const Padding(padding: EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0), child: AppHeader()),
             Padding(
               padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.md),
-              child: Text('Reviews', style: Theme.of(context).textTheme.headlineMedium),
+              child: Text(trWatch(ref, 'nav.reviews'), style: Theme.of(context).textTheme.headlineMedium),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
@@ -98,9 +112,9 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                 decoration: BoxDecoration(color: AppColors.violet100, borderRadius: BorderRadius.circular(AppRadius.chip)),
                 child: Row(
                   children: [
-                    segment(_Tab.google, linked ? Icons.star_rounded : Icons.lock_outline_rounded, 'Google', badge: waiting),
-                    segment(_Tab.private, Icons.forum_outlined, 'Private', badge: unread),
-                    segment(_Tab.visits, Icons.visibility_outlined, 'Visits'),
+                    segment(_Tab.google, linked ? Icons.star_rounded : Icons.lock_outline_rounded, trWatch(ref, 'reviews.tab.google'), badge: waiting),
+                    segment(_Tab.private, Icons.forum_outlined, trWatch(ref, 'reviews.tab.private'), badge: unread),
+                    segment(_Tab.visits, Icons.visibility_outlined, trWatch(ref, 'reviews.tab.visits')),
                   ],
                 ),
               ),
@@ -129,23 +143,23 @@ class _FeedbackList extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(privateFeedbackProvider.future),
       child: feedback.when(
-        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: const [ListSkeleton(rows: 3, label: 'Loading private messages')]),
+        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [ListSkeleton(rows: 3, label: trWatch(ref, 'reviews.private.loading'))]),
         error: (_, _) => const _LoadError(),
         data: (items) => ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 120),
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 4, 4, AppSpacing.gutter),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 4, 4, AppSpacing.gutter),
               child: Text(
-                'Messages customers chose to send only to you from your review page.',
-                style: TextStyle(color: AppColors.muted, fontSize: 14),
+                trWatch(ref, 'reviews.private.intro'),
+                style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body),
               ),
             ),
             if (items.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.mark_email_unread_outlined,
-                title: 'No private messages yet',
-                body: 'Every customer can message you privately from your review page. Only you see these.',
+                title: trWatch(ref, 'reviews.private.empty.title'),
+                body: trWatch(ref, 'reviews.private.empty.body'),
               ),
             for (final f in items) _FeedbackCard(feedback: f),
           ],
@@ -164,14 +178,14 @@ class _FeedbackCard extends ConsumerWidget {
     final ok = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Delete this message?'),
-            content: const Text('It will be removed for good. This can\'t be undone.'),
+            title: Text(tr(ref, 'reviews.private.confirmDelete.title')),
+            content: Text(tr(ref, 'reviews.private.confirmDelete.body')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
                 style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-                child: const Text('Delete'),
+                child: Text(tr(ref, 'common.delete')),
               ),
             ],
           ),
@@ -184,7 +198,7 @@ class _FeedbackCard extends ConsumerWidget {
       ref.invalidate(dashboardStatsProvider);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not delete right now. Please try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(ref, 'common.toast.deleteFailed'))));
       }
     }
   }
@@ -219,8 +233,8 @@ class _FeedbackCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(f.contactName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                      Text(f.contactName ?? trWatch(ref, 'common.customer'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                      Text(timeAgo(f.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                     ],
                   ),
                 ),
@@ -233,7 +247,7 @@ class _FeedbackCard extends ConsumerWidget {
                   width: 36,
                   height: 36,
                   child: IconButton(
-                    tooltip: 'Delete message',
+                    tooltip: trWatch(ref, 'reviews.private.deleteTip'),
                     padding: EdgeInsets.zero,
                     onPressed: () => _delete(context, ref),
                     icon: const Icon(Icons.delete_outline_rounded, size: 20, color: AppColors.muted),
@@ -242,23 +256,23 @@ class _FeedbackCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.gutter),
-            Text('"${f.message}"', style: const TextStyle(fontSize: 15.5, height: 1.5)),
+            Text('"${f.message}"', style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
             if (isPhone) ...[
               const SizedBox(height: AppSpacing.md),
               Row(
                 children: [
                   _PillAction(
                     icon: Icons.chat_outlined,
-                    label: 'Reply on WhatsApp',
+                    label: trWatch(ref, 'reviews.private.whatsapp'),
                     onTap: () => openWhatsApp('Hi${f.contactName == null ? '' : ' ${f.contactName}'}, thank you for your feedback.', phone: phone),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  _PillAction(icon: Icons.call_outlined, label: 'Call', onTap: () => launchUrl(Uri.parse('tel:$phone'))),
+                  _PillAction(icon: Icons.call_outlined, label: trWatch(ref, 'common.call'), onTap: () => launchUrl(Uri.parse('tel:$phone'))),
                 ],
               ),
             ] else if (f.contact != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text(f.contact!, style: const TextStyle(color: AppColors.muted, fontSize: 13.5)),
+              Text(f.contact!, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
             ],
           ],
         ),
@@ -305,16 +319,16 @@ class _VisitList extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(reviewVisitsProvider.future),
       child: visits.when(
-        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: const [ListSkeleton(rows: 5, label: 'Loading visits')]),
+        loading: () => ListView(padding: const EdgeInsets.all(AppSpacing.md), children: [ListSkeleton(rows: 5, label: trWatch(ref, 'reviews.visits.loading'))]),
         error: (_, _) => const _LoadError(),
         data: (items) => ListView(
           padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, 120),
           children: [
             if (items.isEmpty)
-              const EmptyState(
+              EmptyState(
                 icon: Icons.qr_code_2_rounded,
-                title: 'No visits yet',
-                body: 'When customers open your review link or scan your QR code, their visits show up here.',
+                title: trWatch(ref, 'reviews.visits.empty.title'),
+                body: trWatch(ref, 'reviews.visits.empty.body'),
               ),
             for (final v in items)
               Padding(
@@ -326,9 +340,9 @@ class _VisitList extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          if (v.rating != null) Stars(v.rating!, size: 18) else const Text('No rating', style: TextStyle(color: AppColors.muted)),
+                          if (v.rating != null) Stars(v.rating!, size: 18) else Text(trWatch(ref, 'reviews.visits.noRating'), style: const TextStyle(color: AppColors.muted)),
                           const Spacer(),
-                          Text(timeAgo(v.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                          Text(timeAgo(v.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                         ],
                       ),
                       if (v.highlights.isNotEmpty) ...[
@@ -341,21 +355,21 @@ class _VisitList extends ConsumerWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(color: AppColors.violet50, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                                child: Text(h, style: TextStyle(color: AppColors.violet700, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                                child: Text(h, style: TextStyle(color: AppColors.violet700, fontSize: AppFont.chip, fontWeight: FontWeight.w700)),
                               ),
                           ],
                         ),
                       ],
                       if (v.text != null && v.text!.isNotEmpty) ...[
                         const SizedBox(height: AppSpacing.gutter),
-                        Text('"${v.text}"', maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, height: 1.5)),
+                        Text('"${v.text}"', maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.cardTitle, height: 1.5)),
                       ],
                       const SizedBox(height: AppSpacing.gutter),
                       v.openedGoogle
-                          ? const StatusPill(label: 'Went to Google', background: AppColors.successSoft, foreground: AppColors.success, dot: true)
+                          ? StatusPill(label: trWatch(ref, 'home.kpi.wentToGoogle'), background: AppColors.successSoft, foreground: AppColors.success, dot: true)
                           : v.copied
-                              ? StatusPill(label: 'Copied the review', background: AppColors.violet50, foreground: AppColors.violet700)
-                              : StatusPill(label: 'Did not finish', background: AppColors.violet50, foreground: AppColors.muted),
+                              ? StatusPill(label: trWatch(ref, 'reviews.visits.copied'), background: AppColors.violet50, foreground: AppColors.violet700)
+                              : StatusPill(label: trWatch(ref, 'reviews.visits.unfinished'), background: AppColors.violet50, foreground: AppColors.muted),
                     ],
                   ),
                 ),

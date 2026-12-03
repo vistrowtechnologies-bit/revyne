@@ -16,6 +16,9 @@ enum PostType {
   final String api;
   final String label;
 
+  /// i18n key of [label] (posts.type.STANDARD / OFFER / EVENT).
+  String get key => 'posts.type.$api';
+
   static PostType parse(String? v) => values.firstWhere((t) => t.api == v, orElse: () => update);
 }
 
@@ -31,6 +34,9 @@ enum PostButton {
   final String api;
   final String label;
   final bool needsLink;
+
+  /// i18n key of [label] (posts.button.CALL etc.).
+  String get key => 'posts.button.$api';
 }
 
 /// Where a photo shows on the Google profile.
@@ -46,6 +52,9 @@ enum PhotoCategory {
   const PhotoCategory(this.api, this.label);
   final String api;
   final String label;
+
+  /// i18n key of [label] (Cover photo uses photos.catAdd.COVER).
+  String get key => this == cover ? 'photos.catAdd.COVER' : 'photos.cat.$api';
 }
 
 class GbpPost {
@@ -74,7 +83,7 @@ class GbpPost {
 
 /// A post waiting for (or that failed at) its scheduled time.
 class ScheduledPost {
-  const ScheduledPost({required this.id, required this.type, required this.summary, required this.publishAt, required this.status, this.title, this.error});
+  const ScheduledPost({required this.id, required this.type, required this.summary, required this.publishAt, required this.status, this.title, this.error, this.mediaPath});
 
   final String id;
   final PostType type;
@@ -83,6 +92,9 @@ class ScheduledPost {
   final DateTime publishAt;
   final String status; // pending | publishing | failed
   final String? error;
+
+  /// The poster/photo in the private gbp-media bucket (owner-readable), if the post has one.
+  final String? mediaPath;
 
   factory ScheduledPost.fromJson(Map<String, dynamic> j) {
     final post = Map<String, dynamic>.from(j['post'] as Map);
@@ -94,6 +106,7 @@ class ScheduledPost {
       publishAt: DateTime.parse(j['publish_at'] as String).toLocal(),
       status: j['status'] as String,
       error: j['error'] as String?,
+      mediaPath: (j['media_path'] as String?)?.isEmpty ?? true ? null : j['media_path'] as String,
     );
   }
 }
@@ -195,11 +208,20 @@ class ContentRepository {
     final weekAgo = DateTime.now().toUtc().subtract(const Duration(days: 7)).toIso8601String();
     final rows = await _client
         .from('scheduled_posts')
-        .select('id,post,publish_at,status,error')
+        .select('id,post,publish_at,status,error,media_path')
         .eq('business_id', businessId)
         .or('status.in.(pending,publishing),and(status.eq.failed,publish_at.gte.$weekAgo)')
         .order('publish_at');
     return rows.map(ScheduledPost.fromJson).toList();
+  }
+
+  /// A short-lived link to the owner's own photo in the private bucket (storage rule: owner read), or null.
+  Future<String?> signedMediaUrl(String path) async {
+    try {
+      return await _client.storage.from('gbp-media').createSignedUrl(path, 3600);
+    } catch (_) {
+      return null; // the card just shows its icon tile
+    }
   }
 
   /// One page of photos (24). Photos deleted through RevYne are already left out.
@@ -251,4 +273,10 @@ final scheduledPostsProvider = FutureProvider<List<ScheduledPost>>(retry: (_, _)
 final gbpPhotosProvider =FutureProvider<PhotoPage>(retry: (_, _) => null, (ref) async {
   await _requireLinked(ref);
   return ref.watch(contentRepositoryProvider).photos();
+});
+
+/// Signed thumbnail link for a scheduled post's image path (null = no image or it could not be signed).
+final scheduledMediaUrlProvider = FutureProvider.family<String?, String?>(retry: (_, _) => null, (ref, path) async {
+  if (path == null || path.isEmpty) return null;
+  return ref.watch(contentRepositoryProvider).signedMediaUrl(path);
 });

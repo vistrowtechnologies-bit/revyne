@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/google/google_sign_in_service.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import 'auth_repository.dart';
@@ -35,7 +36,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     } on AuthException catch (e) {
       _showError(e.message);
     } catch (_) {
-      _showError('Could not sign in with Google. Please check your connection and try again.');
+      _showError(tr(ref, 'signin.toast.failed'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -48,10 +49,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const points = [
-      (Icons.qr_code_2_rounded, 'More genuine Google reviews from a QR code and WhatsApp'),
-      (Icons.auto_awesome_rounded, 'AI reply drafts in Hindi, Hinglish or English'),
-      (Icons.verified_user_outlined, 'Nothing is posted to Google without your approval'),
+    final points = [
+      (Icons.qr_code_2_rounded, trWatch(ref, 'signin.point.qr')),
+      (Icons.auto_awesome_rounded, trWatch(ref, 'signin.point.ai')),
+      (Icons.verified_user_outlined, trWatch(ref, 'signin.point.approval')),
     ];
 
     final brand = Container(
@@ -69,14 +70,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 const Text('RevYne', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
               ]),
               const SizedBox(height: AppSpacing.lg),
-              const Text(
-                'More Google reviews.\nReplies in seconds.',
+              Text(
+                '${trWatch(ref, 'signin.title1')}\n${trWatch(ref, 'signin.title2')}',
                 style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.6),
               ),
               const SizedBox(height: 10),
               Text(
                 'Collect genuine reviews, reply with AI drafts you approve, and keep your Google profile strong.',
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15.5, height: 1.4),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: AppFont.cardTitle, height: 1.4),
               ),
               const SizedBox(height: AppSpacing.lg),
               const ReviewDemo(),
@@ -93,19 +94,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Sign in to RevYne', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: -0.4)),
+            Text(trWatch(ref, 'signin.h2'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: -0.4)),
             const SizedBox(height: 6),
-            const Text(
-              'Use the Google account you want for RevYne. New here? Your account is set up when you first sign in.',
-              style: TextStyle(color: AppColors.muted, fontSize: 15),
+            Text(
+              trWatch(ref, 'signin.intro'),
+              style: TextStyle(color: AppColors.muted, fontSize: AppFont.cardTitle),
             ),
             const SizedBox(height: AppSpacing.lg),
             GoogleSignInButton(busy: _busy, onPressed: _signIn),
             const SizedBox(height: 12),
-            const Text(
-              'Free to start. No sales calls, ever.',
+            Text(
+              trWatch(ref, 'signin.free'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: AppColors.muted, fontWeight: FontWeight.w600),
+              style: TextStyle(fontSize: AppFont.chip, color: AppColors.muted, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpacing.lg),
             const Divider(height: 1),
@@ -116,19 +117,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: Row(children: [
                   IconTile(icon, size: 34),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(text, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600))),
+                  Expanded(child: Text(text, style: const TextStyle(fontSize: AppFont.body, fontWeight: FontWeight.w600))),
                 ]),
               ),
             const SizedBox(height: 4),
             Text.rich(
               TextSpan(
-                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip),
                 children: [
-                  const TextSpan(text: 'By continuing you agree to the '),
-                  _link('Terms', 'https://vistrow.com/terms'),
-                  const TextSpan(text: ' and '),
-                  _link('Privacy Policy', 'https://vistrow.com/privacy-policy'),
-                  const TextSpan(text: '.'),
+                  TextSpan(text: trWatch(ref, 'signin.legalPre')),
+                  _link(trWatch(ref, 'signin.terms'), 'https://vistrow.com/terms'),
+                  TextSpan(text: '${trWatch(ref, 'signin.legalAnd')} '),
+                  _link(trWatch(ref, 'signin.privacy'), 'https://vistrow.com/privacy-policy'),
+                  TextSpan(text: trWatch(ref, 'signin.legalPost')),
                 ],
               ),
               textAlign: TextAlign.center,
@@ -165,13 +166,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 }
 
 /// Google's standard light sign-in button: white, grey outline, colour G.
-class GoogleSignInButton extends StatelessWidget {
+class GoogleSignInButton extends ConsumerWidget {
   const GoogleSignInButton({super.key, required this.onPressed, this.busy = false});
   final VoidCallback onPressed;
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
         height: 54,
         child: OutlinedButton(
           onPressed: busy ? null : onPressed,
@@ -189,7 +190,7 @@ class GoogleSignInButton extends StatelessWidget {
                   ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.violet))
                   : const SizedBox(width: 20, height: 20, child: CustomPaint(painter: _GoogleG())),
               const SizedBox(width: 12),
-              Text(busy ? 'Opening Google…' : 'Continue with Google', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(trWatch(ref, busy ? 'signin.opening' : 'signin.continue'), style: const TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -227,14 +228,14 @@ const _reply = 'Thank you so much, Ananya! So glad the Diwali box made your day 
 
 /// The product loop in a few seconds. Shows the finished frame when the phone
 /// asks for less motion.
-class ReviewDemo extends StatefulWidget {
+class ReviewDemo extends ConsumerStatefulWidget {
   const ReviewDemo({super.key});
 
   @override
-  State<ReviewDemo> createState() => _ReviewDemoState();
+  ConsumerState<ReviewDemo> createState() => _ReviewDemoState();
 }
 
-class _ReviewDemoState extends State<ReviewDemo> {
+class _ReviewDemoState extends ConsumerState<ReviewDemo> {
   // 0 empty · 1 review in · 2 drafting · 3 typing · 4 posted
   int _phase = 0;
   int _typed = 0;
@@ -315,25 +316,25 @@ class _ReviewDemoState extends State<ReviewDemo> {
                 decoration: card,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    CircleAvatar(radius: 17, backgroundColor: AppColors.violet50, child: Text('AK', style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w800, fontSize: 12.5))),
+                    CircleAvatar(radius: 17, backgroundColor: AppColors.violet50, child: Text('AK', style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w800, fontSize: AppFont.chip))),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Ananya K.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                        const Text('Ananya K.', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.body)),
                         Text.rich(TextSpan(children: [
-                          TextSpan(text: '★★★★★ ', style: TextStyle(color: AppColors.star, fontSize: 13)),
-                          TextSpan(text: 'just now', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                          const TextSpan(text: '★★★★★ ', style: TextStyle(color: AppColors.star, fontSize: AppFont.chip)),
+                          TextSpan(text: 'just now', style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                         ])),
                       ]),
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                       decoration: BoxDecoration(color: AppColors.violet50, borderRadius: BorderRadius.circular(AppRadius.chip)),
-                      child: Text('New Google review', style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                      child: Text(trWatch(ref, 'signin.demo.newReview'), style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w800, fontSize: AppFont.caption)),
                     ),
                   ]),
                   const SizedBox(height: 8),
-                  const Text('Best kaju katli in Pune! The team packed our Diwali gift box beautifully.', style: TextStyle(fontSize: 14, height: 1.4)),
+                  const Text('Best kaju katli in Pune! The team packed our Diwali gift box beautifully.', style: TextStyle(fontSize: AppFont.body, height: 1.4)),
                 ]),
               ),
             ),
@@ -349,23 +350,23 @@ class _ReviewDemoState extends State<ReviewDemo> {
                     Row(children: [
                       Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.violet),
                       const SizedBox(width: 4),
-                      Text('AI draft', style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800, fontSize: 13)),
+                      Text(trWatch(ref, 'signin.demo.aiDraft'), style: TextStyle(color: AppColors.violet, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
                       const Spacer(),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 250),
                         child: _phase == 4
-                            ? const Row(key: ValueKey('posted'), children: [
-                                Icon(Icons.check_circle_rounded, size: 15, color: AppColors.success),
-                                SizedBox(width: 4),
-                                Text('Approved & posted', style: TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                            ? Row(key: const ValueKey('posted'), children: [
+                                const Icon(Icons.check_circle_rounded, size: 15, color: AppColors.success),
+                                const SizedBox(width: 4),
+                                Text(trWatch(ref, 'signin.demo.posted'), style: const TextStyle(color: AppColors.success, fontWeight: FontWeight.w800, fontSize: AppFont.chip)),
                               ])
-                            : const Text('You approve first', key: ValueKey('wait'), style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                            : const Text('You approve first', key: ValueKey('wait'), style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600, fontSize: AppFont.chip)),
                       ),
                     ]),
                     const SizedBox(height: 8),
                     // The full reply, invisible, keeps the card's height steady while it types.
                     Stack(children: [
-                      const Opacity(opacity: 0, child: Text(_reply, style: TextStyle(fontSize: 14, height: 1.4))),
+                      const Opacity(opacity: 0, child: Text(_reply, style: TextStyle(fontSize: AppFont.body, height: 1.4))),
                       if (_phase == 2)
                         const Positioned(left: 0, top: 6, child: _Dots())
                       else
@@ -374,7 +375,7 @@ class _ReviewDemoState extends State<ReviewDemo> {
                             TextSpan(text: _reply.substring(0, _typed)),
                             if (_phase == 3) WidgetSpan(child: Container(width: 2, height: 15, color: AppColors.violet)),
                           ]),
-                          style: const TextStyle(fontSize: 14, height: 1.4),
+                          style: const TextStyle(fontSize: AppFont.body, height: 1.4),
                         ),
                     ]),
                   ]),
@@ -389,10 +390,10 @@ class _ReviewDemoState extends State<ReviewDemo> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(AppRadius.chip)),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.trending_up_rounded, size: 16, color: Colors.white),
-                    SizedBox(width: 6),
-                    Text('23 customers went to Google this week', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.trending_up_rounded, size: 16, color: Colors.white),
+                    const SizedBox(width: 6),
+                    Text(trWatch(ref, 'signin.demo.stat', args: {'n': '23'}), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFont.chip)),
                   ]),
                 ),
               ),

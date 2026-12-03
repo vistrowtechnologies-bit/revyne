@@ -1,14 +1,19 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/format.dart';
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/ui.dart';
 import '../business/business_repository.dart';
 import '../google_profile/profile_repository.dart';
+import 'content_i18n.dart';
 import 'content_repository.dart';
 import 'create_post_screen.dart';
+import 'photo_guide_sheet.dart';
 import 'photo_screens.dart';
 import '../../core/widgets/skeleton.dart';
 
@@ -19,7 +24,7 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ac
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(trCtx(context, 'common.cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: danger ? TextButton.styleFrom(foregroundColor: AppColors.danger) : null,
@@ -31,14 +36,14 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ac
     false;
 
 /// Opens the create-post screen; refreshes posts and score after posting.
-Future<void> startNewPost(BuildContext context, WidgetRef ref) async {
+Future<void> startNewPost(BuildContext context, WidgetRef ref, {String? initialBrief, String? initialText, Future<void> Function()? afterSent, ({Uint8List bytes, bool png})? initialPhoto}) async {
   final messenger = ScaffoldMessenger.of(context);
-  final result = await CreatePostScreen.open(context);
+  final result = await CreatePostScreen.open(context, initialBrief: initialBrief, initialText: initialText, afterSent: afterSent, initialPhoto: initialPhoto);
   if (result == 'posted') {
     ref.invalidate(gbpProfileProvider);
-    messenger.showSnackBar(const SnackBar(content: Text('Posted. Google checks posts first — usually a few minutes.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'createPost.toast.posted'))));
   } else if (result == 'scheduled') {
-    messenger.showSnackBar(const SnackBar(content: Text('Scheduled. RevYne will post it at the time you picked.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'createPost.toast.scheduled'))));
   }
 }
 
@@ -47,6 +52,7 @@ Future<void> startAddPhoto(BuildContext context, WidgetRef ref) async {
   final messenger = ScaffoldMessenger.of(context);
   final photo = await pickPhoto(context);
   if (photo == null || !context.mounted) return;
+  if (!await confirmPhotoRules(context, photo.bytes, png: photo.png) || !context.mounted) return;
   final category = await showModalBottomSheet<PhotoCategory>(
     context: context,
     useRootNavigator: true,
@@ -58,19 +64,22 @@ Future<void> startAddPhoto(BuildContext context, WidgetRef ref) async {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(photo.bytes, height: 160, width: double.infinity, fit: BoxFit.cover)),
           const SizedBox(height: AppSpacing.md),
-          Text('What does it show?', style: Theme.of(context).textTheme.headlineSmall),
+          Text(tr(ref, 'photos.whatShows'), style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.sm),
           Wrap(spacing: AppSpacing.sm, runSpacing: AppSpacing.sm, children: [
-            for (final c in PhotoCategory.values) SelectChip(label: c.label, selected: false, onTap: () => Navigator.pop(context, c)),
+            for (final c in PhotoCategory.values) SelectChip(label: tr(ref, c.key), selected: false, onTap: () => Navigator.pop(context, c)),
           ]),
           const SizedBox(height: AppSpacing.sm),
-          const Text('Tapping a type adds the photo to your Google profile.', style: TextStyle(color: AppColors.muted, fontSize: 13.5)),
+          const Text("Pick what it shows. You'll confirm before it goes to Google.", style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
         ]),
       ),
     ),
   );
   if (category == null) return;
-  messenger.showSnackBar(const SnackBar(content: Text('Uploading photo…')));
+  if (!context.mounted) return;
+  // The photo goes to the public Google profile, so the owner confirms first.
+  if (!await _confirm(context, tr(ref, 'photos.confirm.title'), 'It will be added to your Google profile as ${category.label}. Google checks photos first, so it can take 24 to 48 hours to appear.', tr(ref, 'photos.add'))) return;
+  messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'photos.toast.uploading'))));
   try {
     final repo = ref.read(contentRepositoryProvider);
     final business = await ref.read(myBusinessProvider.future);
@@ -80,7 +89,7 @@ Future<void> startAddPhoto(BuildContext context, WidgetRef ref) async {
     ref.invalidate(gbpProfileProvider);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Photo added to Google. It may take a little while to appear.')));
+      ..showSnackBar(SnackBar(content: Text(tr(ref, 'photos.toast.added'))));
   } on ContentException catch (e) {
     messenger
       ..hideCurrentSnackBar()
@@ -92,7 +101,7 @@ class PostsSection extends ConsumerWidget {
   const PostsSection({super.key});
 
   Future<void> _delete(BuildContext context, WidgetRef ref, GbpPost p) async {
-    if (!await _confirm(context, 'Delete this post?', 'It will be removed from your Google profile.', 'Delete', danger: true)) return;
+    if (!await _confirm(context, tr(ref, 'posts.detail.deleteTitle'), tr(ref, 'posts.detail.deleteBody'), tr(ref, 'common.delete'), danger: true)) return;
     try {
       await ref.read(contentRepositoryProvider).deletePost(p.name);
       ref.invalidate(gbpPostsProvider);
@@ -103,7 +112,7 @@ class PostsSection extends ConsumerWidget {
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref, ScheduledPost s) async {
-    if (!await _confirm(context, 'Cancel this scheduled post?', 'It won\'t be posted on Google.', 'Cancel post', danger: true)) return;
+    if (!await _confirm(context, tr(ref, 'home.nextPost.confirmTitle'), tr(ref, 'home.nextPost.confirmBody'), tr(ref, 'home.nextPost.confirmAction'), danger: true)) return;
     try {
       await ref.read(contentRepositoryProvider).cancelScheduled(s.id);
       ref.invalidate(scheduledPostsProvider);
@@ -126,10 +135,10 @@ class PostsSection extends ConsumerWidget {
           loading: () => const ListSkeleton(rows: 2, avatar: false, label: 'Loading posts'),
           error: (e, _) => Text(e is ContentException ? e.message : "Couldn't load posts.", style: const TextStyle(color: AppColors.muted)),
           data: (items) => items.isEmpty
-              ? const EmptyState(
+              ? EmptyState(
                   icon: Icons.campaign_outlined,
-                  title: 'No posts yet',
-                  body: 'A weekly update or festival offer keeps your profile fresh on Google.',
+                  title: trWatch(ref, 'posts.posted.empty.title'),
+                  body: trWatch(ref, 'posts.posted.empty.body'),
                 )
               : Column(children: [for (final p in items.take(5)) _PostCard(post: p, onDelete: () => _delete(context, ref, p))]),
         ),
@@ -145,13 +154,13 @@ String _scheduledLabel(DateTime d) {
   return '${days[d.weekday - 1]} ${d.day} ${months[d.month - 1]}, $h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'am' : 'pm'}';
 }
 
-class _ScheduledCard extends StatelessWidget {
+class _ScheduledCard extends ConsumerWidget {
   const _ScheduledCard({required this.item, this.onCancel});
   final ScheduledPost item;
   final VoidCallback? onCancel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final failed = item.status == 'failed';
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.gutter),
@@ -163,25 +172,25 @@ class _ScheduledCard extends StatelessWidget {
           children: [
             Row(children: [
               failed
-                  ? const StatusPill(label: 'Not posted', background: AppColors.dangerSoft, foreground: AppColors.danger, dot: true)
+                  ? StatusPill(label: trWatch(ref, 'posts.tab.notPosted'), background: AppColors.dangerSoft, foreground: AppColors.danger, dot: true)
                   : StatusPill(
-                      label: item.status == 'publishing' ? 'Posting now' : 'Scheduled',
+                      label: trWatch(ref, item.status == 'publishing' ? 'common.postingNow' : 'common.scheduled'),
                       background: AppColors.violet50,
                       foreground: AppColors.violet700,
                       dot: true,
                     ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text('${item.type.label} · ${_scheduledLabel(item.publishAt)}',
-                    overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                child: Text('${trWatch(ref, item.type.key)} · ${_scheduledLabel(item.publishAt)}',
+                    overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
               ),
-              if (onCancel != null) IconButton(tooltip: 'Cancel', onPressed: onCancel, icon: const Icon(Icons.close_rounded, color: AppColors.muted)),
+              if (onCancel != null) IconButton(tooltip: trWatch(ref, 'common.cancel'), onPressed: onCancel, icon: const Icon(Icons.close_rounded, color: AppColors.muted)),
             ]),
-            if (item.title != null) Text(item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            Text(item.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+            if (item.title != null) Text(item.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+            Text(item.summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
             if (failed && item.error != null) ...[
               const SizedBox(height: 6),
-              Text(item.error!, style: const TextStyle(color: AppColors.danger, fontSize: 13.5)),
+              Text(item.error!, style: const TextStyle(color: AppColors.danger, fontSize: AppFont.chip)),
             ],
           ],
         ),
@@ -190,18 +199,18 @@ class _ScheduledCard extends StatelessWidget {
   }
 }
 
-class _PostCard extends StatelessWidget {
+class _PostCard extends ConsumerWidget {
   const _PostCard({required this.post, required this.onDelete});
   final GbpPost post;
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = post;
     final (label, bg, fg) = switch (p.state) {
       'LIVE' => ('Live', AppColors.successSoft, AppColors.success),
-      'REJECTED' => ('Rejected by Google', AppColors.dangerSoft, AppColors.danger),
-      _ => ('Google is checking', AppColors.amberSoft, const Color(0xFF8A5A00)),
+      'REJECTED' => (trWatch(ref, 'posts.status.rejected'), AppColors.dangerSoft, AppColors.danger),
+      _ => (trWatch(ref, 'posts.status.checking'), AppColors.amberSoft, AppColors.warningText),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.gutter),
@@ -224,12 +233,11 @@ class _PostCard extends StatelessWidget {
                   Row(children: [
                     StatusPill(label: label, background: bg, foreground: fg, dot: true),
                     const SizedBox(width: AppSpacing.sm),
-                    Text('${p.type.label} · ${timeAgo(p.createdAt)}', style: const TextStyle(color: AppColors.muted, fontSize: 13)),
-                    const Spacer(),
-                    IconButton(tooltip: 'Delete', onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted)),
+                    Expanded(child: Text('${trWatch(ref, p.type.key)} · ${timeAgo(p.createdAt)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
+                    IconButton(tooltip: trWatch(ref, 'common.delete'), onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted)),
                   ]),
-                  if (p.title != null) Text(p.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  Text(p.summary, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, height: 1.45)),
+                  if (p.title != null) Text(p.title!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
+                  Text(p.summary, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppFont.body, height: 1.45)),
                 ],
               ),
             ),
@@ -255,13 +263,22 @@ class PhotosSection extends ConsumerWidget {
           Row(children: [
             Expanded(
               child: Text(
-                page.value == null ? 'Photos' : '$total photo${total == 1 ? '' : 's'} on Google',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                page.value == null ? trWatch(ref, 'nav.photos') : '$total photo${total == 1 ? '' : 's'} on Google',
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle),
               ),
             ),
-            TextButton.icon(onPressed: () => startAddPhoto(context, ref), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: const Text('Add')),
+            TextButton.icon(onPressed: () => startAddPhoto(context, ref), icon: const Icon(Icons.add_a_photo_outlined, size: 18), label: Text(trWatch(ref, 'common.add'))),
           ]),
-          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showPhotoGuide(context),
+              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), visualDensity: VisualDensity.compact),
+              icon: const Icon(Icons.lightbulb_outline_rounded, size: 18),
+              label: Text(trWatch(ref, 'photoGuide.label')),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
           page.when(
             loading: () => const _PhotosSkeleton(),
             error: (e, _) => Text(e is ContentException ? e.message : "Couldn't load photos.", style: const TextStyle(color: AppColors.muted)),
@@ -273,10 +290,10 @@ class PhotosSection extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
-                const Expanded(child: Text('Tap a photo to see it full size.', style: TextStyle(color: AppColors.muted, fontSize: 12.5))),
+                Expanded(child: Text(trWatch(ref, 'photos.tapFull'), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip))),
                 if (total > 9)
                   TextButton(
-                    onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const AllPhotosScreen())),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AllPhotosScreen())),
                     child: Text('See all $total'),
                   ),
               ]),

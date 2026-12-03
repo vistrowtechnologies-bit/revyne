@@ -108,7 +108,7 @@ class _RangeCalendarState extends State<RangeCalendar> {
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: AppSpacing.md),
             Row(children: [
-              Expanded(child: Text(widget.title, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: 13.5))),
+              Expanded(child: Text(widget.title, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: AppFont.chip))),
               // Clears the picked dates and tells the caller to go back to its default range.
               if (_start != null || widget.initial != null)
                 TextButton.icon(
@@ -146,7 +146,7 @@ class _RangeCalendarState extends State<RangeCalendar> {
               ),
               Expanded(
                 child: Text('${_months[_month.month - 1]} ${_month.year}',
-                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                    textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle)),
               ),
               IconButton(
                 tooltip: 'Next month',
@@ -198,7 +198,7 @@ class _MonthGrid extends StatelessWidget {
     return Column(children: [
       Row(children: [
         for (final w in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-          Expanded(child: Center(child: Text(w, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: 12.5)))),
+          Expanded(child: Center(child: Text(w, style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700, fontSize: AppFont.chip)))),
       ]),
       const SizedBox(height: 6),
       for (var r = 0; r < rows; r++)
@@ -262,7 +262,7 @@ class _DayCell extends StatelessWidget {
             child: Text(
               '${date.day}',
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppFont.cardTitle,
                 fontWeight: endpoint ? FontWeight.w800 : FontWeight.w600,
                 color: endpoint ? Colors.white : (ok ? (inside ? AppColors.violet700 : AppColors.ink) : AppColors.line),
               ),

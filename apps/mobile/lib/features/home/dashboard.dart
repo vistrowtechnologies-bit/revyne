@@ -73,7 +73,7 @@ String weekDelta(int current, int previous) {
   return '${d > 0 ? '+' : '−'}${d.abs()} vs last week';
 }
 
-final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
+final dashboardStatsProvider = FutureProvider<DashboardStats>(retry: (_, _) => null, (ref) async {
   final business = await ref.watch(myBusinessProvider.future);
   if (business == null) return const DashboardStats();
   final data = await ref.watch(supabaseProvider).rpc('get_dashboard_stats', params: {'p_business_id': business.id});

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shell/app_header.dart' show MenuAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -64,7 +65,7 @@ class NotificationBell extends ConsumerWidget {
     final unread = ref.watch(unreadNotificationsProvider);
     return IconButton(
       tooltip: 'Notifications',
-      onPressed: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
       icon: Badge(
         isLabelVisible: unread > 0,
         label: Text(unread > 9 ? '9+' : '$unread'),
@@ -107,6 +108,7 @@ class NotificationsScreen extends ConsumerWidget {
         title: const Text('Notifications'),
         actions: [
           if (unread > 0) TextButton(onPressed: () => _markAllRead(ref), child: const Text('Mark all read')),
+          const MenuAction(),
         ],
       ),
       body: RefreshIndicator(
@@ -144,7 +146,7 @@ class NotificationsScreen extends ConsumerWidget {
                       return const Padding(
                         padding: EdgeInsets.only(top: AppSpacing.sm),
                         child: Text('Notifications are kept for 30 days.',
-                            textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                            textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                       );
                     }
                     final n = items[i];
@@ -160,13 +162,13 @@ class NotificationsScreen extends ConsumerWidget {
                             Row(children: [
                               Expanded(
                                 child: Text(n.title,
-                                    style: TextStyle(fontWeight: n.unread ? FontWeight.w800 : FontWeight.w700, fontSize: 15)),
+                                    style: TextStyle(fontWeight: n.unread ? FontWeight.w800 : FontWeight.w700, fontSize: AppFont.cardTitle)),
                               ),
-                              Text(timeAgo(n.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                              Text(timeAgo(n.createdAt), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.chip)),
                             ]),
                             if (n.body.isNotEmpty) ...[
                               const SizedBox(height: 2),
-                              Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: 14)),
+                              Text(n.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                             ],
                           ]),
                         ),

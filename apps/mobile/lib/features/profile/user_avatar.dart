@@ -72,7 +72,7 @@ Future<void> changeProfilePhoto(BuildContext context, WidgetRef ref) async {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
-            child: Align(alignment: Alignment.centerLeft, child: Text('Profile photo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18))),
+            child: Align(alignment: Alignment.centerLeft, child: Text('Profile photo', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.section))),
           ),
           ListTile(leading: const Icon(Icons.photo_camera_outlined), title: const Text('Take a photo'), onTap: () => Navigator.pop(context, 'camera')),
           ListTile(leading: const Icon(Icons.photo_library_outlined), title: const Text('Choose from gallery'), onTap: () => Navigator.pop(context, 'gallery')),

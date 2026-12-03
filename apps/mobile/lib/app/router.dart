@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import '../features/photos/photos_screen.dart';
+import '../features/posts/posts_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/supabase/supabase_providers.dart';
 import '../core/theme/tokens.dart';
 import '../features/account/account_screen.dart';
+import '../features/account/deletion/deletion_repository.dart';
+import '../features/account/deletion/deletion_state.dart';
+import '../features/account/deletion/pending_deletion_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/business/business_repository.dart';
 import '../features/get_reviews/get_reviews_screen.dart';
@@ -18,12 +23,16 @@ class Routes {
   static const signIn = '/sign-in';
   static const loading = '/loading';
   static const loadError = '/load-error';
+  static const pendingDeletion = '/pending-deletion';
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const reviews = '/reviews';
   static const getReviews = '/get-reviews';
-  static const google = '/google';
-  static const account = '/account';
+  static const posts = '/posts';
+  static const photos = '/photos';
+  // Opened from the side menu, inside the Home tab so the tabs and Back keep working.
+  static const google = '/home/google';
+  static const account = '/home/account';
 }
 
 /// Gate: signed out → sign-in; business unknown → loading/error;
@@ -32,6 +41,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(currentUserIdProvider, (_, _) => refresh.value++);
   ref.listen(myBusinessProvider, (_, _) => refresh.value++);
+  // Deletion gate: only watched when the flag is on (flag off = no status call).
+  final deletionV2 = ref.read(accountDeletionV2Provider);
+  if (deletionV2) ref.listen(accountDeletionStateProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   const gateRoutes = {Routes.signIn, Routes.loading, Routes.loadError, Routes.onboarding};
@@ -45,6 +57,14 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (ref.read(currentUserIdProvider) == null) return goTo(Routes.signIn);
 
+      if (deletionV2) {
+        final deletion = ref.read(accountDeletionStateProvider);
+        if (deletion.value is AccountDeletionPending) return goTo(Routes.pendingDeletion);
+        if (!deletion.hasValue && !deletion.hasError) return goTo(Routes.loading);
+        // Active (or the status check failed: never lock the owner out) falls through.
+        if (location == Routes.pendingDeletion) return Routes.home;
+      }
+
       final business = ref.read(myBusinessProvider);
       if (!business.hasValue) {
         return business.hasError ? goTo(Routes.loadError) : goTo(Routes.loading);
@@ -54,17 +74,27 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: Routes.signIn, builder: (_, _) => const SignInScreen()),
+      GoRoute(path: Routes.pendingDeletion, builder: (_, _) => const PendingDeletionScreen()),
       GoRoute(path: Routes.loading, builder: (_, _) => const _LoadingScreen()),
       GoRoute(path: Routes.loadError, builder: (_, _) => const _LoadErrorScreen()),
       GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) => HomeShell(navigationShell: navigationShell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.home,
+              builder: (_, _) => const HomeScreen(),
+              routes: [
+                GoRoute(path: 'google', builder: (_, _) => const GoogleProfileScreen()),
+                GoRoute(path: 'account', builder: (_, state) => AccountScreen(section: state.uri.queryParameters['section'])),
+              ],
+            ),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.reviews, builder: (_, _) => const ReviewsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.getReviews, builder: (_, _) => const GetReviewsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.google, builder: (_, _) => const GoogleProfileScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.posts, builder: (_, _) => const PostsScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.photos, builder: (_, _) => const PhotosScreen())]),
         ],
       ),
     ],
@@ -117,7 +147,7 @@ class _LoadErrorScreen extends ConsumerWidget {
             children: [
               const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.outline),
               const SizedBox(height: AppSpacing.md),
-              const Text("Couldn't load your account", style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              const Text("Couldn't load your account", style: TextStyle(fontSize: AppFont.section, fontWeight: FontWeight.w700)),
               const SizedBox(height: AppSpacing.sm),
               const Text(
                 'Check your internet connection and try again.',

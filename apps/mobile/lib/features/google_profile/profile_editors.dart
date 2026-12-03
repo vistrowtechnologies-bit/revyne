@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/pickers.dart';
 import '../../core/widgets/ui.dart';
@@ -32,6 +33,21 @@ String timeLabel(String s) {
   return '$h${t.minute == 0 ? '' : ':${t.minute.toString().padLeft(2, '0')}'} ${t.period == DayPeriod.am ? 'am' : 'pm'}';
 }
 
+/// The editors pass their English title and subtitle; these are shown in the app language.
+const _frameKeys = {
+  'Business description': 'editor.desc.title',
+  'What you do and who you serve. No links or offers — Google removes those.': 'editor.desc.sub',
+  'Phone number': 'editor.phone.title',
+  'The number customers call from Google.': 'editor.phone.sub',
+  'Website': 'google.contact.website',
+  'Your website, or a social media page like Instagram or Facebook.': 'editor.website.sub',
+  'Opening hours': 'google.hours.title',
+  'Your Google hours have breaks in some days. Saving here sets one opening time per day.': 'editor.hours.subSplit',
+  'Turn a day off to show it as closed.': 'editor.hours.sub',
+  'Holiday hours': 'editor.holiday.title',
+  'Festivals and holidays when you close or keep different hours. Google shows these instead of your usual hours.': 'editor.holiday.sub',
+};
+
 /// Shared frame: title, body, a save button that confirms, then sends to Google.
 class _EditorFrame extends ConsumerStatefulWidget {
   const _EditorFrame({required this.title, required this.field, required this.value, required this.child, this.subtitle, this.canSave = true});
@@ -54,11 +70,11 @@ class _EditorFrameState extends ConsumerState<_EditorFrame> {
     final ok = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Update your Google profile?'),
-            content: const Text('Customers will see this on Google Search and Maps. Google may take a few minutes, or review the change first.'),
+            title: Text(tr(ref, 'editor.confirm.title')),
+            content: Text(tr(ref, 'editor.confirm.body')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Update')),
+              TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(ref, 'common.cancel'))),
+              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(ref, 'editor.confirm.action'))),
             ],
           ),
         ) ??
@@ -71,14 +87,19 @@ class _EditorFrameState extends ConsumerState<_EditorFrame> {
       ref.invalidate(gbpProfileProvider);
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      messenger.showSnackBar(const SnackBar(content: Text('Sent to Google. It can take a few minutes to show.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'editor.toast.sent'))));
     } on ProfileException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not update right now. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr(ref, 'editor.toast.failed'))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _t(String english) {
+    final k = _frameKeys[english];
+    return k == null ? english : trWatch(ref, k);
   }
 
   @override
@@ -94,16 +115,16 @@ class _EditorFrameState extends ConsumerState<_EditorFrame> {
                 children: [
                   Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)))),
                   const SizedBox(height: AppSpacing.md),
-                  Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
+                  Text(_t(widget.title), style: Theme.of(context).textTheme.headlineSmall),
                   if (widget.subtitle != null) ...[
                     const SizedBox(height: 4),
-                    Text(widget.subtitle!, style: const TextStyle(color: AppColors.muted, fontSize: 14.5)),
+                    Text(_t(widget.subtitle!), style: const TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
                   ],
                   const SizedBox(height: AppSpacing.md),
                   widget.child,
                   const SizedBox(height: AppSpacing.md),
                   GradientButton(
-                    label: 'Update on Google',
+                    label: trWatch(ref, 'editor.update'),
                     icon: Icons.cloud_upload_outlined,
                     busy: _saving,
                     onPressed: widget.canSave && !_saving ? _save : null,
@@ -164,7 +185,7 @@ class _DescriptionEditorState extends ConsumerState<DescriptionEditor> {
                 icon: _drafting
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.auto_awesome_rounded, size: 18),
-                label: Text(_text.text.isEmpty ? 'Write with AI' : 'Improve with AI'),
+                label: Text(trWatch(ref, _text.text.isEmpty ? 'editor.desc.write' : 'editor.desc.improve')),
               ),
             ),
             TextField(
@@ -173,7 +194,7 @@ class _DescriptionEditorState extends ConsumerState<DescriptionEditor> {
               maxLines: 12,
               maxLength: 750,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'We make…'),
+              decoration: InputDecoration(hintText: trWatch(ref, 'editor.desc.placeholder')),
             ),
           ],
         ),
@@ -238,7 +259,7 @@ class _TextValueEditorState extends State<TextValueEditor> {
                 Icon(widget.icon),
                 if (widget.field == 'phone') ...[
                   const SizedBox(width: 8),
-                  const Text('+91', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.ink)),
+                  const Text('+91', style: TextStyle(fontSize: AppFont.cardTitle, fontWeight: FontWeight.w600, color: AppColors.ink)),
                 ],
               ]),
             ),
@@ -249,16 +270,16 @@ class _TextValueEditorState extends State<TextValueEditor> {
 
 // ── Weekly hours ─────────────────────────────────────────────────────────────
 
-class HoursEditor extends StatefulWidget {
+class HoursEditor extends ConsumerStatefulWidget {
   const HoursEditor({super.key, required this.current, this.splitHours = false});
   final List<DayHours> current;
   final bool splitHours;
 
   @override
-  State<HoursEditor> createState() => _HoursEditorState();
+  ConsumerState<HoursEditor> createState() => _HoursEditorState();
 }
 
-class _HoursEditorState extends State<HoursEditor> {
+class _HoursEditorState extends ConsumerState<HoursEditor> {
   late final Map<String, DayHours?> _days = {
     for (final d in weekDays) d: widget.current.where((h) => h.day == d).firstOrNull,
   };
@@ -295,19 +316,35 @@ class _HoursEditorState extends State<HoursEditor> {
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(
                   children: [
-                    SizedBox(width: 96, child: Text(weekDayLabels[d]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
+                    SizedBox(
+                      width: 96,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(weekDayLabels[d]!, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFont.cardTitle)),
+                      ),
+                    ),
                     Switch(
                       value: _days[d] != null,
                       onChanged: (on) => setState(() => _days[d] = on ? DayHours(d, '09:00', '18:00') : null),
                     ),
                     const SizedBox(width: 4),
-                    if (_days[d] == null)
-                      const Text('Closed', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600))
-                    else ...[
-                      _TimeChip(label: timeLabel(_days[d]!.open), onTap: () => _pick(d, open: true)),
-                      const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('–')),
-                      _TimeChip(label: timeLabel(_days[d]!.close), onTap: () => _pick(d, open: false)),
-                    ],
+                    // Wraps onto a second line instead of running off screen at large text sizes.
+                    Expanded(
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          if (_days[d] == null)
+                            Text(trWatch(ref, 'hours.closed'), style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600))
+                          else ...[
+                            _TimeChip(label: timeLabel(_days[d]!.open), onTap: () => _pick(d, open: true)),
+                            const Padding(padding: EdgeInsets.symmetric(horizontal: 4), child: Text('–')),
+                            _TimeChip(label: timeLabel(_days[d]!.close), onTap: () => _pick(d, open: false)),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -316,7 +353,7 @@ class _HoursEditorState extends State<HoursEditor> {
               child: TextButton.icon(
                 onPressed: _copyMondayToAll,
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Copy Monday to other open days'),
+                label: Text(trWatch(ref, 'editor.hours.copyMonday')),
               ),
             ),
           ],
@@ -338,7 +375,7 @@ class _TimeChip extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Text(label, style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w700, fontSize: 14)),
+            child: Text(label, style: TextStyle(color: AppColors.violet700, fontWeight: FontWeight.w700, fontSize: AppFont.body)),
           ),
         ),
       );
@@ -346,15 +383,15 @@ class _TimeChip extends StatelessWidget {
 
 // ── Holiday hours ────────────────────────────────────────────────────────────
 
-class HolidayHoursEditor extends StatefulWidget {
+class HolidayHoursEditor extends ConsumerStatefulWidget {
   const HolidayHoursEditor({super.key, required this.current});
   final List<SpecialDay> current;
 
   @override
-  State<HolidayHoursEditor> createState() => _HolidayHoursEditorState();
+  ConsumerState<HolidayHoursEditor> createState() => _HolidayHoursEditorState();
 }
 
-class _HolidayHoursEditorState extends State<HolidayHoursEditor> {
+class _HolidayHoursEditorState extends ConsumerState<HolidayHoursEditor> {
   late final List<SpecialDay> _days = [...widget.current]..sort((a, b) => a.date.compareTo(b.date));
 
   static String _iso(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -400,9 +437,9 @@ class _HolidayHoursEditorState extends State<HolidayHoursEditor> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_days.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text('No holiday hours set.', style: TextStyle(color: AppColors.muted)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                child: Text(trWatch(ref, 'editor.holiday.none'), style: const TextStyle(color: AppColors.muted)),
               ),
             for (var i = 0; i < _days.length; i++)
               Padding(
@@ -413,22 +450,22 @@ class _HolidayHoursEditorState extends State<HolidayHoursEditor> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Expanded(child: Text(_pretty(_days[i].date), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+                        Expanded(child: Text(_pretty(_days[i].date), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                         IconButton(
-                          tooltip: 'Remove',
+                          tooltip: trWatch(ref, 'editor.holiday.remove'),
                           onPressed: () => setState(() => _days.removeAt(i)),
                           icon: const Icon(Icons.delete_outline_rounded, color: AppColors.muted),
                         ),
                       ]),
                       Row(children: [
                         SelectChip(
-                          label: 'Closed',
+                          label: trWatch(ref, 'hours.closed'),
                           selected: _days[i].closed,
                           onTap: () => setState(() => _days[i] = SpecialDay(date: _days[i].date, closed: true)),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                         SelectChip(
-                          label: 'Open',
+                          label: trWatch(ref, 'editor.holiday.open'),
                           selected: !_days[i].closed,
                           onTap: () => setState(() => _days[i] = SpecialDay(date: _days[i].date, closed: false, open: '10:00', close: '14:00')),
                         ),
@@ -445,7 +482,7 @@ class _HolidayHoursEditorState extends State<HolidayHoursEditor> {
                   ),
                 ),
               ),
-            OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: const Text('Add a date')),
+            OutlinedButton.icon(onPressed: _add, icon: const Icon(Icons.add_rounded), label: Text(trWatch(ref, 'editor.holiday.addDate'))),
           ],
         ),
       );

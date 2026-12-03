@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/i18n/app_language.dart';
 import '../../core/theme/palettes.dart';
 import '../../core/theme/tokens.dart';
+import 'account_sections.dart' show trOr;
 
 /// Small gradient swatch for a palette.
 class PaletteDot extends StatelessWidget {
@@ -26,11 +29,11 @@ Future<void> showThemePicker(BuildContext context) => showModalBottomSheet<void>
       builder: (context) => const _ThemePicker(),
     );
 
-class _ThemePicker extends StatelessWidget {
+class _ThemePicker extends ConsumerWidget {
   const _ThemePicker();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final current = BrandPalette.current;
     return SafeArea(
       child: Padding(
@@ -41,9 +44,9 @@ class _ThemePicker extends StatelessWidget {
           children: [
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.line, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: AppSpacing.md),
-            Text('App colour', style: Theme.of(context).textTheme.headlineSmall),
+            Text(trWatch(ref, 'account.appColour'), style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 2),
-            const Text('Choose the look of your RevYne. Only changes this phone.', style: TextStyle(color: AppColors.muted, fontSize: 14.5)),
+            const Text('Choose the look of your RevYne. Only changes this phone.', style: TextStyle(color: AppColors.muted, fontSize: AppFont.body)),
             const SizedBox(height: AppSpacing.md),
             for (final p in BrandPalette.all)
               Padding(
@@ -73,7 +76,7 @@ class _ThemePicker extends StatelessWidget {
                           child: Container(width: 26, height: 8, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
                         ),
                         const SizedBox(width: AppSpacing.md),
-                        Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+                        Expanded(child: Text(trOr(ref, 'theme.${p.id}', p.name), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppFont.cardTitle))),
                         for (final c in [p.shade100, p.primary, p.shade700])
                           Container(
                             width: 14,
