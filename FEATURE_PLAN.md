@@ -74,18 +74,69 @@ Auto-approve and auto-reply by default; five-star imagery in review requests; po
 AI chat answers; meme and TV-character video templates; stale "free till" offers; Model Ethnicity targeting;
 customer birthdays by default; refund deductions; a sales-only Help button. (CLONE_SPEC section 1.)
 
-## D. Needs a decision from the owner before building
+## D. Owner decisions
 
-| Item | Decision |
+Decided 1 Dec 2026 (owner, in the Browser session's chat; relayed and recorded by Revyne):
+
+| Item | Decision | Next step |
+|---|---|---|
+| A15 NFC/QR standee | **Sell it, Rs 499** | Chip, supplier, print and shipping still to choose; order and fulfilment flow goes in the admin panel (ADMIN_PANEL_PLAN.md) |
+| A16 business website | **Wait until the domain is bought** | Blocked on domain and app rename |
+| A21 plans and billing | **Razorpay** | CONFLICT for the owner: Google Play requires Play Billing for digital subscriptions sold inside the Android app, so Razorpay can be web-only (or the owner accepts the Play policy risk). Prices not final (about Rs 249/month and Rs 1,499/year discussed) |
+| Video posts | **Yes, like Dhanda** | Never meme or TV-character templates; owner confirms every post |
+| A28 WhatsApp alerts to the owner | **Yes: write the code now, turn it on later** | Browser building it, off by default; needs WhatsApp Business API before it goes live |
+| A29 Voice assistant | **Yes** | Not started; scope to define |
+| A30 Facebook and Instagram posting | **Yes** | Not started; needs Meta app review; ROADMAP's "out of scope" no longer applies |
+| A4 festival dates | **Check each calendar and compare with Dhanda** | Browser checking calendars; Revyne reported what Dhanda shows |
+| A22 account deletion | **Approved: section E proposal with a 30-day grace period** (owner, 3 Dec, in APK's chat); no "pause account" | Browser builds the backend contract first (disable at once, restore on sign-in within 30 days showing the deletion date, export first, purge after 30 days, revoke Google tokens, emails); Android follows |
+| H4 real scheduled post | **OK to test** | Browser schedules one and cancels it before it publishes |
+| Hindi native review | **Owner will make a video later** | Hindi stays "beta" until then |
+| App rename | **Wait** | Names and free domains listed in chat 1 Dec |
+| A10 nearby competitor comparison | **Still open** | Places API cost |
+| Weekly to-do week | **Monday to Sunday** (owner, 2 Dec) | Android done (header "Mon to Sun"); web still counts a rolling 7 days (weekly.ts:44-45), Browser asked to match |
+| Admin panel | **Plan it** | ADMIN_PANEL_PLAN.md being written in its own session |
+
+Still open from before:
+
+| Item | Decision needed |
 |---|---|
-| A10 competitor comparison | OK to enable Places API and billing in Google Cloud |
-| A15 NFC standee | chip type, supplier, print, price, shipping |
-| A16 business website | free or paid; which domain |
-| A21 plans | prices; Play Billing alone or with Razorpay |
-| A12 birthdays | collect or not (privacy) |
-| Video posts | whether to offer short video posts at all (Dhanda sells "viral videos") |
-| iPhone users on the web | Web is desktop only; iPhones get "use the Android app" but there is no iPhone app |
-| Support WhatsApp number | Needed to show the WhatsApp button in Help |
+| A12 birthdays | collect or not (privacy); default no |
+| iPhone users on the web | web is desktop only; iPhones get "use the Android app" but there is no iPhone app |
+| Support WhatsApp number | needed to show the WhatsApp button in Help |
 | Android app link | Play listing or APK address for the phone notice (now an email to hello@vistrow.com) |
-| Migrations 20261128000000 and 20261128000100 | Apply on revyne-dev, then redeploy gbp-reviews and flip MORE_LANGUAGES_LIVE |
-| Guide photos | Confirm the AI image generator's terms allow commercial use |
+| Guide photos | confirm the AI image generator's terms allow commercial use |
+| revyneai.com | the .com registry shows no registration; check with the registrar |
+
+Done since 28 Nov: migrations 20261128000000, 20261128000100, 20261201000000 and 20261201000100 applied on revyne-dev; gbp-reviews v10, gbp-suggestions v3, review-page v11 deployed; Vercel project `revyne` Root Directory set to apps/website.
+
+## E. Notes for the 1 Dec decisions
+
+**A4 festival dates: what Dhanda does (from COMPETITOR_STUDY, Preference screen, 26 Nov).** Dhanda has "Religious
+Festive Posts" toggles (Hindu, Muslim, Christian, Sikh, Jain, Buddhist), **all on by default**, and "Publish Festive
+Posts On" Facebook, Instagram and Google, all on, with auto-approve on by default. The app never shows a festival list
+or dates, so Dhanda's date source can't be checked from the app; no festival poster was seen in the study period.
+RevYne keeps all religions off until the owner picks, and checks its dates against published calendars
+(drikpanchang/timeanddate, plus the Government of India holiday list when the 2027 list is out). Moon-dependent dates
+(Eid, Muharram) are marked "may shift by a day" and suggested a few days early, so a draft is never late.
+
+**A22 account deletion: proposal (best practice of other apps + Google Play rules), for the owner to confirm.**
+1. Two ways in, both required by Google Play: in the app (Account > Delete account) and on the web without the app
+   (apps/website /delete-account, already live). Both explain exactly what is deleted and what is kept.
+2. Confirm twice: a clear screen, then type the business name or "DELETE". Ask an optional "why are you leaving?"
+   (one tap, never a guilt trip).
+3. Grace period: account is disabled at once and fully deleted after 30 days; signing in again within 30 days
+   restores it. Shown with the exact deletion date. (Common practice; the owner can choose 7, 14 or 30 days.)
+4. Before deleting: offer a data export (reviews, replies, posts, requests, reports as CSV/PDF) and say plainly
+   that a Google Play subscription is not cancelled by deleting the account; link to Play subscriptions (and
+   cancel a Razorpay subscription automatically).
+5. What is deleted: account, business profile in RevYne, reply settings and templates, review requests and phone
+   numbers, QR codes and review-page visits, AI drafts, uploaded files in storage, push tokens, and the stored
+   Google tokens (revoked at Google, not just removed).
+6. What stays, and why, shown to the user: reviews, replies, posts and photos already on Google (they belong to the
+   Google profile); invoices and payment records kept as long as tax law requires (GST), with nothing else attached;
+   anonymous totals with no name or contact; a minimal deletion record (date, not the content) for the audit log.
+7. Confirmation by email when the grace period starts and when deletion is done.
+8. India DPDP Act: deletion on request unless the law requires keeping something; the privacy policy lists the
+   retention periods. Admin panel: staff can see the request and its date, never undo a finished deletion, and
+   every staff action is logged (ADMIN_PANEL_PLAN.md).
+Decided 3 Dec: 30-day grace period; no "pause account".
