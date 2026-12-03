@@ -428,7 +428,7 @@ function useWeek(_d: DashboardStats, verified: boolean) {
     verified,
     reviewsWaiting: verified ? (gr.data ? gr.data.reviews.filter((r) => r.needsReply).length : gr.error ? 0 : null) : null,
     requests: req.data ? req.data.map((r) => r.createdAt) : req.error ? [] : null,
-    activity: act.data ? act.data.map((a) => ({ kind: a.kind, at: a.at })) : act.error ? [] : null,
+    activity: act.data ? act.data.map((a) => ({ kind: a.kind, at: a.at, detail: a.detail })) : act.error ? [] : null,
     targets,
   });
   return { tasks, p: weeklyProgress(tasks), targets, saveTargets };
@@ -480,7 +480,7 @@ function ThisWeek({ stats: d, verified, onNavigate }: { stats: DashboardStats; v
         <div style={{ padding: '0 16px 10px' }}>
           <div className="row" style={{ gap: 8 }}>
             <span className="grow" style={{ fontWeight: 800, fontSize: 'var(--fs-card-title)' }}>{p.loading ? t('common.checking') : t('home.week.doneOf', { done: p.done, total: p.total })}</span>
-            <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('home.range.7')}</span>
+            <span className="muted" style={{ fontSize: 'var(--fs-chip)' }}>{t('home.week.range')}</span>
             <button className="tbtn" style={{ padding: '4px 8px' }} onClick={() => setEditing(true)}>{t('home.week.targets')}</button>
           </div>
           <div className="week-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done} aria-label={t('home.week.ariaTasks')}>

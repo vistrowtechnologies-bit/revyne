@@ -146,6 +146,7 @@ const en = {
   'home.week.doneThisWeek': '{done} of {total} done this week',
   'home.week.seeLeft': 'See what\'s left',
   'home.week.hide': 'Hide for this week',
+  'home.week.range': 'Mon to Sun',
   'home.week.doneOf': '{done} of {total} done',
   'home.week.targets': 'Targets',
   'home.week.ariaTasks': 'Weekly to-do: tasks done',
